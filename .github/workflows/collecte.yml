@@ -30,7 +30,7 @@ permissions:
 jobs:
   collecte:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 175
     env:
       DB_PATH: ${{ github.workspace }}/data/jeanbrun2027.db
       NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
@@ -38,7 +38,7 @@ jobs:
       EMAIL_PROVIDER: ${{ secrets.BREVO_API_KEY && 'brevo' || 'console' }}
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-      SCRAPER_CONCURRENCE: '4'
+      SCRAPER_CONCURRENCE: '7'   # sites différents en parallèle ; la pause entre deux pages d'un même site est inchangée
     steps:
       - uses: actions/checkout@v4
 
@@ -70,10 +70,14 @@ jobs:
             echo "Référentiels déjà en base."
           fi
 
+      # au-delà de 2 h 30, la collecte s'arrête et l'offre déjà collectée est tout de même publiée
       - name: Collecte
         run: npm run scrape
+        timeout-minutes: 150
+        continue-on-error: true
 
       - name: Publication de l'offre
+        if: always() && hashFiles('data/jeanbrun2027.db') != ''
         run: |
           if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
             echo "::warning::Secret NETLIFY_AUTH_TOKEN absent : collecte conservée, publication ignorée. Ajoutez le secret puis relancez « Collecte quotidienne »."
