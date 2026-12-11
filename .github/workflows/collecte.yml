@@ -19,10 +19,15 @@ on:
         description: "Publier même si l'offre baisse de plus de 60 %"
         type: boolean
         default: false
+      promoteurs:
+        description: "Identifiants des promoteurs à collecter, séparés par des espaces (vide = liste PROMOTEURS_CIBLES ci-dessous)"
+        type: string
+        default: ''
 
+# une nouvelle collecte remplace celle qui serait encore en cours
 concurrency:
   group: collecte
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -38,6 +43,9 @@ jobs:
       EMAIL_PROVIDER: ${{ secrets.BREVO_API_KEY && 'brevo' || 'console' }}
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      # Promoteurs collectés (identifiants de config/promoteurs.js) ; vide = tous les promoteurs actifs.
+      # Lancement : Kaufman & Broad, Nexity, Bouygues Immobilier et Cogedim d'abord.
+      PROMOTEURS_CIBLES: ${{ inputs.promoteurs || 'kaufman-broad nexity bouygues-immobilier cogedim' }}
       SCRAPER_CONCURRENCE: '7'   # sites différents en parallèle ; la pause entre deux pages d'un même site est inchangée
     steps:
       - uses: actions/checkout@v4
@@ -72,7 +80,7 @@ jobs:
 
       # au-delà de 2 h 30, la collecte s'arrête et l'offre déjà collectée est tout de même publiée
       - name: Collecte
-        run: npm run scrape
+        run: npm run scrape -- $PROMOTEURS_CIBLES
         timeout-minutes: 150
         continue-on-error: true
 
