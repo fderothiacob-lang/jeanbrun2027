@@ -28,7 +28,7 @@ test.after(() => { console.log = journal; });
 
 test('offre publiée, autocomplétion et recherche triée par effort croissant', async () => {
   const meta = await lire(await api.meta(new Request(B + '/api/meta')));
-  assert.ok(meta.data.offre.lots > 100);
+  assert.ok(meta.data.offre.lots > 50);
   const lieux = await lire(await api.localisations(new Request(B + '/api/localisations?q=caen')));
   assert.strictEqual(lieux.data[0].libelle, 'Caen (14)');
   const r = await lire(await api.recherche(post('/api/recherche', { revenusNetsAnnuels: 85000, couple: true, enfants: 2, apport: 20000, effortMensuel: 900 })));

@@ -24,7 +24,7 @@ async function collecterPromoteur(promoteur, { journal = console, urls = null } 
   const debut = maintenant();
   const fetcher = new Fetcher({ delaiMs: promoteur.delaiMs, journal });
   const runId = d.prepare("INSERT INTO collectes (promoteur_id, debut, statut) VALUES (?, ?, 'en_cours')").run(promoteur.id, debut).lastInsertRowid;
-  const st = { pages: 0, programmes: 0, lots: 0, erreurs: 0, rejets: 0, sansLot: 0, retires: 0, rendus: 0 };
+  const st = { pages: 0, programmes: 0, lots: 0, erreurs: 0, rejets: 0, horsPerimetre: 0, sansLot: 0, retires: 0, rendus: 0 };
   let statut = 'ok', message = '';
   try {
     const disc = urls ? { retenues: urls, total: urls.length } : await decouvrirProgrammes(fetcher, promoteur, { journal });
@@ -44,7 +44,7 @@ async function collecterPromoteur(promoteur, { journal = console, urls = null } 
         if (!ex.lots.length) { st.sansLot++; continue; }
         const prog = enregistrerProgramme(promoteur.id, ex.programme, debut, { perspectives: promoteur.perspectives !== false });
         const res = enregistrerLots(prog, ex.lots, debut);
-        st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length;
+        st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length; st.horsPerimetre += res.horsPerimetre || 0;
       } catch (e) {
         if (!e.robots) { st.erreurs++; journal.warn(`[${promoteur.id}] ${url} : ${e.message}`); }
       }
@@ -55,7 +55,7 @@ async function collecterPromoteur(promoteur, { journal = console, urls = null } 
     statut = 'echec'; message = e.message; journal.error(`[${promoteur.id}] échec : ${e.message}`);
   }
   d.prepare('UPDATE collectes SET fin = ?, statut = ?, pages = ?, programmes = ?, lots = ?, erreurs = ?, message = ? WHERE id = ?')
-    .run(maintenant(), statut, st.pages, st.programmes, st.lots, st.erreurs, message || JSON.stringify({ sansLot: st.sansLot, rejets: st.rejets, retires: st.retires, rendus: st.rendus }), runId);
+    .run(maintenant(), statut, st.pages, st.programmes, st.lots, st.erreurs, message || JSON.stringify({ sansLot: st.sansLot, rejets: st.rejets, horsPerimetre: st.horsPerimetre, retires: st.retires, rendus: st.rendus }), runId);
   return { promoteur: promoteur.id, nom: promoteur.nom, statut, message, ...st };
 }
 

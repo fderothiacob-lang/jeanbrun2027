@@ -40,9 +40,20 @@ function lotValide(l) {
   return null;
 }
 
+/* Périmètre de l'offre (config/hypotheses.js) : nombre de pièces et prix TTC à TVA 20 % */
+function dansPerimetre(lot, prixTTC20, hyp = H) {
+  const p = hyp.perimetre;
+  if (!p) return true;
+  const typo = String(lot.typologie || '').toUpperCase();
+  const pieces = lot.pieces != null ? +lot.pieces : /STUDIO/.test(typo) ? 1 : (typo.match(/T\s*(\d)/) || [])[1] != null ? +typo.match(/T\s*(\d)/)[1] : null;
+  if (pieces != null && pieces > p.piecesMax) return false;
+  if (pieces == null && +lot.surface > 80) return false; // typologie inconnue : au-delà de 80 m², c'est au moins un T4
+  return !(p.prixMaxTTC && prixTTC20 > p.prixMaxTTC + 0.5);
+}
+
 function enregistrerLots(programme, lots, quand = maintenant()) {
   const d = ouvrir();
-  let ok = 0; const rejets = [];
+  let ok = 0, horsPerimetre = 0; const rejets = [];
   const st = d.prepare(`INSERT INTO lots (id, programme_id, ref, typologie, pieces, surface, annexes, etage, prix_affiche, tva_affichee, type_prix, prix_ht, prix_ttc20, prix_cible, prix_precedent, url, first_seen, last_seen, actif)
     VALUES (:id, :programme_id, :ref, :typologie, :pieces, :surface, :annexes, :etage, :prix_affiche, :tva_affichee, :type_prix, :prix_ht, :prix_ttc20, :prix_cible, NULL, :url, :quand, :quand, 1)
     ON CONFLICT(id) DO UPDATE SET typologie=excluded.typologie, pieces=excluded.pieces, surface=excluded.surface, annexes=excluded.annexes, etage=excluded.etage,
@@ -53,6 +64,7 @@ function enregistrerLots(programme, lots, quand = maintenant()) {
     const motif = lotValide(l);
     if (motif) { rejets.push({ lot: l, motif }); continue; }
     const p = normaliserPrix(l.prixAffiche, l.tvaAffichee, H);
+    if (!dansPerimetre(l, p.ttc20)) { horsPerimetre++; continue; }
     const id = hash(programme.id + '|' + (l.ref ? `ref:${l.ref}` : `${l.typologie}|${l.surface}|${l.etage}|${l.typePrix}`));
     st.run({
       id, programme_id: programme.id, ref: l.ref, typologie: l.typologie, pieces: l.pieces, surface: l.surface, annexes: l.annexes,
@@ -63,7 +75,7 @@ function enregistrerLots(programme, lots, quand = maintenant()) {
   }
   // lots du programme absents de cette collecte : retirés de l'offre (vendus ou retirés par le promoteur)
   d.prepare('UPDATE lots SET actif = 0 WHERE programme_id = ? AND last_seen < ?').run(programme.id, quand);
-  return { ok, rejets };
+  return { ok, rejets, horsPerimetre };
 }
 
 /* Fin de collecte d'un promoteur : programmes non revus depuis N jours → inactifs */
@@ -75,4 +87,4 @@ function retirerProgrammesAbsents(promoteurId, jours = 3) {
   return r.changes;
 }
 
-module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash };
+module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash, dansPerimetre };

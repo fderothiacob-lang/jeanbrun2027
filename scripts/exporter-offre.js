@@ -14,6 +14,7 @@ const { ouvrir } = require('../src/db');
 const { magasin } = require('../src/plateforme/stockage');
 const { PROMOTEURS } = require('../config/promoteurs');
 const { PROMOTEURS_DEMO } = require('../config/demo');
+const { dansPerimetre } = require('../src/scraper/persistance');
 
 const SEUIL_BAISSE = 0.6;
 
@@ -34,7 +35,7 @@ function construire({ demo = false } = {}) {
     maj: new Date().toISOString(),
     promoteurs: noms,
     programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison]),
-    lots: lots.filter(l => index.has(l.programme_id)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
+    lots: lots.filter(l => index.has(l.programme_id) && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
   };
 }
 

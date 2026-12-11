@@ -39,7 +39,8 @@ test('collecte complète : sitemaps, robots.txt, extraction, normalisation TVA 1
   const r = await collecterPromoteur(promoteur(), { journal: { log() {}, warn() {}, error() {} } });
   assert.strictEqual(r.statut, 'ok');
   assert.strictEqual(r.programmes, 3);
-  assert.strictEqual(r.lots, 7);
+  assert.strictEqual(r.lots, 4, 'T4 et lots au-delà de 300 000 € TTC écartés');
+  assert.strictEqual(r.horsPerimetre, 3);
   const d = ouvrir();
   const lot = d.prepare("SELECT l.*, p.zone, p.departement FROM lots l JOIN programmes p ON p.id = l.programme_id WHERE l.ref = 'A102'").get();
   assert.strictEqual(lot.prix_cible, Math.round(238000 / 1.2 * 1.1));

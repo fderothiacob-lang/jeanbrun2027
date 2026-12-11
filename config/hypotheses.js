@@ -29,6 +29,10 @@ module.exports = {
   // Durée de détention (et d'engagement) simulée
   detention: 9,
 
+  // Périmètre de l'offre collectée : studios, T1, T2 et T3, jusqu'à 300 000 € TTC (prix à TVA 20 %, celui que publient les promoteurs).
+  // Les autres lots ne sont ni enregistrés ni proposés.
+  perimetre: { piecesMax: 3, prixMaxTTC: 300000 },
+
   // Zones éligibles. Le Jeanbrun s'applique sur tout le territoire ; si la loi 2027 réserve la TVA réduite
   // aux zones tendues, restreindre ici (ex. ['Abis', 'A', 'B1']).
   zonesEligibles: ['Abis', 'A', 'B1', 'B2', 'C'],
