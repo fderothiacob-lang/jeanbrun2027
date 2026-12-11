@@ -1,0 +1,36 @@
+{
+  "name": "jeanbrun2027",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jeanbrun2027.com : sélection d'appartements neufs selon le profil du prospect (simulation Jeanbrun 2027 : TVA 10 %, loyer intermédiaire + 10 %, 9 ans), offre des promoteurs collectée chaque nuit, tunnel de rappel conseiller. Hébergement Netlify.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node --no-warnings scripts/dev.js",
+    "demo:local": "node --no-warnings scripts/demo-local.js",
+    "scrape": "node --no-warnings src/scraper/run.js",
+    "scrape:test": "node --no-warnings scripts/scrape-test.js",
+    "import:referentiels": "node --no-warnings scripts/import-referentiels.js",
+    "exporter:offre": "node --no-warnings scripts/exporter-offre.js",
+    "build:demo": "node --no-warnings scripts/build-demo.js",
+    "test": "node --no-warnings --test \"test/*.test.js\"",
+    "build:fonctions": "node scripts/construire-fonctions.js",
+    "build:netlify": "node scripts/construire-fonctions.js --depot dist/netlify"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "libphonenumber-js": "^1.11.17",
+    "nodemailer": "^6.9.16",
+    "robots-parser": "^3.0.1"
+  },
+  "optionalDependencies": {
+    "playwright": "1.66.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "jsdom": "^25.0.1"
+  }
+}

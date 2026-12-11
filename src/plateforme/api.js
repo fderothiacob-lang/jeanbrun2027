@@ -1,0 +1,337 @@
+'use strict';
+/*
+ * Points d'entrée de l'API, au format des fonctions Netlify (Request → Response).
+ * Chaque fichier de netlify/functions/ appelle l'un d'eux ; scripts/dev.js les sert en local.
+ */
+const crypto = require('crypto');
+const { magasin, identifiant, jour, dateDeId, enLocal } = require('./stockage');
+const { chargerOffre, candidats, lotsParIds } = require('./offre');
+const { creerCode, verifierCode, DUREE_MIN } = require('./codes');
+const { transmettre, lotsDeLaDemande, resumeTexte, jetonEtude, cheminEtude, CRENEAUX, OBJECTIFS, HORIZONS, telFR } = require('./transmission');
+const { validerSaisie, selectionner, carte } = require('../engine/selection');
+const J = require('../engine/jeanbrun2027');
+const { validerNom, validerEmail, validerMobile, masquerEmail, masquerTel } = require('../lib/validation');
+const { envoyerEmail } = require('../services/email');
+const { envoyerSMS } = require('../services/sms');
+const { NOMS } = require('../lib/promoteurs');
+const { PROMOTEURS } = require('../../config/promoteurs');
+const DEPARTEMENTS = require('../lib/departements');
+const ADMIN = require('./admin-ui');
+
+/* ---------- Outils ---------- */
+const json = (data, status = 200, entetes = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...entetes } });
+const ipDe = (req, ctx = {}) => ctx.ip || req.headers.get('x-nf-client-connection-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || '';
+const { hmac } = require('./secret');
+const hacher = v => hmac(`ip|${v || ''}`, 20);
+const normaliser = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\bst\b/g, 'saint').replace(/[^a-z0-9]+/g, ' ').trim();
+async function lireCorps(req) {
+  const t = await req.text();
+  if (t.length > 50000) throw Object.assign(new Error('Requête trop volumineuse'), { statut: 413 });
+  try { return t ? JSON.parse(t) : {}; } catch { throw Object.assign(new Error('Requête invalide'), { statut: 400 }); }
+}
+async function compter(cle, max) {
+  const m = magasin('compteurs');
+  const n = ((await m.lire(cle)) || 0) + 1;
+  if (n > max) return false;
+  await m.ecrire(cle, n);
+  return true;
+}
+const protege = fn => async (req, ctx = {}) => {
+  try { return await fn(req, ctx); }
+  catch (e) { if (e.statut) return json({ erreur: e.message }, e.statut); console.error(e); return json({ erreur: 'Erreur interne. Réessayez dans un instant.' }, 500); }
+};
+
+/* ---------- Offre et recherche ---------- */
+const meta = protege(async () => {
+  const o = await chargerOffre();
+  const H = J.H;
+  return json({
+    hypotheses: { libelle: H.libelle, sousTitre: H.sousTitre, tva: H.tva, detention: H.detention, niveau: H.niveau, taux: H.financement.taux, duree: H.financement.duree,
+      effortMax: H.selection.effortMax, effortParDefaut: H.selection.effortParDefaut, nombreAffiche: H.selection.nombreAffiche, maxEtude: H.selection.maxEtude },
+    offre: { lots: o.lots.length, programmes: o.programmes.length, promoteurs: new Set(o.programmes.map(p => p.promoteur_id)).size, maj: o.maj },
+    turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
+    tunnelOuvert: envoisConfigures()
+  }, 200, { 'cache-control': 'public, max-age=300' });
+});
+
+const localisations = protege(async req => {
+  const q = normaliser(new URL(req.url).searchParams.get('q')).slice(0, 40);
+  if (q.length < 2) return json([]);
+  const o = await chargerOffre();
+  const depsOffre = new Set(o.programmes.map(p => p.departement));
+  const deps = Object.entries(DEPARTEMENTS).filter(([c, nom]) => depsOffre.has(c) && (normaliser(nom).startsWith(q) || c === q)).slice(0, 3)
+    .map(([c, nom]) => ({ type: 'departement', code: c, libelle: `${nom} (${c})` }));
+  const villes = [...o.communes.values()].filter(c => normaliser(c.nom).startsWith(q)).sort((a, b) => b.programmes - a.programmes).slice(0, 6)
+    .map(c => ({ type: 'commune', insee: c.insee, libelle: `${c.nom} (${c.departement})`, programmes: c.programmes }));
+  return json([...deps, ...villes], 200, { 'cache-control': 'public, max-age=300' });
+});
+
+const recherche = protege(async (req, ctx) => {
+  if (req.method !== 'POST') return json({ erreur: 'Méthode non autorisée' }, 405);
+  const corps = await lireCorps(req);
+  const { saisie, erreurs } = validerSaisie(corps);
+  if (erreurs.length) return json({ erreur: 'Merci de vérifier les champs indiqués.', champs: erreurs }, 400);
+  const o = await chargerOffre();
+  const sel = selectionner(saisie, candidats(o, saisie.localisation, J.H), J.H);
+  const id = identifiant();
+  const noms = { ...NOMS, ...o.promoteurs };
+  const cartes = sel.lots.map(x => carte(x, id, noms));
+  const utm = corps.utm && typeof corps.utm === 'object' ? Object.fromEntries(Object.entries(corps.utm).slice(0, 6).map(([k, v]) => [String(k).slice(0, 30), String(v).slice(0, 100)])) : null;
+  await magasin('recherches').ecrire(id, { id, creeLe: new Date().toISOString(), saisie, profil: sel.profil, ids: cartes.map(c => c.id), total: sel.total, utm, ip: await hacher(ipDe(req, ctx)) });
+  // offre encore vide (avant la première collecte) : le dire plutôt que de suggérer d'élargir la recherche
+  const conseil = o.lots.length ? sel.conseil : "L'offre des promoteurs est en cours de chargement : les premiers appartements seront disponibles après la prochaine mise à jour, dans les prochaines heures.";
+  return json({ rechercheId: id, profil: sel.profil, lots: cartes, total: sel.total, plafond: sel.plafond, effortPlafonne: saisie.effortPlafonne,
+    nombreAffiche: J.H.selection.nombreAffiche, maxEtude: J.H.selection.maxEtude, conseil });
+});
+
+/* Redirection vers la page du promoteur : uniquement vers une adresse présente dans l'offre (pas de redirection ouverte) */
+const go = protege(async (req, ctx) => {
+  const p = ctx.params || {};
+  const o = await chargerOffre();
+  const l = o.parId.get(String(p.lotId || ''));
+  if (!l) return Response.redirect(new URL('/', req.url), 302);
+  await magasin('clics').ecrire(`${jour()}-${crypto.randomUUID().slice(0, 12)}_${l.promoteur_id}`, { rechercheId: String(p.rid || '').slice(0, 60), lotId: l.id, ip: await hacher(ipDe(req, ctx)) });
+  const cible = new URL(l.lot_url || l.programme_url);
+  if (process.env.UTM_REDIRECTION !== '0') {
+    cible.searchParams.set('utm_source', 'jeanbrun2027'); cible.searchParams.set('utm_medium', 'comparateur'); cible.searchParams.set('utm_campaign', 'selection-jeanbrun-2027');
+  }
+  return new Response(null, { status: 302, headers: { location: cible.href, 'referrer-policy': 'origin', 'cache-control': 'no-store' } });
+});
+
+/* ---------- Tunnel de rappel ---------- */
+const TEXTE_CONSENTEMENT = "J'accepte que mes données soient utilisées pour réaliser mon étude et être rappelé(e) par un conseiller au sujet de mon projet d'investissement (politique de confidentialité).";
+const TEXTE_PARTENAIRES = "J'accepte que mes coordonnées et mon étude soient transmises à un conseiller en gestion de patrimoine partenaire, qui me contactera au sujet de mon projet.";
+
+async function verifierTurnstile(jeton, ip) {
+  if (!process.env.TURNSTILE_SECRET) return true;
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: new URLSearchParams({ secret: process.env.TURNSTILE_SECRET, response: jeton || '', remoteip: ip || '' }), signal: AbortSignal.timeout(8000) });
+    return (await r.json()).success === true;
+  } catch { return false; }
+}
+
+async function envoyerCode(lead, canal) {
+  const c = await creerCode(lead.id, canal);
+  if (!c.ok) return c;
+  if (canal === 'sms') {
+    if (!(await compter(`sms_${lead.telephone.replace(/\D/g, '')}_${jour()}`, 6))) return { ok: false, erreur: 'Trop de SMS envoyés à ce numéro aujourd’hui. Réessayez demain.' };
+    await envoyerSMS(lead.telephone, `Jeanbrun 2027 : votre code de vérification est ${c.code}. Il expire dans ${c.dureeMin} minutes.`);
+  } else {
+    await envoyerEmail({
+      a: lead.email, nom: `${lead.prenom} ${lead.nom}`, sujet: `${c.code} est votre code de vérification Jeanbrun 2027`,
+      texte: `Bonjour ${lead.prenom},\n\nVotre code de vérification : ${c.code}\nIl expire dans ${c.dureeMin} minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
+      html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#0B1B2E"><p>Bonjour ${lead.prenom},</p><p>Votre code de vérification :</p><p style="font-size:30px;letter-spacing:6px;font-weight:700;color:#0A2540">${c.code}</p><p>Il expire dans ${c.dureeMin} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p></div>`
+    });
+  }
+  return { ok: true, code: c.code };
+}
+
+// en ligne, le tunnel n'ouvre qu'une fois l'envoi réel des e-mails et des SMS configuré (sinon les codes n'arriveraient jamais)
+const envoisConfigures = () => enLocal() || ['EMAIL_PROVIDER', 'SMS_PROVIDER'].every(k => (process.env[k] || 'console').toLowerCase() !== 'console');
+
+const leadsCreer = protege(async (req, ctx) => {
+  if (req.method !== 'POST') return json({ erreur: 'Méthode non autorisée' }, 405);
+  if (!envoisConfigures()) return json({ erreur: 'Les demandes d’étude ouvrent très prochainement. Revenez dans quelques jours : votre simulation reste disponible.' }, 503);
+  const b = await lireCorps(req);
+  if (b.site || (b.tDebut && Date.now() - +b.tDebut < 2500)) return json({ erreur: 'Requête refusée.' }, 400);
+  const ip = ipDe(req, ctx);
+  if (!(await verifierTurnstile(b.turnstile, ip))) return json({ erreur: 'Vérification anti-robot échouée. Rechargez la page.' }, 400);
+  const rech = b.rechercheId ? await magasin('recherches').lire(String(b.rechercheId)) : null;
+  if (!rech) return json({ erreur: 'Votre simulation a expiré : relancez une recherche.' }, 400);
+
+  const champs = {};
+  const prenom = validerNom(b.prenom, { champ: 'prénom' }); if (!prenom.ok) champs.prenom = prenom.erreur;
+  const nom = validerNom(b.nom, { champ: 'nom' }); if (!nom.ok) champs.nom = nom.erreur;
+  const email = await validerEmail(b.email, { verifierDNS: process.env.EMAIL_VERIF_DNS !== '0' }); if (!email.ok) champs.email = email.erreur;
+  const tel = validerMobile(b.telephone); if (!tel.ok) champs.telephone = tel.erreur;
+  if (b.consentRgpd !== true) champs.consentRgpd = 'Votre accord est nécessaire pour être rappelé(e).';
+  if (Object.keys(champs).length) return json({ erreur: 'Merci de corriger les champs indiqués.', champs, suggestion: email.suggestion }, 400);
+  if (!(await compter(`ip_${await hacher(ip)}_${jour()}`, 12))) return json({ erreur: 'Trop de demandes depuis cette connexion aujourd’hui. Réessayez demain.' }, 429);
+
+  const o = await chargerOffre();
+  const ids = new Set(rech.ids || []);
+  let choisis = [...new Set(Array.isArray(b.lotsInteret) ? b.lotsInteret : [])].filter(x => ids.has(x)).slice(0, J.H.selection.maxEtude);
+  if (!choisis.length) choisis = (rech.ids || []).slice(0, 4);
+  const maintenant = new Date().toISOString();
+  const lead = {
+    id: identifiant(), creeLe: maintenant, majLe: maintenant, rechercheId: rech.id,
+    prenom: prenom.valeur, nom: nom.valeur, email: email.valeur, telephone: tel.valeur,
+    creneau: CRENEAUX[b.creneau] ? b.creneau : 'indifferent', objectif: OBJECTIFS[b.objectif] ? b.objectif : null, horizon: HORIZONS[b.horizon] ? b.horizon : null,
+    saisie: rech.saisie, profil: rech.profil, utm: rech.utm || null,
+    lots: lotsParIds(o, choisis).map(l => ({ ...l })),
+    consentPartenaires: b.consentPartenaires === true, consentTexte: TEXTE_CONSENTEMENT + (b.consentPartenaires === true ? ' | ' + TEXTE_PARTENAIRES : ''), consentAt: maintenant,
+    ip: await hacher(ip), userAgent: String(req.headers.get('user-agent') || '').slice(0, 200),
+    emailVerifieLe: null, telVerifieLe: null, statut: 'a_verifier', transmisLe: null
+  };
+  await magasin('leads').ecrire(lead.id, lead);
+  await magasin('attente').ecrire(lead.id, 1); // index des demandes non vérifiées, pour la purge
+
+  const envois = await Promise.allSettled([envoyerCode(lead, 'email'), envoyerCode(lead, 'sms')]);
+  const echec = envois.find(x => x.status === 'rejected' || !x.value.ok);
+  if (echec) {
+    if (echec.status === 'rejected') console.error('Envoi de code impossible :', echec.reason);
+    return json({ erreur: echec.status === 'fulfilled' ? echec.value.erreur : "L'envoi d'un code a échoué. Vérifiez vos coordonnées ou réessayez dans un instant.", leadId: lead.id }, 502);
+  }
+  const reponse = { leadId: lead.id, emailMasque: masquerEmail(lead.email), telMasque: masquerTel(lead.telephone), telAffichage: tel.affichage, dureeMin: DUREE_MIN };
+  // codes à l'écran : uniquement en local (stockage en fichiers), jamais sur Netlify
+  if (enLocal() && process.env.NODE_ENV !== 'production' && process.env.AFFICHER_CODES === '1') reponse.codesDemo = { email: envois[0].value.code, sms: envois[1].value.code };
+  return json(reponse);
+});
+
+const leadsVerifier = protege(async (req, ctx) => {
+  if (req.method !== 'POST') return json({ erreur: 'Méthode non autorisée' }, 405);
+  const id = String(ctx.params?.id || '');
+  const m = magasin('leads');
+  const lead = await m.lire(id);
+  if (!lead) return json({ erreur: 'Demande introuvable.' }, 404);
+  const b = await lireCorps(req);
+  const canal = b.canal === 'sms' ? 'sms' : 'email';
+  const v = await verifierCode(lead.id, canal, b.code);
+  if (!v.ok) return json({ erreur: v.erreur, canal }, 400);
+  const col = canal === 'sms' ? 'telVerifieLe' : 'emailVerifieLe';
+  if (!lead[col]) lead[col] = new Date().toISOString();
+  lead.majLe = new Date().toISOString();
+  const complet = !!(lead.emailVerifieLe && lead.telVerifieLe);
+  if (complet && lead.statut === 'a_verifier') {
+    lead.statut = 'verifie';
+    await m.ecrire(lead.id, lead);
+    await magasin('attente').supprimer(lead.id);
+    await transmettre(lead).catch(e => console.error('Transmission impossible :', e));
+  } else await m.ecrire(lead.id, lead);
+  return json({ email: !!lead.emailVerifieLe, sms: !!lead.telVerifieLe, complet, etude: complet ? await cheminEtude(lead.id) : null });
+});
+
+const leadsRenvoyer = protege(async (req, ctx) => {
+  if (req.method !== 'POST') return json({ erreur: 'Méthode non autorisée' }, 405);
+  const lead = await magasin('leads').lire(String(ctx.params?.id || ''));
+  if (!lead) return json({ erreur: 'Demande introuvable.' }, 404);
+  const b = await lireCorps(req);
+  try {
+    const r = await envoyerCode(lead, b.canal === 'sms' ? 'sms' : 'email');
+    if (!r.ok) return json({ erreur: r.erreur, attente: r.attente }, 429);
+    return json({ ok: true });
+  } catch (e) { console.error(e); return json({ erreur: "L'envoi a échoué, réessayez dans un instant." }, 502); }
+});
+
+/* Étude approfondie : lien signé, accessible une fois l'e-mail et le mobile vérifiés */
+const etude = protege(async (req, ctx) => {
+  const id = String(ctx.params?.id || '');
+  const t = String(new URL(req.url).searchParams.get('t') || '');
+  const attendu = await jetonEtude(id);
+  if (t.length !== attendu.length || !crypto.timingSafeEqual(Buffer.from(t), Buffer.from(attendu))) return json({ erreur: 'Lien invalide.' }, 403);
+  const lead = await magasin('leads').lire(id);
+  if (!lead || !(lead.emailVerifieLe && lead.telVerifieLe)) return json({ erreur: 'Étude disponible après vérification de vos coordonnées.' }, 403);
+  const s = lead.saisie, profil = J.profilFiscal(s);
+  return json({
+    prenom: lead.prenom, creneau: CRENEAUX[lead.creneau], telephone: telFR(lead.telephone),
+    profil: { tmi: profil.tmi, impot: profil.impot, parts: profil.parts },
+    saisie: { revenusNetsAnnuels: s.revenusNetsAnnuels, couple: s.couple, enfants: s.enfants, apport: s.apport, effortMensuel: s.effortMensuel },
+    hypotheses: { libelle: J.H.libelle, tva: J.H.tva, detention: J.H.detention, taux: J.H.financement.taux, duree: J.H.financement.duree },
+    lots: lotsDeLaDemande(lead, { detail: true }).map(x => ({ carte: x.carte, detail: x.sim }))
+  });
+});
+
+/* ---------- Administration (authentification HTTP Basic) ---------- */
+const egal = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function autorise(req) {
+  const [u, p] = Buffer.from((req.headers.get('authorization') || '').replace(/^Basic /, ''), 'base64').toString().split(':');
+  return !!process.env.ADMIN_PASSWORD && egal(u, process.env.ADMIN_USER || 'admin') && egal(p, process.env.ADMIN_PASSWORD);
+}
+async function lireTous(nom, cles) {
+  const m = magasin(nom), out = [];
+  for (let i = 0; i < cles.length; i += 50) out.push(...await Promise.all(cles.slice(i, i + 50).map(k => m.lire(k))));
+  return out.filter(Boolean);
+}
+async function lister(nom, depuis) {
+  const cles = await magasin(nom).lister('');
+  return depuis ? cles.filter(k => { const d = dateDeId(k); return d && d >= depuis; }) : cles;
+}
+
+const admin = protege(async req => {
+  if (!autorise(req)) return new Response('Authentification requise', { status: 401, headers: { 'www-authenticate': 'Basic realm="Jeanbrun2027 admin", charset="UTF-8"' } });
+  const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, '');
+  if (chemin === '/admin') return new Response(ADMIN.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/admin.js') return new Response(ADMIN.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+
+  if (chemin === '/admin/api/stats') {
+    const depuis = new Date(Date.now() - (+u.searchParams.get('jours') || 30) * 864e5);
+    depuis.setUTCHours(0, 0, 0, 0);
+    const [recherches, clics, leadsCles] = await Promise.all([lister('recherches', depuis), lister('clics', depuis), lister('leads', depuis)]);
+    const leads = await lireTous('leads', leadsCles);
+    const tunnel = {
+      recherches: recherches.length, clics: clics.length, demandes: leads.length,
+      verifiees: leads.filter(l => l.emailVerifieLe && l.telVerifieLe).length, transmises: leads.filter(l => l.statut === 'transmis').length
+    };
+    const parJourMap = new Map();
+    for (const k of recherches) { const j = k.slice(0, 8); parJourMap.set(j, { jour: `${j.slice(0, 4)}-${j.slice(4, 6)}-${j.slice(6)}`, recherches: (parJourMap.get(j)?.recherches || 0) + 1, leads: parJourMap.get(j)?.leads || 0 }); }
+    for (const l of leads.filter(x => x.statut !== 'a_verifier')) { const j = l.id.slice(0, 8); const e = parJourMap.get(j) || { jour: `${j.slice(0, 4)}-${j.slice(4, 6)}-${j.slice(6)}`, recherches: 0, leads: 0 }; e.leads++; parJourMap.set(j, e); }
+    const rapport = (await magasin('offre').lire('rapport')) || { promoteurs: [] };
+    const o = await chargerOffre();
+    const collectes = PROMOTEURS.map(p => {
+      const r = rapport.promoteurs.find(x => x.promoteur === p.id);
+      const progs = o.programmes.filter(x => x.promoteur_id === p.id);
+      return { id: p.id, nom: p.nom, actif: p.actif, calibre: p.calibre, derniere: r && r.statut !== 'jamais' ? { debut: r.debut || rapport.date, statut: r.statut, pages: r.pages, message: r.message } : null,
+        programmes: progs.length, lots: o.lots.filter(l => l.promoteur_id === p.id).length, clics: clics.filter(k => k.endsWith(`_${p.id}`)).length };
+    });
+    return json({ tunnel, parJour: [...parJourMap.values()].sort((a, b) => a.jour.localeCompare(b.jour)), collectes, offreMaj: o.maj });
+  }
+  if (chemin === '/admin/api/leads') {
+    const cles = (await lister('leads')).slice(-300).reverse();
+    const leads = await lireTous('leads', cles);
+    return json(leads.map(l => ({ id: l.id, created_at: l.creeLe, prenom: l.prenom, nom: l.nom, email: l.email, telephone: l.telephone, creneau: l.creneau, objectif: l.objectif, horizon: l.horizon, statut: l.statut, consent_partenaires: l.consentPartenaires })));
+  }
+  const fiche = chemin.match(/^\/admin\/api\/leads\/([\w-]+)$/);
+  if (fiche) {
+    const l = await magasin('leads').lire(fiche[1]);
+    return l ? new Response(resumeTexte(l), { headers: { 'content-type': 'text/plain; charset=utf-8' } }) : new Response('Introuvable', { status: 404 });
+  }
+  if (chemin === '/admin/leads.csv') {
+    const leads = (await lireTous('leads', (await lister('leads')).slice(-5000))).filter(l => l.statut !== 'a_verifier').reverse();
+    const cel = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lignes = [['Date', 'Prénom', 'Nom', 'E-mail', 'Téléphone', 'Créneau', 'Objectif', 'Horizon', 'Statut', 'Accord partenaires', 'Revenus nets', 'Couple', 'Enfants', 'Apport', 'Effort mensuel', 'Localisation', 'Appartements'].map(cel).join(';')];
+    for (const l of leads) {
+      const s = l.saisie || {};
+      lignes.push([l.creeLe, l.prenom, l.nom, l.email, l.telephone, l.creneau, l.objectif, l.horizon, l.statut, l.consentPartenaires ? 'oui' : 'non',
+        s.revenusNetsAnnuels, s.couple ? 'oui' : 'non', s.enfants, s.apport, s.effortMensuel, s.localisation?.libelle || 'France', (l.lots || []).map(x => `${x.programme} (${x.ville})`).join(' | ')].map(cel).join(';'));
+    }
+    return new Response('﻿' + lignes.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="leads-jeanbrun2027-${new Date().toISOString().slice(0, 10)}.csv"` } });
+  }
+  if (chemin === '/admin/api/collecte' && req.method === 'POST') {
+    if (!process.env.GITHUB_DEPOT || !process.env.GITHUB_JETON) return json({ erreur: 'Relance impossible : renseignez GITHUB_DEPOT et GITHUB_JETON dans Netlify, ou lancez le workflow « Collecte quotidienne » depuis GitHub.' }, 400);
+    const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_DEPOT}/actions/workflows/collecte.yml/dispatches`, {
+      method: 'POST', headers: { authorization: `Bearer ${process.env.GITHUB_JETON}`, accept: 'application/vnd.github+json', 'user-agent': 'jeanbrun2027' },
+      body: JSON.stringify({ ref: process.env.GITHUB_BRANCHE || 'main' })
+    });
+    return r.ok ? json({ ok: true }) : json({ erreur: `GitHub a refusé la relance (HTTP ${r.status}).` }, 502);
+  }
+  return new Response('Introuvable', { status: 404 });
+});
+
+/* ---------- Purge quotidienne (fonction planifiée, 30 secondes au plus) ---------- */
+async function purge({ budgetMs = 24000 } = {}) {
+  const debut = Date.now();
+  const avant = j => new Date(Date.now() - j * 864e5);
+  let n = 0;
+  async function supprimer(nom, cles) {
+    const m = magasin(nom);
+    for (let i = 0; i < cles.length && Date.now() - debut < budgetMs; i += 25) {
+      await Promise.all(cles.slice(i, i + 25).map(k => m.supprimer(k)));
+      n += Math.min(25, cles.length - i);
+    }
+  }
+  const anciennes = async (nom, jours) => (await magasin(nom).lister('')).filter(k => { const d = dateDeId(k); return d && d < avant(jours); });
+  // demandes jamais vérifiées : supprimées après 30 jours (minimisation des données)
+  const attente = await anciennes('attente', 30);
+  await supprimer('leads', attente); await supprimer('attente', attente);
+  // demandes : 3 ans ; recherches et clics : 13 mois ; codes : 2 jours
+  await supprimer('leads', await anciennes('leads', 3 * 365));
+  await supprimer('recherches', await anciennes('recherches', 395));
+  await supprimer('clics', await anciennes('clics', 395));
+  await supprimer('codes', await anciennes('codes', 2));
+  const seuil = jour(avant(2));
+  await supprimer('compteurs', (await magasin('compteurs').lister('')).filter(k => { const j = k.match(/_(\d{8})$/); return j && j[1] < seuil; }));
+  console.log(`Purge : ${n} éléments supprimés${Date.now() - debut >= budgetMs ? ' (à poursuivre la nuit prochaine)' : ''}`);
+  return n;
+}
+
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge };

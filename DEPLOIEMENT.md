@@ -1,0 +1,106 @@
+# Mettre Jeanbrun2027.com en ligne sur Netlify
+
+Compter environ une heure, plus le délai de propagation du domaine. Il faut trois comptes : GitHub (gratuit), Netlify (gratuit au départ) et Brevo (e-mails et SMS), ainsi que l'accès à l'interface du bureau d'enregistrement où le domaine jeanbrun2027.com a été acheté.
+
+## 1. Déposer le code sur GitHub
+
+1. Créez un compte sur github.com si besoin.
+2. Installez GitHub Desktop (desktop.github.com), connectez-vous, puis *File > New repository* : nom `jeanbrun2027`, cochez *Private*.
+3. Décompressez l'archive `jeanbrun2027.zip` dans le dossier du dépôt créé par GitHub Desktop. Vérifiez que le dossier caché `.github` est bien présent (sur Mac : Cmd + Maj + point pour afficher les fichiers cachés).
+4. Dans GitHub Desktop : *Commit to main*, puis *Publish repository* en laissant *Keep this code private* coché.
+
+Le dépôt privé consomme les minutes GitHub Actions incluses dans votre compte (2 000 par mois en formule gratuite). Un dépôt public ne consomme rien, mais rend le code visible de tous.
+
+## Mise à jour rapide par glisser-déposer
+
+`npm run build:netlify` prépare le dossier `dist/netlify` (site, fonctions déjà assemblées avec leurs dépendances, configuration). Ce dossier, ou son archive zip, se dépose tel quel dans l'onglet *Deploys* du projet Netlify. C'est la méthode à utiliser tant que le dépôt GitHub n'est pas relié à Netlify.
+
+## 2. Créer le site sur Netlify
+
+1. Sur app.netlify.com : *Add new project > Import an existing project > GitHub*, autorisez Netlify, choisissez `jeanbrun2027`.
+2. Ne modifiez rien : les réglages sont lus dans `netlify.toml` (dossier publié `public`, commande `npm test`, Node 22). Cliquez sur *Deploy*.
+3. Les nouveaux projets Netlify sont privés par défaut : publiez-le quand le site sera prêt (étape 8).
+
+Chaque mise en production consomme 15 crédits Netlify. Regroupez vos modifications : un envoi sur GitHub égale une mise en production.
+
+## 3. Brevo (e-mails et SMS)
+
+1. Créez un compte sur brevo.com.
+2. *Expéditeurs, domaines et IP dédiées > Domaines* : ajoutez `jeanbrun2027.com` et créez chez votre bureau d'enregistrement les enregistrements DNS indiqués (DKIM, DMARC). Sans cette étape, les e-mails partent en indésirables.
+3. *SMS* : achetez un premier lot de crédits SMS. L'expéditeur affiché sera `Jeanbrun27`.
+4. *Clés API > Générer une nouvelle clé* : copiez-la pour l'étape 4.
+
+## 4. Variables d'environnement Netlify
+
+*Project configuration > Environment variables > Add a variable*, une par ligne :
+
+| Variable | Valeur |
+|---|---|
+| `PUBLIC_URL` | `https://www.jeanbrun2027.com` |
+| `APP_SECRET` | 64 caractères aléatoires (random.org/strings, ou `openssl rand -hex 32`) |
+| `ADMIN_USER` | `admin` (ou un autre identifiant) |
+| `ADMIN_PASSWORD` | un mot de passe long, propre à ce site |
+| `EMAIL_PROVIDER` | `brevo` |
+| `SMS_PROVIDER` | `brevo` |
+| `BREVO_API_KEY` | la clé de l'étape 3 |
+| `EMAIL_FROM` | `contact@jeanbrun2027.com` |
+| `LEADS_EMAIL` | l'adresse du conseiller qui rappelle les prospects |
+
+Facultatives : `LEADS_WEBHOOK_URL` et `LEADS_WEBHOOK_SECRET` (envoi des demandes vers un CRM), `TURNSTILE_SITE_KEY` et `TURNSTILE_SECRET` (anti-robot Cloudflare, gratuit), `GITHUB_DEPOT` et `GITHUB_JETON` (bouton « Relancer la collecte » de l'administration).
+
+Ne renseignez jamais `AFFICHER_CODES` ni `STOCKAGE` sur Netlify : ils ne servent qu'en développement.
+
+Puis *Deploys > Trigger deploy > Deploy project* pour prendre en compte les variables.
+
+## 5. Le domaine
+
+1. Netlify : *Domain management > Add a domain* : `www.jeanbrun2027.com`. Netlify ajoute aussi `jeanbrun2027.com` et le redirige vers www.
+2. Chez votre bureau d'enregistrement, zone DNS de jeanbrun2027.com :
+
+| Type | Nom | Valeur |
+|---|---|---|
+| CNAME | `www` | `<nom-du-projet>.netlify.app` (affiché par Netlify) |
+| A | `@` (ou vide) | `75.2.60.5` |
+
+Si votre bureau d'enregistrement propose un enregistrement ALIAS ou ANAME pour le domaine nu, utilisez-le vers `apex-loadbalancer.netlify.com` à la place de l'enregistrement A. Supprimez les anciens enregistrements A ou CNAME qui pointeraient ailleurs.
+
+3. Le certificat HTTPS est créé automatiquement par Netlify une fois le DNS propagé (de quelques minutes à 48 heures).
+
+## 6. La collecte quotidienne (GitHub Actions)
+
+1. Netlify : avatar en haut à droite *> User settings > Applications > Personal access tokens > New access token* : copiez le jeton.
+2. GitHub, dans le dépôt : *Settings > Secrets and variables > Actions > New repository secret* :
+   - `NETLIFY_AUTH_TOKEN` : le jeton
+   - facultatifs : `BREVO_API_KEY` et `ADMIN_EMAIL`, pour recevoir un e-mail quand un promoteur ne remonte plus d'offre.
+   L'identifiant du projet Netlify est déjà inscrit dans `.github/workflows/collecte.yml` ; pour un autre projet, créez une variable de dépôt `NETLIFY_SITE_ID`.
+3. La première collecte démarre dès l'envoi du code sur GitHub ; sans le jeton, elle s'exécute mais ne publie pas l'offre.
+4. *Actions > Collecte quotidienne > Run workflow*. La première exécution importe aussi les communes et le zonage ABC ; elle prend plus longtemps que les suivantes.
+
+La collecte tourne ensuite chaque nuit à 3 h 30 UTC et publie l'offre sans redéployer le site. Si l'offre baisse de plus de 60 % d'un jour à l'autre, la publication est bloquée et l'offre de la veille reste en ligne : relancez à la main avec la case *Publier même si l'offre baisse* une fois la cause vérifiée.
+
+## 7. Vérifications avant ouverture
+
+1. `https://www.jeanbrun2027.com/admin` : le tableau « Collecte des offres » indique, par promoteur, les programmes et lots trouvés.
+2. Les promoteurs à zéro lot doivent être calibrés dans `config/promoteurs.js` (pages de départ, adresses à inclure, rendu JavaScript). Envoyez-moi ce tableau et le journal de l'exécution GitHub : je fais les réglages.
+3. Lancez une simulation, cliquez sur « Voir le programme », puis demandez une étude avec votre propre e-mail et votre mobile : vous devez recevoir les deux codes, l'e-mail d'étude, et le conseiller (`LEADS_EMAIL`) doit recevoir la fiche.
+4. Complétez les champs entre crochets de `public/mentions-legales.html` (éditeur, directeur de publication, ORIAS le cas échéant, téléphone de l'hébergeur) et de `public/confidentialite.html` (raison sociale, partenaires).
+
+## 8. Ouverture
+
+Netlify : publiez le projet (il était privé par défaut). Le site est en ligne.
+
+## Coûts à surveiller
+
+- Netlify, formule gratuite : 300 crédits par mois, avec arrêt du site si la limite est atteinte. Une mise en production coûte 15 crédits, le calcul 10 crédits par Go-heure, la bande passante 20 crédits par Go. Avant une campagne d'acquisition, passez à la formule Personal (9 $ par mois, 1 000 crédits) pour éviter une coupure.
+- GitHub Actions : la durée de chaque collecte s'affiche dans l'onglet *Actions*. Au-delà des 2 000 minutes mensuelles incluses pour un dépôt privé, la minute Linux est facturée.
+- Brevo : les SMS sont facturés à l'unité ; une demande d'étude en consomme un, plus les éventuels renvois demandés par le prospect (trois au plus).
+
+## Développement local (facultatif)
+
+```
+npm install
+npm run demo:local
+npm run dev
+```
+
+Le site tourne sur http://localhost:8888 avec des programmes fictifs ; les codes de vérification s'affichent à l'écran, rien n'est envoyé. Administration : http://localhost:8888/admin (identifiant `admin`, mot de passe `dev`).

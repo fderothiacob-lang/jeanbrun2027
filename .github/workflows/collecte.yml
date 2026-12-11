@@ -1,0 +1,89 @@
+# Collecte quotidienne de l'offre des promoteurs, puis publication dans Netlify Blobs.
+# Le site n'est pas redéployé : les fonctions lisent la nouvelle offre dans les cinq minutes.
+# Secret du dépôt à créer (Settings > Secrets and variables > Actions) :
+#   NETLIFY_AUTH_TOKEN (obligatoire : jeton d'accès personnel Netlify)
+#   BREVO_API_KEY, ADMIN_EMAIL (facultatifs : rapport par e-mail en cas d'anomalie)
+# L'identifiant du projet Netlify (non confidentiel) est indiqué ci-dessous ; une variable NETLIFY_SITE_ID le remplace si besoin.
+name: Collecte quotidienne
+
+on:
+  # première collecte dès l'envoi de ce fichier, puis à chaque modification de la configuration des promoteurs
+  push:
+    branches: [main]
+    paths: ['.github/workflows/collecte.yml', 'config/promoteurs.js', 'src/scraper/**']
+  schedule:
+    - cron: '30 3 * * *'   # 3 h 30 UTC, soit 4 h 30 ou 5 h 30 à Paris
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: "Publier même si l'offre baisse de plus de 60 %"
+        type: boolean
+        default: false
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      DB_PATH: ${{ github.workspace }}/data/jeanbrun2027.db
+      NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      EMAIL_PROVIDER: ${{ secrets.BREVO_API_KEY && 'brevo' || 'console' }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      SCRAPER_CONCURRENCE: '4'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Navigateur Chromium (sites rendus en JavaScript)
+        run: npx playwright install --with-deps chromium
+
+      # La base de collecte est conservée d'une nuit à l'autre : elle garde l'historique des prix et les dates de première mise en vente
+      - name: Récupérer la base de la veille
+        uses: actions/cache/restore@v4
+        with:
+          path: data/jeanbrun2027.db
+          key: base-collecte-${{ github.run_id }}
+          restore-keys: base-collecte-
+
+      - name: Référentiels (communes et zonage ABC) au premier passage, puis chaque lundi
+        run: |
+          mkdir -p data
+          if [ ! -f data/jeanbrun2027.db ] || [ "$(date -u +%u)" = "1" ]; then
+            npm run import:referentiels
+          else
+            echo "Référentiels déjà en base."
+          fi
+
+      - name: Collecte
+        run: npm run scrape
+
+      - name: Publication de l'offre
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::warning::Secret NETLIFY_AUTH_TOKEN absent : collecte conservée, publication ignorée. Ajoutez le secret puis relancez « Collecte quotidienne »."
+            exit 0
+          fi
+          node --no-warnings scripts/exporter-offre.js ${{ inputs.forcer && '--forcer' || '' }}
+
+      - name: Sauvegarder la base
+        if: always() && hashFiles('data/jeanbrun2027.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/jeanbrun2027.db
+          key: base-collecte-${{ github.run_id }}

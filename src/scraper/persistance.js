@@ -1,0 +1,78 @@
+'use strict';
+/* Normalisation (prix en TVA cible, zonage) et enregistrement des programmes et des lots */
+const crypto = require('crypto');
+const { ouvrir, maintenant } = require('../db');
+const { resoudreCommune, departementDepuisCP } = require('../lib/geo');
+const { normaliserPrix, H } = require('../engine/jeanbrun2027');
+
+const hash = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
+
+function enregistrerProgramme(promoteurId, p, quand = maintenant(), { perspectives = true } = {}) {
+  const d = ouvrir();
+  const commune = resoudreCommune({ codeInsee: p.codeInsee, codePostal: p.codePostal, ville: p.ville });
+  const id = hash(p.url);
+  const ligne = {
+    id, promoteur_id: promoteurId, nom: p.nom, url: p.url,
+    ville: commune ? commune.nom : p.ville, code_postal: p.codePostal || null,
+    code_insee: commune ? commune.code_insee : null,
+    departement: commune ? commune.departement : (departementDepuisCP(p.codePostal) || p.departementIndice || null),
+    zone: commune ? commune.zone : null, adresse: p.adresse || null,
+    lat: p.lat || (commune && commune.lat) || null, lng: p.lng || (commune && commune.lng) || null,
+    image: perspectives ? (p.image || null) : null, images: perspectives && p.images && p.images.length ? JSON.stringify(p.images.slice(0, 8)) : null, livraison: p.livraison || null, nb_logements: p.nbLogements || null, quand
+  };
+  d.prepare(`INSERT INTO programmes (id, promoteur_id, nom, url, ville, code_postal, code_insee, departement, zone, adresse, lat, lng, image, images, livraison, nb_logements, first_seen, last_seen, actif)
+    VALUES (:id, :promoteur_id, :nom, :url, :ville, :code_postal, :code_insee, :departement, :zone, :adresse, :lat, :lng, :image, :images, :livraison, :nb_logements, :quand, :quand, 1)
+    ON CONFLICT(id) DO UPDATE SET nom=excluded.nom, ville=excluded.ville, code_postal=excluded.code_postal, code_insee=excluded.code_insee,
+      departement=excluded.departement, zone=excluded.zone, adresse=excluded.adresse, lat=excluded.lat, lng=excluded.lng,
+      image=COALESCE(excluded.image, programmes.image), images=COALESCE(excluded.images, programmes.images), livraison=COALESCE(excluded.livraison, programmes.livraison),
+      nb_logements=COALESCE(excluded.nb_logements, programmes.nb_logements), last_seen=excluded.last_seen, actif=1`).run(ligne);
+  // promoteur qui ne souhaite pas voir ses visuels repris : on efface ceux déjà enregistrés
+  if (!perspectives) d.prepare('UPDATE programmes SET image = NULL, images = NULL WHERE id = ?').run(id);
+  return ligne;
+}
+
+/* Contrôles de vraisemblance : un lot aberrant est écarté plutôt que proposé à un prospect */
+function lotValide(l) {
+  if (!(l.surface >= 9 && l.surface <= 250)) return 'surface hors bornes';
+  if (!(l.prixAffiche >= 40000 && l.prixAffiche <= 5e6)) return 'prix hors bornes';
+  const m2 = l.prixAffiche / l.surface;
+  if (m2 < 1500 || m2 > 30000) return `prix au m² invraisemblable (${Math.round(m2)} €/m²)`;
+  return null;
+}
+
+function enregistrerLots(programme, lots, quand = maintenant()) {
+  const d = ouvrir();
+  let ok = 0; const rejets = [];
+  const st = d.prepare(`INSERT INTO lots (id, programme_id, ref, typologie, pieces, surface, annexes, etage, prix_affiche, tva_affichee, type_prix, prix_ht, prix_ttc20, prix_cible, prix_precedent, url, first_seen, last_seen, actif)
+    VALUES (:id, :programme_id, :ref, :typologie, :pieces, :surface, :annexes, :etage, :prix_affiche, :tva_affichee, :type_prix, :prix_ht, :prix_ttc20, :prix_cible, NULL, :url, :quand, :quand, 1)
+    ON CONFLICT(id) DO UPDATE SET typologie=excluded.typologie, pieces=excluded.pieces, surface=excluded.surface, annexes=excluded.annexes, etage=excluded.etage,
+      prix_precedent=CASE WHEN lots.prix_affiche <> excluded.prix_affiche THEN lots.prix_affiche ELSE lots.prix_precedent END,
+      prix_affiche=excluded.prix_affiche, tva_affichee=excluded.tva_affichee, type_prix=excluded.type_prix,
+      prix_ht=excluded.prix_ht, prix_ttc20=excluded.prix_ttc20, prix_cible=excluded.prix_cible, url=COALESCE(excluded.url, lots.url), last_seen=excluded.last_seen, actif=1`);
+  for (const l of lots) {
+    const motif = lotValide(l);
+    if (motif) { rejets.push({ lot: l, motif }); continue; }
+    const p = normaliserPrix(l.prixAffiche, l.tvaAffichee, H);
+    const id = hash(programme.id + '|' + (l.ref ? `ref:${l.ref}` : `${l.typologie}|${l.surface}|${l.etage}|${l.typePrix}`));
+    st.run({
+      id, programme_id: programme.id, ref: l.ref, typologie: l.typologie, pieces: l.pieces, surface: l.surface, annexes: l.annexes,
+      etage: l.etage, prix_affiche: l.prixAffiche, tva_affichee: p.tvaSource, type_prix: l.typePrix || 'lot',
+      prix_ht: Math.round(p.ht), prix_ttc20: Math.round(p.ttc20), prix_cible: Math.round(p.cible), url: l.url, quand
+    });
+    ok++;
+  }
+  // lots du programme absents de cette collecte : retirés de l'offre (vendus ou retirés par le promoteur)
+  d.prepare('UPDATE lots SET actif = 0 WHERE programme_id = ? AND last_seen < ?').run(programme.id, quand);
+  return { ok, rejets };
+}
+
+/* Fin de collecte d'un promoteur : programmes non revus depuis N jours → inactifs */
+function retirerProgrammesAbsents(promoteurId, jours = 3) {
+  const d = ouvrir();
+  const limite = new Date(Date.now() - jours * 864e5).toISOString();
+  const r = d.prepare('UPDATE programmes SET actif = 0 WHERE promoteur_id = ? AND last_seen < ? AND actif = 1').run(promoteurId, limite);
+  d.prepare('UPDATE lots SET actif = 0 WHERE programme_id IN (SELECT id FROM programmes WHERE actif = 0)').run();
+  return r.changes;
+}
+
+module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash };

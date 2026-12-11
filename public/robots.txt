@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /etude
+Disallow: /admin
+Disallow: /api/
+Disallow: /go/
+Sitemap: https://www.jeanbrun2027.com/sitemap.xml

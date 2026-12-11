@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeanbrun 2027 : les appartements neufs que votre épargne peut financer</title>
+<meta name="description" content="Indiquez vos revenus, votre foyer, votre apport et votre épargne mensuelle : nous listons les appartements neufs que vous pouvez financer, simulés avec le dispositif Jeanbrun 2027 (TVA 10 %, loyer intermédiaire + 10 %, 9 ans), du plus petit au plus grand effort.">
+<meta property="og:title" content="Jeanbrun 2027 : quel appartement neuf votre épargne peut-elle financer ?">
+<meta property="og:description" content="Les appartements neufs que votre épargne peut financer, simulés avec le dispositif Jeanbrun 2027.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0A2540">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A2540'/%3E%3Cpath d='M9 24h14M11 24V12h10v12M14 15h1.5M17 15h1.5M14 18.5h1.5M17 18.5h1.5' stroke='%23fff' stroke-width='1.8' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<div class="hypothese"><div class="conteneur"><p>Simulations selon le projet de loi de finances pour 2027, en cours d'examen : TVA à 10 %, loyer intermédiaire majoré de 10 %, engagement de 9 ans. <a href="/methode">Voir les hypothèses</a></p></div></div>
+
+<header class="entete">
+  <div class="conteneur entete-in">
+    <a class="marque" href="/" aria-label="Jeanbrun 2027, accueil"><span class="logo" aria-hidden="true">J<sup>27</sup></span><span class="mot">Jeanbrun 2027<small>Investissement locatif neuf</small></span></a>
+    <nav aria-label="Navigation principale"><a href="#methode">Comment c'est calculé</a><a href="/methode">Le dispositif</a><a class="bouton petit" href="#recherche">Simuler<span class="long"> mon investissement</span></a></nav>
+  </div>
+</header>
+
+<main>
+  <section class="heros" aria-labelledby="titre">
+    <div class="conteneur">
+      <h1 id="titre">Quel appartement neuf votre épargne peut-elle financer&nbsp;?</h1>
+      <p class="chapeau">Décrivez votre foyer : nous simulons chaque appartement neuf disponible avec le dispositif Jeanbrun 2027 et vous les présentons du plus petit au plus grand effort d'épargne.</p>
+      <ul class="atouts">
+        <li>TVA ramenée à 10 % sur le prix du logement</li>
+        <li>Jusqu'à 10 000 € d'amortissement déductible par an</li>
+        <li>Étude personnalisée et rappel d'un conseiller, gratuits</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="conteneur zone-form" aria-label="Votre simulation">
+
+    <form id="recherche" class="formulaire" novalidate>
+      <div class="champ c2" data-champ="revenus">
+        <label for="revenus">Revenus nets annuels du foyer</label>
+        <div class="saisie"><input id="revenus" inputmode="numeric" autocomplete="off" value="85 000" aria-describedby="aide-revenus"><span class="unite">€ par an</span></div>
+        <span class="aide" id="aide-revenus">Salaires et revenus nets, avant impôt.</span>
+        <span class="msg" role="alert"></span>
+      </div>
+      <fieldset class="champ c2">
+        <legend>Situation familiale</legend>
+        <div class="segments">
+          <label><input type="radio" name="couple" value="1" checked><span>Marié ou pacsé</span></label>
+          <label><input type="radio" name="couple" value="0"><span>Seul</span></label>
+        </div>
+        <span class="aide">En union libre, chacun déclare seul ses revenus.</span>
+      </fieldset>
+      <div class="champ c2">
+        <label for="enfants">Enfants à charge</label>
+        <div class="compteur"><button type="button" data-pas="-1" aria-label="Un enfant de moins">−</button><input id="enfants" inputmode="numeric" value="2" maxlength="2"><button type="button" data-pas="1" aria-label="Un enfant de plus">+</button></div>
+      </div>
+
+      <div class="champ c2" data-champ="apport">
+        <label for="apport">Apport personnel</label>
+        <div class="saisie"><input id="apport" inputmode="numeric" autocomplete="off" value="20 000" aria-describedby="aide-apport"><span class="unite">€</span></div>
+        <span class="aide" id="aide-apport">0 € si tout est financé à crédit.</span>
+        <span class="msg" role="alert"></span>
+      </div>
+      <div class="champ c4" data-champ="effort">
+        <label for="effort">Effort d'épargne mensuel maximum</label>
+        <div class="effort-ligne">
+          <div class="saisie"><input id="effort" inputmode="numeric" autocomplete="off" value="490" aria-describedby="aide-effort"><span class="unite">€ par mois</span></div>
+          <input type="range" id="effort-curseur" min="50" max="490" step="10" value="490" aria-label="Effort d'épargne mensuel maximum, curseur">
+        </div>
+        <span class="aide" id="aide-effort">Ce qui reste à votre charge chaque mois, après loyers et économie d'impôt. Recherche limitée à <span class="effort-max">490</span> € par mois.</span>
+        <span class="msg" role="alert"></span>
+      </div>
+
+      <div class="champ c6">
+        <label for="lieu">Où souhaitez-vous investir&nbsp;?</label>
+        <div class="saisie lieu"><input id="lieu" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lieux" placeholder="Partout en France" aria-describedby="aide-lieu"><ul id="lieux" class="suggestions" role="listbox" hidden></ul></div>
+        <span class="aide" id="aide-lieu">Ou tapez une ville (recherche dans un rayon de 20 km) ou un département.</span>
+      </div>
+
+      <div class="affiner c6" id="affiner" hidden>
+        <div class="champ"><label for="imposable">Revenu net imposable du foyer</label><div class="saisie"><input id="imposable" inputmode="numeric" placeholder="Estimé automatiquement"><span class="unite">€ par an</span></div><span class="aide">Sur votre dernier avis d'imposition. À défaut, nous l'estimons à partir de vos revenus nets.</span></div>
+        <div class="champ"><label for="credits">Mensualités de crédits en cours</label><div class="saisie"><input id="credits" inputmode="numeric" placeholder="0"><span class="unite">€ par mois</span></div><span class="aide">Prises en compte dans le taux d'endettement de 35 %.</span></div>
+      </div>
+
+      <div class="actions-form c6">
+        <button class="bouton" type="submit" id="lancer">Afficher les appartements</button>
+        <button class="lien-discret" type="button" id="ouvrir-affiner" aria-expanded="false" aria-controls="affiner">Préciser mon revenu imposable ou mes crédits en cours</button>
+      </div>
+      <p class="erreur-form c6" id="erreur-form" role="alert" hidden></p>
+    </form>
+    <p class="offre" id="offre">Sélection parmi les appartements neufs publiés par les principaux promoteurs, mise à jour chaque nuit.</p>
+  </section>
+
+  <section class="resultats conteneur" id="resultats" hidden aria-live="polite" tabindex="-1">
+    <div class="res-tete">
+      <div><h2 id="res-titre"></h2><p class="res-sous" id="res-sous"></p></div>
+      <ul class="profil" id="profil"></ul>
+    </div>
+    <p class="note-res" id="note-res" hidden></p>
+    <div class="filtres" id="filtres" role="group" aria-label="Filtrer par typologie"></div>
+    <div class="entetes-liste" aria-hidden="true"><span></span><span>Appartement</span><span>Prix</span><span>Effort d'épargne</span><span></span></div>
+    <div class="liste" id="liste"></div>
+    <div class="plus"><span id="compte"></span><button class="bouton secondaire petit" type="button" id="afficher-plus" hidden>Afficher 20 appartements de plus</button></div>
+
+    <div class="barre-etude" id="barre-etude">
+      <p id="barre-texte">Cochez jusqu'à 6 appartements pour recevoir leur étude détaillée et l'appel d'un conseiller.</p>
+      <button class="bouton petit" type="button" id="ouvrir-tunnel">Demander mon étude détaillée</button>
+    </div>
+
+    <aside class="etude-cta" id="etude-cta" aria-labelledby="etude-titre">
+      <div>
+        <h2 id="etude-titre">Recevez l'étude détaillée et l'appel d'un conseiller</h2>
+        <p>Un conseiller en investissement vous rappelle pour vérifier votre situation, comparer les appartements choisis et préparer le financement. C'est gratuit et sans engagement.</p>
+        <button class="bouton" type="button" id="ouvrir-tunnel-2">Demander mon étude détaillée</button>
+      </div>
+      <ul>
+        <li>La projection année par année sur 9 ans : loyers, intérêts, amortissement, impôt</li>
+        <li>Le bilan à la revente : plus-value, impôt, capital constitué</li>
+        <li>Le plan de financement : emprunt, mensualité, frais de notaire, taux d'endettement</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section class="methode" id="methode" aria-labelledby="methode-titre">
+    <div class="conteneur">
+      <h2 id="methode-titre">Comment c'est calculé</h2>
+      <div class="cols">
+        <div><span class="ico bleu" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><h3>Le prix, recalculé à TVA 10 %</h3><p>Nous partons du prix publié par le promoteur à TVA 20 %, revenons au prix hors taxe puis appliquons le taux de 10 % prévu pour 2027. Un appartement affiché 300 000 € revient ainsi à 275 000 €.</p></div>
+        <div><span class="ico or" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><h3>Le loyer, au plafond intermédiaire + 10 %</h3><p>Le loyer retenu est le plafond du loyer intermédiaire de la commune, majoré de 10 %, appliqué à la surface utile : surface habitable et moitié des balcons et terrasses, dans la limite de 8 m².</p></div>
+        <div><span class="ico vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><h3>L'avantage fiscal, sur 9 ans</h3><p>Chaque année, 3,5 % de 80 % du prix est amorti, dans la limite de 10 000 €, et réduit vos revenus fonciers ; le déficit s'impute sur votre revenu global jusqu'à 10 700 €. L'effort affiché est la moyenne mensuelle sur 9 ans, après impôt.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="tunnel" id="tunnel" aria-labelledby="tunnel-titre">
+  <div class="tunnel-tete">
+    <h2 id="tunnel-titre">Votre étude détaillée</h2>
+    <button class="fermer" type="button" id="fermer-tunnel" aria-label="Fermer">×</button>
+  </div>
+  <ol class="etapes" id="etapes"><li class="active">Votre projet</li><li>Vos coordonnées</li><li>Vérification</li></ol>
+
+  <form id="etape-1" novalidate>
+    <fieldset class="choix"><legend>Votre objectif principal</legend>
+      <label class="puce"><input type="radio" name="objectif" value="impots" checked><span>Réduire mes impôts</span></label>
+      <label class="puce"><input type="radio" name="objectif" value="patrimoine"><span>Me constituer un patrimoine</span></label>
+      <label class="puce"><input type="radio" name="objectif" value="retraite"><span>Préparer ma retraite</span></label>
+      <label class="puce"><input type="radio" name="objectif" value="revenus"><span>Compléter mes revenus</span></label>
+    </fieldset>
+    <fieldset class="choix"><legend>Quand souhaitez-vous investir ?</legend>
+      <label class="puce"><input type="radio" name="horizon" value="immediat"><span>Dès maintenant</span></label>
+      <label class="puce"><input type="radio" name="horizon" value="trois_mois" checked><span>Sous 3 mois</span></label>
+      <label class="puce"><input type="radio" name="horizon" value="six_mois"><span>Sous 6 mois</span></label>
+      <label class="puce"><input type="radio" name="horizon" value="plus_tard"><span>Je me renseigne</span></label>
+    </fieldset>
+    <fieldset class="choix"><legend>Les appartements à étudier (6 au plus)</legend><div class="lots-choix" id="lots-choix"></div><span class="msg" id="msg-lots" role="alert"></span></fieldset>
+    <div class="actions-tunnel"><span></span><button class="bouton" type="submit">Continuer</button></div>
+  </form>
+
+  <form id="etape-2" novalidate hidden>
+    <p class="intro">Nous vérifions votre e-mail et votre mobile par un code, pour que seul vous receviez votre étude et l'appel du conseiller.</p>
+    <div class="deux">
+      <div class="champ" data-champ="prenom"><label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" required maxlength="50"><span class="msg"></span></div>
+      <div class="champ" data-champ="nom"><label for="nom">Nom</label><input id="nom" autocomplete="family-name" required maxlength="50"><span class="msg"></span></div>
+    </div>
+    <div class="champ" data-champ="email"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required maxlength="120"><span class="msg"></span></div>
+    <div class="deux">
+      <div class="champ" data-champ="telephone"><label for="telephone">Mobile</label><input id="telephone" type="tel" autocomplete="tel" required placeholder="06 12 34 56 78" maxlength="20"><span class="msg"></span></div>
+      <div class="champ"><label for="creneau">Être rappelé</label><select id="creneau"><option value="indifferent">Dès que possible</option><option value="matin">En matinée (9 h - 12 h)</option><option value="midi">Entre 12 h et 14 h</option><option value="apresmidi">L'après-midi (14 h - 18 h)</option><option value="soir">En fin de journée (18 h - 20 h)</option></select></div>
+    </div>
+    <div class="pot-de-miel" aria-hidden="true"><label for="site">Site web</label><input id="site" tabindex="-1" autocomplete="off"></div>
+    <div id="turnstile"></div>
+    <label class="case consent" data-champ="consentRgpd"><input type="checkbox" id="consent" required><span>J'accepte que mes données soient utilisées pour réaliser mon étude et être rappelé(e) au sujet de mon projet d'investissement. <a href="/confidentialite" target="_blank">Politique de confidentialité</a><small class="msg"></small></span></label>
+    <label class="case consent"><input type="checkbox" id="consent-partenaires"><span>J'accepte que mon étude et mes coordonnées soient transmises à un conseiller en gestion de patrimoine partenaire, qui me contactera au sujet de ce projet. <small>Facultatif.</small></span></label>
+    <p class="erreur-form" id="erreur-2" role="alert" hidden></p>
+    <div class="actions-tunnel"><button class="lien-discret" type="button" data-retour="1">Revenir</button><button class="bouton" type="submit" id="envoyer-coordonnees">Recevoir mes codes</button></div>
+  </form>
+
+  <form id="etape-3" novalidate hidden>
+    <p class="intro">Saisissez les deux codes à 6 chiffres que nous venons de vous envoyer. Ils sont valables 10 minutes.</p>
+    <p class="demo-code" id="demo-code" hidden></p>
+    <div class="code" id="code-email">
+      <label for="code-e">Code reçu par e-mail à <span id="cible-email"></span></label>
+      <div class="code-ligne"><input id="code-e" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}"><span class="etat" aria-live="polite"></span><button class="lien-discret" type="button" data-renvoyer="email">Renvoyer le code</button></div>
+      <span class="msg" role="alert"></span>
+    </div>
+    <div class="code" id="code-sms">
+      <label for="code-s">Code reçu par SMS au <span id="cible-tel"></span></label>
+      <div class="code-ligne"><input id="code-s" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}"><span class="etat" aria-live="polite"></span><button class="lien-discret" type="button" data-renvoyer="sms">Renvoyer le code</button></div>
+      <span class="msg" role="alert"></span>
+    </div>
+    <div class="actions-tunnel"><button class="lien-discret" type="button" data-retour="2">Modifier mes coordonnées</button><span></span></div>
+  </form>
+
+  <div class="confirmation" id="confirmation" hidden>
+    <p class="conf-titre" id="conf-titre"></p>
+    <p id="conf-texte"></p>
+    <a class="bouton" id="conf-etude" href="#">Consulter mon étude détaillée</a>
+    <p class="aide">Le lien vers votre étude vous a aussi été envoyé par e-mail.</p>
+  </div>
+</dialog>
+
+<dialog class="galerie" id="galerie" aria-labelledby="galerie-titre">
+  <div class="galerie-tete">
+    <div><h2 id="galerie-titre"></h2><p id="galerie-sous"></p></div>
+    <button class="fermer" type="button" id="fermer-galerie" aria-label="Fermer la galerie">×</button>
+  </div>
+  <div class="defile" id="defile" tabindex="0" aria-label="Perspectives du programme"></div>
+  <div class="miniatures" id="miniatures"></div>
+  <div class="galerie-pied">
+    <div class="nav"><button class="rond" type="button" id="gal-prec" aria-label="Perspective précédente">‹</button><span id="gal-compte" aria-live="polite"></span><button class="rond" type="button" id="gal-suiv" aria-label="Perspective suivante">›</button></div>
+    <p class="credit" id="gal-credit"></p>
+    <a class="bouton petit" id="gal-lien" href="#" target="_blank" rel="noopener">Voir le programme</a>
+  </div>
+</dialog>
+
+<footer class="pied">
+  <div class="conteneur">
+    <div class="pied-grille">
+      <div class="pied-marque">
+        <a class="marque claire" href="/" aria-label="Jeanbrun 2027, accueil"><span class="logo" aria-hidden="true">J<sup>27</sup></span><span class="mot">Jeanbrun 2027<small>Investissement locatif neuf</small></span></a>
+        <p>Les appartements neufs des principaux promoteurs, simulés avec le dispositif Jeanbrun 2027 selon votre situation.</p>
+      </div>
+      <div><p class="pied-titre">Le site</p><ul><li><a href="/methode">Hypothèses et méthode</a></li><li><a href="/robot">Notre robot de collecte</a></li><li><a href="/">Lancer une simulation</a></li></ul></div>
+      <div><p class="pied-titre">Informations</p><ul><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/confidentialite">Confidentialité</a></li><li>contact@jeanbrun2027.com</li></ul></div>
+    </div>
+    <div class="pied-legal">
+      <p>Jeanbrun2027.com est un site indépendant. Il n'est affilié ni à l'État, ni au ministère du Logement, ni aux promoteurs dont il présente les programmes. Le nom « Jeanbrun » désigne couramment le statut du bailleur privé créé par la loi de finances pour 2026.</p>
+      <p>Simulations indicatives et non contractuelles, fondées sur le projet de loi de finances pour 2027 tel que débattu au Parlement : le taux de TVA, les plafonds de loyer et les conditions définitives dépendront du texte voté. Les prix à TVA 10 % sont recalculés à partir des prix publics à TVA 20 % des promoteurs ; seul le promoteur fait foi sur le prix et la disponibilité d'un lot. Ces simulations ne constituent ni un conseil fiscal personnalisé ni une offre de prêt.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="/assets/facade.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
