@@ -18,7 +18,8 @@ const DEFAUTS = {
   // motifs (expressions régulières) des URL de pages programmes, testés sur le chemin de l'URL
   inclure: ['programme', 'residence', 'immobilier-neuf', 'logement-neuf', 'appartement-neuf', 'neuf/'],
   exclure: ['actualit', 'blog', 'conseil', 'guide', 'faq', 'presse', 'recrutement', 'carriere', 'mentions', 'contact',
-    'cookies', 'confidentialit', 'investir-', 'simulat', 'glossaire', 'lexique', '\\.(pdf|jpg|png)$', 'plan-du-site', '/tag/', 'page/\\d+$'],
+    'cookies', 'confidentialit', 'investir-', 'simulat', 'glossaire', 'lexique', '\\.(pdf|jpg|png)$', 'plan-du-site', '/tag/', 'page/\\d+$',
+    'actu', 'decrypte', 'votre-service', 'comment-', 'pourquoi-', 'residence-secondaire', 'achetez-un-logement-neuf$', '/\\dp-a-'],
   listes: [],            // pages « tous nos programmes » à parcourir si les sitemaps ne suffisent pas
   rendu: 'auto',         // 'auto' : navigateur sans tête si la page statique ne contient aucun lot ; true : toujours ; false : jamais
   selecteurs: null,      // repli HTML : { lot, prix, surface, typologie, etage, ref, lien }
@@ -29,7 +30,7 @@ const DEFAUTS = {
 
 const PROMOTEURS = [
   { id: 'nexity', nom: 'Nexity', site: 'https://www.nexity.fr' },
-  { id: 'bouygues-immobilier', nom: 'Bouygues Immobilier', site: 'https://www.bouygues-immobilier.com' },
+  { id: 'bouygues-immobilier', nom: 'Bouygues Immobilier', site: 'https://www.bouygues-immobilier.com', delaiMs: 4000 }, // réponses 503 à 2,5 s
   { id: 'cogedim', nom: 'Cogedim (Altarea)', site: 'https://www.cogedim.com' },
   { id: 'kaufman-broad', nom: 'Kaufman & Broad', site: 'https://www.kaufmanbroad.fr' },
   { id: 'vinci-immobilier', nom: 'Vinci Immobilier', site: 'https://www.vinci-immobilier.com' },

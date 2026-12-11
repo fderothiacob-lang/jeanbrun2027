@@ -7,6 +7,23 @@ const { normaliserPrix, H } = require('../engine/jeanbrun2027');
 
 const hash = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
 
+/* Valeurs acceptées par SQLite : les objets extraits des pages (adresse JSON-LD, etc.) sont ramenés à du texte */
+function scalaire(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v === 'string') return v.trim().slice(0, 500) || null;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (Array.isArray(v)) return scalaire(v.map(scalaire).filter(Boolean).join(', '));
+  if (typeof v === 'object') {
+    const a = [v.streetAddress, v.postalCode, v.addressLocality].filter(x => typeof x === 'string' && x.trim());
+    if (a.length) return a.join(' ').slice(0, 500);
+    if (typeof v.name === 'string') return v.name.slice(0, 500);
+    return null;
+  }
+  return String(v).slice(0, 500);
+}
+const nettoyer = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scalaire(v)]));
+
 function enregistrerProgramme(promoteurId, p, quand = maintenant(), { perspectives = true } = {}) {
   const d = ouvrir();
   const commune = resoudreCommune({ codeInsee: p.codeInsee, codePostal: p.codePostal, ville: p.ville });
@@ -25,7 +42,7 @@ function enregistrerProgramme(promoteurId, p, quand = maintenant(), { perspectiv
     ON CONFLICT(id) DO UPDATE SET nom=excluded.nom, ville=excluded.ville, code_postal=excluded.code_postal, code_insee=excluded.code_insee,
       departement=excluded.departement, zone=excluded.zone, adresse=excluded.adresse, lat=excluded.lat, lng=excluded.lng,
       image=COALESCE(excluded.image, programmes.image), images=COALESCE(excluded.images, programmes.images), livraison=COALESCE(excluded.livraison, programmes.livraison),
-      nb_logements=COALESCE(excluded.nb_logements, programmes.nb_logements), last_seen=excluded.last_seen, actif=1`).run(ligne);
+      nb_logements=COALESCE(excluded.nb_logements, programmes.nb_logements), last_seen=excluded.last_seen, actif=1`).run(nettoyer(ligne));
   // promoteur qui ne souhaite pas voir ses visuels repris : on efface ceux déjà enregistrés
   if (!perspectives) d.prepare('UPDATE programmes SET image = NULL, images = NULL WHERE id = ?').run(id);
   return ligne;
@@ -66,11 +83,11 @@ function enregistrerLots(programme, lots, quand = maintenant()) {
     const p = normaliserPrix(l.prixAffiche, l.tvaAffichee, H);
     if (!dansPerimetre(l, p.ttc20)) { horsPerimetre++; continue; }
     const id = hash(programme.id + '|' + (l.ref ? `ref:${l.ref}` : `${l.typologie}|${l.surface}|${l.etage}|${l.typePrix}`));
-    st.run({
+    st.run(nettoyer({
       id, programme_id: programme.id, ref: l.ref, typologie: l.typologie, pieces: l.pieces, surface: l.surface, annexes: l.annexes,
       etage: l.etage, prix_affiche: l.prixAffiche, tva_affichee: p.tvaSource, type_prix: l.typePrix || 'lot',
       prix_ht: Math.round(p.ht), prix_ttc20: Math.round(p.ttc20), prix_cible: Math.round(p.cible), url: l.url, quand
-    });
+    }));
     ok++;
   }
   // lots du programme absents de cette collecte : retirés de l'offre (vendus ou retirés par le promoteur)

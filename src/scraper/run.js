@@ -29,7 +29,11 @@ async function collecterPromoteur(promoteur, { journal = console, urls = null } 
   try {
     const disc = urls ? { retenues: urls, total: urls.length } : await decouvrirProgrammes(fetcher, promoteur, { journal });
     journal.log(`[${promoteur.id}] ${disc.retenues.length} pages programmes à visiter (sur ${disc.total} URL découvertes)`);
+    const REFUS = "Le site refuse l'accès de notre robot (HTTP 403). Nous respectons ce refus : demander au promoteur un flux de ses lots ou l'autorisation du robot.";
+    if (!disc.retenues.length && fetcher.refus) { statut = 'refus'; message = REFUS; }
     for (const url of disc.retenues) {
+      // le site se met à refuser nos requêtes : on arrête aussitôt pour ce promoteur
+      if (fetcher.refusConsecutifs >= 5) { statut = 'refus'; message = `${REFUS} Collecte interrompue après ${st.pages} pages.`; break; }
       try {
         const page = await fetcher.get(url);
         st.pages++;
@@ -46,14 +50,15 @@ async function collecterPromoteur(promoteur, { journal = console, urls = null } 
         const res = enregistrerLots(prog, ex.lots, debut);
         st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length; st.horsPerimetre += res.horsPerimetre || 0;
       } catch (e) {
-        if (!e.robots) { st.erreurs++; journal.warn(`[${promoteur.id}] ${url} : ${e.message}`); }
+        if (!e.robots) { st.erreurs++; if (!e.refus || fetcher.refusConsecutifs <= 1) journal.warn(`[${promoteur.id}] ${url} : ${e.message}`); }
       }
     }
     st.retires = retirerProgrammesAbsents(promoteur.id);
-    if (!st.programmes) { statut = 'vide'; message = 'Aucun lot extrait : configuration à calibrer ou site inaccessible'; }
+    if (!st.programmes && statut === 'ok') { statut = 'vide'; message = 'Aucun lot extrait : configuration à calibrer ou site inaccessible'; }
   } catch (e) {
     statut = 'echec'; message = e.message; journal.error(`[${promoteur.id}] échec : ${e.message}`);
   }
+  journal.log(`[${promoteur.id}] ${statut} : ${st.pages} pages, ${st.programmes} programmes, ${st.lots} lots retenus, ${st.horsPerimetre} hors périmètre, ${st.sansLot} pages sans lot, ${st.erreurs} erreurs${message ? ' — ' + message : ''}`);
   d.prepare('UPDATE collectes SET fin = ?, statut = ?, pages = ?, programmes = ?, lots = ?, erreurs = ?, message = ? WHERE id = ?')
     .run(maintenant(), statut, st.pages, st.programmes, st.lots, st.erreurs, message || JSON.stringify({ sansLot: st.sansLot, rejets: st.rejets, horsPerimetre: st.horsPerimetre, retires: st.retires, rendus: st.rendus }), runId);
   return { promoteur: promoteur.id, nom: promoteur.nom, statut, message, ...st };
