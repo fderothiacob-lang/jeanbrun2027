@@ -45,7 +45,12 @@ async function collecterPromoteur(promoteur, { journal = console, urls = null } 
           st.rendus++;
           ex = extrairePage(r.html, r.url, { promoteur, jsonIntercepte: r.json });
         }
-        if (!ex.lots.length) { st.sansLot++; continue; }
+        if (!ex.lots.length) {
+          st.sansLot++;
+          // quelques exemples dans le journal, pour calibrer le promoteur
+          if (st.sansLot <= 8) journal.log(`[${promoteur.id}] sans lot lisible : ${page.url}${rendre_ ? ' (après rendu navigateur)' : ''}`);
+          continue;
+        }
         const prog = enregistrerProgramme(promoteur.id, ex.programme, debut, { perspectives: promoteur.perspectives !== false });
         const res = enregistrerLots(prog, ex.lots, debut);
         st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length; st.horsPerimetre += res.horsPerimetre || 0;
