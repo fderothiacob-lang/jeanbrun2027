@@ -23,11 +23,15 @@ function imagesDe(p) {
   return p.image ? [p.image] : [];
 }
 
+// une offre non revue depuis plus de 3 jours n'est plus publiée (prix et disponibilités périmés)
+const FRAICHEUR_JOURS = 3;
+
 function construire({ demo = false } = {}) {
   const d = ouvrir();
-  const programmes = d.prepare(`SELECT * FROM programmes WHERE actif = 1 ${demo ? '' : "AND promoteur_id NOT LIKE 'demo-%'"} ORDER BY id`).all();
+  const limite = new Date(Date.now() - FRAICHEUR_JOURS * 864e5).toISOString();
+  const programmes = d.prepare(`SELECT * FROM programmes WHERE actif = 1 AND last_seen >= ? ${demo ? '' : "AND promoteur_id NOT LIKE 'demo-%'"} ORDER BY id`).all(limite);
   const index = new Map(programmes.map((p, i) => [p.id, i]));
-  const lots = d.prepare(`SELECT l.* FROM lots l JOIN programmes p ON p.id = l.programme_id WHERE l.actif = 1 AND p.actif = 1 ${demo ? '' : "AND p.promoteur_id NOT LIKE 'demo-%'"} ORDER BY l.id`).all();
+  const lots = d.prepare(`SELECT l.* FROM lots l JOIN programmes p ON p.id = l.programme_id WHERE l.actif = 1 AND p.actif = 1 AND l.last_seen >= ? ${demo ? '' : "AND p.promoteur_id NOT LIKE 'demo-%'"} ORDER BY l.id`).all(limite);
   const noms = Object.fromEntries(PROMOTEURS.map(p => [p.id, p.nom]));
   if (demo) Object.assign(noms, PROMOTEURS_DEMO);
   return {
