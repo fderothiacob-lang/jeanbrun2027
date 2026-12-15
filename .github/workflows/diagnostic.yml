@@ -1,4 +1,5 @@
 # Diagnostic des sites des promoteurs : un passage par promoteur, en parallèle, en lecture seule.
+# Deuxième passage (16/12/2026) : fiches programmes réelles, liens des pages de liste, cause des échecs réseau.
 # Résultat dans le journal de chaque passage (section lisible + ligne DIAG_JSON).
 name: Diagnostic des promoteurs
 
@@ -25,7 +26,7 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        promoteur: ${{ fromJSON(inputs.promoteurs || '["nexity","cogedim","bouygues-immobilier","procivis","icade","kaufman-broad","les-nouveaux-constructeurs","marignan","vinci-immobilier","bnp-paribas-immobilier","adim","pichet","linkcity","eiffage-immobilier","credit-agricole-immobilier","emerige","sogeprom","demathieu-bard-immobilier","ga-smart-building"]') }}
+        promoteur: ${{ fromJSON(inputs.promoteurs || '["cogedim","bouygues-immobilier","procivis","icade","les-nouveaux-constructeurs","marignan","vinci-immobilier","bnp-paribas-immobilier","pichet","linkcity","eiffage-immobilier","credit-agricole-immobilier","emerige","sogeprom","demathieu-bard-immobilier","ga-smart-building"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
