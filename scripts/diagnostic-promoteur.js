@@ -39,7 +39,10 @@ function familles(urls, n = 14) {
   return [...c.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, n).map(([f, e]) => `${f} ×${e.n} (ex. ${e.exemple})`);
 }
 
-async function essai(fn) { try { return await fn(); } catch (e) { return { erreur: e.statut ? `HTTP ${e.statut}` : coupe(e.message, 120) }; } }
+async function essai(fn) {
+  try { return await fn(); }
+  catch (e) { const c = e.cause ? ` (${e.cause.code || ''} ${coupe(e.cause.message || '', 80)})` : ''; return { erreur: e.statut ? `HTTP ${e.statut}` : coupe(e.message, 120) + c }; }
+}
 
 async function brut(url, accept = 'text/html') {
   // requête unique sans nouvelle tentative, pour observer la réponse telle quelle (statut, en-têtes)
@@ -52,6 +55,25 @@ async function brut(url, accept = 'text/html') {
     protection: MARQUEURS_PROTECTION.filter(m => m.test(texte.slice(0, 60000))).map(String),
     texte
   };
+}
+
+function liensParFamille(html, base, n = 15) {
+  const $ = cheerio.load(html), hote = new URL(base).host, urls = new Set();
+  $('a[href]').each((_, a) => { try { const u = new URL($(a).attr('href'), base); if (u.host === hote) urls.add(u.href.split('#')[0]); } catch { /* lien invalide */ } });
+  return familles([...urls], n);
+}
+
+/* blocs qui contiennent à la fois une surface et un prix : candidats « ligne de lot » */
+function blocsLots(html, n = 3) {
+  const $ = cheerio.load(html), vus = [];
+  $('li, tr, article, div').each((_, el) => {
+    if (vus.length >= n) return false;
+    const t = $(el).text().replace(/\s+/g, ' ').trim();
+    if (t.length < 400 && /\d[\d\s.\u00a0\u202f]{3,}\s?€/.test(t) && /\d+[,.]?\d*\s?m²/.test(t) && !$(el).find('li, tr, article').length) {
+      vus.push({ balise: el.tagName, classe: ($(el).attr('class') || '').slice(0, 60), texte: t.slice(0, 160) });
+    }
+  });
+  return vus;
 }
 
 function analyserPage(html, url) {
@@ -74,7 +96,7 @@ function analyserPage(html, url) {
     prix: (texte.match(/\d[\d\s.  ]{3,}\s?€/g) || []).length, surfaces: (texte.match(/\d+[,.]?\d*\s?m²/g) || []).length,
     typologies: (texte.match(/\b(T[1-6]|studio|[1-6] pièces?)\b/gi) || []).length,
     classesPrix: [...classes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => `${c}×${n}`),
-    lotsReconnus: ex.lots.length, exempleLot: ex.lots[0] ? { typologie: ex.lots[0].typologie, surface: ex.lots[0].surface, prix: ex.lots[0].prixAffiche } : null,
+    blocsLots: blocsLots(html), lotsReconnus: ex.lots.length, exempleLot: ex.lots[0] ? { typologie: ex.lots[0].typologie, surface: ex.lots[0].surface, prix: ex.lots[0].prixAffiche } : null,
     programme: ex.programme ? { nom: coupe(ex.programme.nom || '', 60), ville: ex.programme.ville || null, cp: ex.programme.codePostal || null } : null
   };
 }
@@ -94,6 +116,7 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
   const diag = { promoteur: id, nom: promoteur.nom, origines: [] };
 
   for (const site of candidats) {
+    let echantillonMotif = null;
     const o = { site };
     diag.origines.push(o);
     const origine = new URL(site).origin;
@@ -110,11 +133,28 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
     o.sitemap = Array.isArray(urls) ? { urls: urls.length, familles: familles(urls) } : urls;
 
     // fiches candidates : adresses des familles qui évoquent un programme
-    const liste = Array.isArray(urls) ? urls : [];
+    const liste = Array.isArray(urls) ? [...urls] : [];
+    // liens de l'accueil et des pages de liste (programmes affichés sans sitemap)
+    o.liensAccueil = await essai(async () => liensParFamille((await brut(site)).texte, site, 12));
+    o.listes = [];
+    for (const l of promoteur.listes || []) {
+      const st = await essai(() => fetcher.get(l));
+      const rd = await essai(async () => { await fetcher._attendreTour(new URL(l).origin); return rendre(l); });
+      o.listes.push({ url: l, statique: st.erreur ? st : liensParFamille(st.texte, l), rendu: rd.erreur ? rd : liensParFamille(rd.html, l) });
+      if (!rd.erreur) { const $ = cheerio.load(rd.html); $('a[href]').each((_, a) => { try { liste.push(new URL($(a).attr('href'), l).href.split('#')[0]); } catch { /* lien invalide */ } }); }
+    }
+    if (promoteur.motifProgramme) {
+      const re = new RegExp(promoteur.motifProgramme, 'i');
+      const fiches = [...new Set(liste)].filter(u => { try { return re.test(decodeURIComponent(new URL(u).pathname).toLowerCase()); } catch { return false; } });
+      o.fichesMotif = fiches.length;
+      const choix = [fiches[0], fiches[Math.floor(fiches.length / 2)], fiches[fiches.length - 1]].filter(Boolean);
+      echantillonMotif = [...new Set(choix)];
+    }
     const evoque = u => /programme|residence|résidence|logement|appartement|neuf|projet|\/ref\/|\d{4,}/i.test(new URL(u).pathname) && !/actu|blog|conseil|guide|faq|presse|recrut|mention|contact|cookie|simulat|financ|taxe|pret|aide|creer-mon-projet|decrypte/i.test(u);
     const echantillon = liste.filter(evoque).sort((a, b) => b.split('/').length - a.split('/').length);
-    const pris = [];
+    let pris = [];
     for (const u of echantillon) { if (!pris.some(p => p.split('/').slice(0, -1).join('/') === u.split('/').slice(0, -1).join('/'))) pris.push(u); if (pris.length >= 2) break; }
+    if (echantillonMotif) pris = echantillonMotif;
     o.pages = [];
     for (const u of pris) {
       const p = { url: u };
@@ -146,6 +186,9 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
     console.log(`  accueil : ${JSON.stringify(o.accueil)}`);
     if (o.conclusion) console.log(`  → ${o.conclusion}`);
     if (o.sitemap) console.log(`  sitemaps : ${JSON.stringify(o.sitemap)}`);
+    if (o.liensAccueil) console.log(`  liens de l'accueil : ${JSON.stringify(o.liensAccueil)}`);
+    for (const l of o.listes || []) console.log(`  liste ${l.url}\n    statique : ${JSON.stringify(l.statique)}\n    rendu : ${JSON.stringify(l.rendu)}`);
+    if (o.fichesMotif != null) console.log(`  fiches programmes (motif) : ${o.fichesMotif}`);
     for (const p of o.pages || []) console.log(`  fiche ${p.url}\n    statique : ${JSON.stringify(p.statique || p.erreur)}\n    rendu : ${JSON.stringify(p.rendu || null)}`);
   }
   console.log('DIAG_JSON ' + JSON.stringify(diag));

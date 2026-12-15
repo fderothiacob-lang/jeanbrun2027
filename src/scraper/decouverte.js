@@ -60,7 +60,9 @@ async function decouvrirProgrammes(fetcher, promoteur, opts = {}) {
   const deSitemaps = await urlsSitemaps(fetcher, promoteur.site, opts);
   const deListes = await urlsListes(fetcher, promoteur, opts);
   const toutes = [...deSitemaps, ...deListes];
-  const retenues = filtre(toutes, promoteur);
+  // promoteur réglé : seul son motif d'adresse de fiche programme compte
+  const regles = promoteur.motifProgramme ? { site: promoteur.site, inclure: [promoteur.motifProgramme], exclure: [] } : promoteur;
+  const retenues = filtre(toutes, regles);
   return { total: toutes.length, sitemaps: deSitemaps.length, listes: deListes.length, retenues: retenues.slice(0, promoteur.maxProgrammes || 400), toutes };
 }
 

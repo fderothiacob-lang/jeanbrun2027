@@ -106,3 +106,32 @@ test('purge : demandes non vérifiées anciennes supprimées', async () => {
   assert.strictEqual(await magasin('attente').lire('20200101-ancien'), null);
   assert.ok(recent && await leads.lire(recent), 'demande récente conservée');
 });
+
+test('collecte découpée : fragments rassemblés, promoteur absent repris s’il a moins de 3 jours', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const ex = require('../scripts/exporter-offre.js');
+  const offre = ex.construire({ demo: true });
+  const parPromoteur = id => {
+    const progs = offre.programmes.map((p, i) => [p, i]).filter(([p]) => p[1] === id);
+    const idx = new Map(progs.map(([, i], k) => [i, k]));
+    return { programmes: progs.map(([p]) => p), lots: offre.lots.filter(l => idx.has(l[1])).map(l => [l[0], idx.get(l[1]), ...l.slice(2)]) };
+  };
+  const ids = [...new Set(offre.programmes.map(p => p[1]))];
+  assert.ok(ids.length >= 2);
+  const [a, b] = ids;
+  const fa = { promoteurs: [a], offre: parPromoteur(a), rapport: [{ promoteur: a, statut: 'ok' }] };
+  const vieux = parPromoteur(b);
+  const precedente = { programmes: vieux.programmes.map(p => { const q = [...p]; q[13] = new Date().toISOString(); return q; }), lots: vieux.lots };
+  const r = ex.fusionner([fa], precedente);
+  assert.strictEqual(r.offre.lots.length, fa.offre.lots.length + vieux.lots.length);
+  assert.deepStrictEqual(r.repris, [b]);
+  // chaque lot pointe vers un programme du bon promoteur
+  for (const l of r.offre.lots) assert.ok(r.offre.programmes[l[1]]);
+  const perime = { programmes: vieux.programmes.map(p => { const q = [...p]; q[13] = '2020-01-01T00:00:00.000Z'; return q; }), lots: vieux.lots };
+  assert.strictEqual(ex.fusionner([fa], perime).offre.lots.length, fa.offre.lots.length, 'offre de plus de 3 jours non reprise');
+  // aller-retour par fichiers
+  const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'jb-frag-'));
+  fs.writeFileSync(path.join(dossier, `${a}.json`), JSON.stringify(fa));
+  const res = await ex.publierFragments(dossier, { forcer: true });
+  assert.strictEqual(res.publie, true);
+});

@@ -8,6 +8,11 @@
  *   STOCKAGE=fichiers node scripts/exporter-offre.js   écrit dans data/blobs/ pour le serveur de développement
  *   --forcer                                    publie même si l'offre a fortement baissé
  *   --avec-demo                                 inclut les programmes fictifs de démonstration (jamais en production)
+ *
+ * Collecte découpée (un passage GitHub par promoteur) :
+ *   --fragment <fichier>     écrit l'offre et le bilan de la base du passage (DB_PATH) dans un fichier
+ *   --fusionner <dossier>    rassemble les fragments du dossier et publie ; un promoteur sans fragment garde
+ *                            son offre déjà publiée tant qu'elle a moins de 3 jours
  */
 require('dotenv').config();
 const { ouvrir } = require('../src/db');
@@ -16,6 +21,8 @@ const { PROMOTEURS } = require('../config/promoteurs');
 const { PROMOTEURS_DEMO } = require('../config/demo');
 const { dansPerimetre } = require('../src/scraper/persistance');
 
+const fs = require('fs');
+const path = require('path');
 const SEUIL_BAISSE = 0.6;
 
 function imagesDe(p) {
@@ -38,43 +45,92 @@ function construire({ demo = false } = {}) {
     version: 1,
     maj: new Date().toISOString(),
     promoteurs: noms,
-    programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison]),
+    programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen]),
     lots: lots.filter(l => index.has(l.programme_id) && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
   };
 }
 
-function rapport() {
+function rapport(ids = null) {
   const d = ouvrir();
-  const promoteurs = PROMOTEURS.map(p => {
+  const promoteurs = PROMOTEURS.filter(p => !ids || ids.includes(p.id)).map(p => {
     const c = d.prepare('SELECT * FROM collectes WHERE promoteur_id = ? ORDER BY id DESC LIMIT 1').get(p.id);
     return c ? { promoteur: p.id, statut: c.statut, pages: c.pages, programmes: c.programmes, lots: c.lots, erreurs: c.erreurs, message: c.message, debut: c.debut, fin: c.fin } : { promoteur: p.id, statut: 'jamais', pages: 0 };
   });
   return { date: new Date().toISOString(), promoteurs };
 }
 
-async function publier({ demo = false, forcer = false } = {}) {
-  const offre = construire({ demo });
+/* ---------- collecte découpée ---------- */
+function fragment(fichier) {
+  const d = ouvrir();
+  const ids = d.prepare('SELECT DISTINCT promoteur_id AS id FROM collectes').all().map(r => r.id);
+  const contenu = { version: 1, date: new Date().toISOString(), promoteurs: ids, offre: construire(), rapport: rapport(ids).promoteurs };
+  fs.mkdirSync(path.dirname(path.resolve(fichier)), { recursive: true });
+  fs.writeFileSync(fichier, JSON.stringify(contenu));
+  console.log(`Fragment ${ids.join(', ') || '(vide)'} : ${contenu.offre.programmes.length} programmes, ${contenu.offre.lots.length} lots → ${fichier}`);
+  return contenu;
+}
+
+function ajouter(cible, offre, garderProgramme = () => true) {
+  const index = new Map();
+  offre.programmes.forEach((p, i) => { if (garderProgramme(p)) { index.set(i, cible.programmes.length); cible.programmes.push(p); } });
+  for (const l of offre.lots) if (index.has(l[1])) cible.lots.push([l[0], index.get(l[1]), ...l.slice(2)]);
+}
+
+function fusionner(fragments, precedente) {
+  const offre = { version: 1, maj: new Date().toISOString(), promoteurs: Object.fromEntries(PROMOTEURS.map(p => [p.id, p.nom])), programmes: [], lots: [] };
+  const couverts = new Set();
+  for (const f of fragments) { ajouter(offre, f.offre); f.promoteurs.forEach(id => couverts.add(id)); }
+  // promoteurs sans fragment ce jour (passage en échec) : on garde leur offre publiée si elle a moins de 3 jours
+  const limite = new Date(Date.now() - FRAICHEUR_JOURS * 864e5).toISOString();
+  const repris = new Set();
+  if (precedente && precedente.programmes) {
+    ajouter(offre, precedente, p => !couverts.has(p[1]) && p[13] && p[13] >= limite && (repris.add(p[1]), true));
+  }
+  const promoteurs = PROMOTEURS.map(p => {
+    const r = fragments.flatMap(f => f.rapport).find(x => x.promoteur === p.id);
+    return r || { promoteur: p.id, statut: repris.has(p.id) ? 'repris' : (p.actif ? 'absent' : 'inactif'), pages: 0 };
+  });
+  return { offre, rapport: { date: new Date().toISOString(), promoteurs }, repris: [...repris] };
+}
+
+async function enregistrer(offre, rapportCourant, { forcer = false } = {}) {
   const m = magasin('offre');
   const precedente = await m.lire('courante');
   const avant = precedente?.lots?.length || 0, apres = offre.lots.length;
   console.log(`Offre : ${offre.programmes.length} programmes, ${apres} lots (publication précédente : ${avant} lots).`);
   if (avant >= 50 && apres < avant * (1 - SEUIL_BAISSE) && !forcer) {
     console.error(`Publication bloquée : l'offre passerait de ${avant} à ${apres} lots (baisse de plus de ${SEUIL_BAISSE * 100} %). Vérifiez la collecte, puis relancez avec --forcer si la baisse est réelle.`);
-    await m.ecrire('rapport', { ...rapport(), bloque: { avant, apres } });
+    await m.ecrire('rapport', { ...rapportCourant, bloque: { avant, apres } });
     return { publie: false, avant, apres };
   }
   if (precedente) await m.ecrire('precedente', precedente);
   await m.ecrire('courante', offre);
-  await m.ecrire('rapport', rapport());
+  await m.ecrire('rapport', rapportCourant);
   console.log('Offre publiée.');
   return { publie: true, avant, apres };
 }
 
-if (require.main === module) {
-  const args = new Set(process.argv.slice(2));
-  publier({ demo: args.has('--avec-demo'), forcer: args.has('--forcer') })
-    .then(r => process.exit(r.publie ? 0 : 2))
-    .catch(e => { console.error(e); process.exit(1); });
+async function publierFragments(dossier, { forcer = false } = {}) {
+  const fichiers = fs.existsSync(dossier) ? fs.readdirSync(dossier).filter(f => f.endsWith('.json')) : [];
+  const fragments = fichiers.map(f => JSON.parse(fs.readFileSync(path.join(dossier, f), 'utf8')));
+  console.log(`${fragments.length} fragments : ${fragments.map(f => `${f.promoteurs.join('+') || '?'} (${f.offre.lots.length} lots)`).join(', ')}`);
+  const precedente = await magasin('offre').lire('courante');
+  const { offre, rapport: r, repris } = fusionner(fragments, precedente);
+  if (repris.length) console.log(`Offre de la veille conservée (moins de ${FRAICHEUR_JOURS} jours) pour : ${repris.join(', ')}`);
+  return enregistrer(offre, r, { forcer });
 }
 
-module.exports = { construire, rapport, publier };
+async function publier({ demo = false, forcer = false } = {}) {
+  return enregistrer(construire({ demo }), rapport(), { forcer });
+}
+
+if (require.main === module) {
+  const argv = process.argv.slice(2), args = new Set(argv);
+  const valeur = o => argv[argv.indexOf(o) + 1];
+  const tache = args.has('--fragment') ? Promise.resolve(fragment(valeur('--fragment'))).then(() => ({ publie: true }))
+    : args.has('--fusionner') ? publierFragments(valeur('--fusionner'), { forcer: args.has('--forcer') })
+    : publier({ demo: args.has('--avec-demo'), forcer: args.has('--forcer') });
+  tache.then(r => process.exit(r.publie ? 0 : 2)).catch(e => { console.error(e); process.exit(1); });
+}
+
+module.exports = { construire, rapport, publier, fragment, fusionner, publierFragments };
