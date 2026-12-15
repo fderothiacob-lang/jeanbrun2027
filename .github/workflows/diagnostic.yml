@@ -1,5 +1,5 @@
 # Diagnostic des sites des promoteurs : un passage par promoteur, en parallèle, en lecture seule.
-# Troisième passage (16/12/2026) : structure exacte des lots (HTML et données JSON) pour écrire les lecteurs dédiés.
+# Quatrième passage (15/12/2026) : copie des fiches de BNP Paribas Immobilier, Demathieu Bard, Icade et Cogedim pour écrire leurs lecteurs.
 # Résultat dans le journal de chaque passage (section lisible + ligne DIAG_JSON).
 name: Diagnostic des promoteurs
 
@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        promoteur: ${{ fromJSON(inputs.promoteurs || '["cogedim","bouygues-immobilier","procivis","icade","les-nouveaux-constructeurs","vinci-immobilier","bnp-paribas-immobilier","pichet","credit-agricole-immobilier","emerige","sogeprom","demathieu-bard-immobilier"]') }}
+        promoteur: ${{ fromJSON(inputs.promoteurs || '["bnp-paribas-immobilier","demathieu-bard-immobilier","icade","cogedim"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

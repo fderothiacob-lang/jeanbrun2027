@@ -22,6 +22,23 @@ if (!promoteur) { console.error(`Promoteur inconnu : ${id}`); process.exit(1); }
 
 const MARQUEURS_PROTECTION = [/captcha/i, /cf-chl|challenge-platform|just a moment/i, /datadome/i, /access denied/i, /incapsula|_incap_/i, /perimeterx|px-captcha/i, /akamai|bm-verify/i];
 const coupe = (s, n = 140) => String(s).replace(/\s+/g, ' ').slice(0, n);
+const zlib = require('zlib');
+
+/* Quatrième passage : fiches précises à examiner et copie de leur page rendue (pour écrire un lecteur dédié).
+   La page est écrite dans le journal, compressée, en lignes « PAGE_B64 <n°> <i>/<total> <morceau> ». */
+const ECHANTILLONS = {
+  'bnp-paribas-immobilier': ['https://logement.bnpparibas.fr/logement-neuf/nouvelle-aquitaine/gironde-33/pessac-33600/esprit-pessac', 'https://logement.bnpparibas.fr/logement-neuf/central-view'],
+  'demathieu-bard-immobilier': ['https://demathieu-bard-immobilier.com/programme/la-hora-lyon-2eme-arrondissement-appartement-neuf/', 'https://demathieu-bard-immobilier.com/programme/les-terrasses-mansart-clamart-appartements-neufs/'],
+  icade: ['https://www.icade-immobilier.com/programmes-immobiliers-neufs-montmagny/althea,p32148'],
+  cogedim: ['https://www.cogedim.com/ile-de-france/paris-75/paris/paris-13eme/woodeum-paris-rive-gauche-92081-1726.html']
+};
+let nPage = 0;
+function copiePage(url, html, json) {
+  const corps = JSON.stringify({ url, html, json: (json || []).filter(j => !/track|pixel|analytics|abtasty|hubspot|google|didomi|facebook/i.test(j.url)).slice(0, 15) });
+  const b = zlib.gzipSync(corps, { level: 9 }).toString('base64');
+  const n = ++nPage, morceaux = b.match(/.{1,7000}/g) || [];
+  morceaux.forEach((m, i) => console.log(`PAGE_B64 ${n} ${i + 1}/${morceaux.length} ${m}`));
+}
 
 /* famille d'une adresse : chiffres → #, segments longs → deux premiers mots + * (programme-neuf-lyon-7 → programme-neuf-*) */
 function famille(u) {
@@ -156,6 +173,7 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
     let pris = [];
     for (const u of echantillon) { if (!pris.some(p => p.split('/').slice(0, -1).join('/') === u.split('/').slice(0, -1).join('/'))) pris.push(u); if (pris.length >= 2) break; }
     if (echantillonMotif) pris = echantillonMotif;
+    if (ECHANTILLONS[id]) pris = ECHANTILLONS[id];
     o.pages = [];
     for (const u of pris) {
       const p = { url: u };
@@ -166,6 +184,7 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
       const rendu = await essai(async () => { await fetcher._attendreTour(new URL(u).origin); return rendre(u); });
       if (rendu.erreur) { p.rendu = { erreur: rendu.erreur }; continue; }
       p.rendu = analyserPage(rendu.html, rendu.url);
+      if (ECHANTILLONS[id] && o === diag.origines[0]) copiePage(rendu.url, rendu.html, rendu.json);
       p.rendu.lotsReconnus = extrairePage(rendu.html, rendu.url, { promoteur, jsonIntercepte: rendu.json }).lots.length;
       p.rendu.jsonLots = rendu.json.filter(j => /lot|offre|program|residence|logement|bien/i.test(j.url) && !/criteria|autopromo|track|pixel/i.test(j.url)).slice(0, 3)
         .map(j => ({ url: j.url.slice(0, 160), extrait: JSON.stringify(j.data).slice(0, 2500) }));

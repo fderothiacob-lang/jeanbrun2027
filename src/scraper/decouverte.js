@@ -57,12 +57,15 @@ async function urlsListes(fetcher, promoteur, { maxPages = 30, journal = console
 }
 
 async function decouvrirProgrammes(fetcher, promoteur, opts = {}) {
-  const deSitemaps = await urlsSitemaps(fetcher, promoteur.site, opts);
+  // sitemap: false quand le plan du site n'est pas tenu à jour (adresses en 404) : seules les pages liste comptent
+  const deSitemaps = promoteur.sitemap === false ? [] : await urlsSitemaps(fetcher, promoteur.site, opts);
   const deListes = await urlsListes(fetcher, promoteur, opts);
-  const toutes = [...deSitemaps, ...deListes];
+  const toutes = [...deListes, ...deSitemaps]; // les pages liste, à jour, passent en premier
   // promoteur réglé : seul son motif d'adresse de fiche programme compte
   const regles = promoteur.motifProgramme ? { site: promoteur.site, inclure: [promoteur.motifProgramme], exclure: [] } : promoteur;
-  let retenues = filtre(toutes, regles);
+  // programmes en BRS / PSLA / accession aidée repérables à l'adresse : inutile de les visiter
+  const { programmeAccession } = require('./persistance');
+  let retenues = filtre(toutes, regles).filter(u => !programmeAccession({ nom: '' }, u));
   // une seule page par programme quand le site a une page par lot (clé = groupe capturé dans l'adresse)
   if (promoteur.cleProgramme) {
     const re = new RegExp(promoteur.cleProgramme, 'i'), vues = new Set();
