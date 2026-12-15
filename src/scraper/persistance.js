@@ -57,6 +57,10 @@ function lotValide(l) {
   return null;
 }
 
+/* Programmes réservés à la résidence principale (BRS, PSLA, accession sociale ou à prix maîtrisé) : hors investissement locatif */
+const MOTIF_ACCESSION = /(^|[^a-z])(brs|psla)([^a-z]|$)|bail[- ]r[ée]el[- ]solidaire|accession[- ](sociale|aid[ée]e|ma[iî]tris[ée]e)|prix[- ]ma[iî]tris/i;
+function programmeAccession(p, url = '') { return MOTIF_ACCESSION.test(`${url} ${p.nom || ''} ${p.url || ''}`); }
+
 /* Périmètre de l'offre (config/hypotheses.js) : nombre de pièces et prix TTC à TVA 20 % */
 function dansPerimetre(lot, prixTTC20, hyp = H) {
   const p = hyp.perimetre;
@@ -104,4 +108,4 @@ function retirerProgrammesAbsents(promoteurId, jours = 3) {
   return r.changes;
 }
 
-module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash, dansPerimetre };
+module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash, dansPerimetre, programmeAccession };

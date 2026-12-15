@@ -70,7 +70,7 @@ function blocsLots(html, n = 3) {
     if (vus.length >= n) return false;
     const t = $(el).text().replace(/\s+/g, ' ').trim();
     if (t.length < 400 && /\d[\d\s.\u00a0\u202f]{3,}\s?€/.test(t) && /\d+[,.]?\d*\s?m²/.test(t) && !$(el).find('li, tr, article').length) {
-      vus.push({ balise: el.tagName, classe: ($(el).attr('class') || '').slice(0, 60), texte: t.slice(0, 160) });
+      vus.push({ balise: el.tagName, classe: ($(el).attr('class') || '').slice(0, 60), texte: t.slice(0, 160), html: ($.html(el) || '').replace(/\s+/g, ' ').slice(0, 1400), parent: ($(el).parent().attr('class') || $(el).parent()[0]?.tagName || '').slice(0, 80) });
     }
   });
   return vus;
@@ -135,12 +135,13 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
     // fiches candidates : adresses des familles qui évoquent un programme
     const liste = Array.isArray(urls) ? [...urls] : [];
     // liens de l'accueil et des pages de liste (programmes affichés sans sitemap)
-    o.liensAccueil = await essai(async () => liensParFamille((await brut(site)).texte, site, 12));
+    o.liensAccueil = await essai(async () => { const r = await brut(site); return { urlFinale: r.url, familles: liensParFamille(r.texte, r.url, 12) }; });
     o.listes = [];
     for (const l of promoteur.listes || []) {
       const st = await essai(() => fetcher.get(l));
       const rd = await essai(async () => { await fetcher._attendreTour(new URL(l).origin); return rendre(l); });
-      o.listes.push({ url: l, statique: st.erreur ? st : liensParFamille(st.texte, l), rendu: rd.erreur ? rd : liensParFamille(rd.html, l) });
+      o.listes.push({ url: l, statique: st.erreur ? st : liensParFamille(st.texte, l), rendu: rd.erreur ? rd : liensParFamille(rd.html, l),
+        json: rd.erreur ? [] : rd.json.filter(j => !/track|pixel|analytics|abtasty|hubspot|google/i.test(j.url)).slice(0, 6).map(j => ({ url: j.url.slice(0, 160), extrait: JSON.stringify(j.data).slice(0, 1200) })) });
       if (!rd.erreur) { const $ = cheerio.load(rd.html); $('a[href]').each((_, a) => { try { liste.push(new URL($(a).attr('href'), l).href.split('#')[0]); } catch { /* lien invalide */ } }); }
     }
     if (promoteur.motifProgramme) {
@@ -166,6 +167,8 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
       if (rendu.erreur) { p.rendu = { erreur: rendu.erreur }; continue; }
       p.rendu = analyserPage(rendu.html, rendu.url);
       p.rendu.lotsReconnus = extrairePage(rendu.html, rendu.url, { promoteur, jsonIntercepte: rendu.json }).lots.length;
+      p.rendu.jsonLots = rendu.json.filter(j => /lot|offre|program|residence|logement|bien/i.test(j.url) && !/criteria|autopromo|track|pixel/i.test(j.url)).slice(0, 3)
+        .map(j => ({ url: j.url.slice(0, 160), extrait: JSON.stringify(j.data).slice(0, 2500) }));
       p.rendu.json = rendu.json.slice(0, 12).map(j => ({ url: coupe(j.url.replace(/[?#].*$/, ''), 110), cles: Object.keys(Array.isArray(j.data) ? (j.data[0] || {}) : j.data || {}).slice(0, 10), prix: clesPrix(j.data).slice(0, 3) })).filter(j => j.cles.length);
     }
   }
@@ -187,7 +190,7 @@ function clesPrix(o, chemin = '', prof = 0, acc = []) {
     if (o.conclusion) console.log(`  → ${o.conclusion}`);
     if (o.sitemap) console.log(`  sitemaps : ${JSON.stringify(o.sitemap)}`);
     if (o.liensAccueil) console.log(`  liens de l'accueil : ${JSON.stringify(o.liensAccueil)}`);
-    for (const l of o.listes || []) console.log(`  liste ${l.url}\n    statique : ${JSON.stringify(l.statique)}\n    rendu : ${JSON.stringify(l.rendu)}`);
+    for (const l of o.listes || []) console.log(`  liste ${l.url}\n    statique : ${JSON.stringify(l.statique)}\n    rendu : ${JSON.stringify(l.rendu)}\n    json : ${JSON.stringify(l.json)}`);
     if (o.fichesMotif != null) console.log(`  fiches programmes (motif) : ${o.fichesMotif}`);
     for (const p of o.pages || []) console.log(`  fiche ${p.url}\n    statique : ${JSON.stringify(p.statique || p.erreur)}\n    rendu : ${JSON.stringify(p.rendu || null)}`);
   }
