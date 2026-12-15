@@ -23,10 +23,32 @@ test('Emerige : prix à TVA 20 % retenu, maisons écartées', () => {
   assert.deepStrictEqual([r.lots[0].ref, r.lots[0].typologie, r.lots[0].surface, r.lots[0].prixAffiche, r.lots[0].tvaAffichee, r.lots[0].etage], ['B302', 'T2', 41.1, 282474, 0.2, 3]);
 });
 
-test('Pichet : une ligne par lot, maisons écartées', () => {
+test('Pichet : prix « à partir de » par typologie, avec la plus petite surface', () => {
   const r = extrairePage(F('pichet.html'), 'https://www.pichet.fr/programme-neuf/programme-immobilier-neuf-lormont-connexion-hestia', { promoteur: { id: 'pichet' } });
-  assert.strictEqual(r.lots.length, 1);
-  assert.deepStrictEqual([r.lots[0].ref, r.lots[0].typologie, r.lots[0].surface, r.lots[0].prixAffiche], ['A12', 'T2', 43, 189500]);
+  assert.strictEqual(r.origine, 'lecteur');
+  assert.deepStrictEqual(r.lots.map(l => [l.ref, l.typologie, l.surface, l.prixAffiche, l.typePrix]), [[null, 'T3', 61, 155805, 'a_partir_de'], ['B05', 'T4', 92, 230609, 'a_partir_de']]);
+});
+
+test('BNP Paribas Immobilier : grille de prix par lot, ville et département du titre', () => {
+  const r = extrairePage(F('bnp.html'), 'https://logement.bnpparibas.fr/logement-neuf/central-view', { promoteur: { id: 'bnp-paribas-immobilier' } });
+  assert.strictEqual(r.origine, 'lecteur');
+  assert.strictEqual(r.lots.length, 30);
+  assert.deepStrictEqual([r.lots[0].ref, r.lots[0].typologie, r.lots[0].surface, r.lots[0].etage, r.lots[0].prixAffiche, r.lots[0].tvaAffichee], ['C0134', 'T3', 71.8, 1, 349000, 0.2]);
+  assert.deepStrictEqual([r.programme.nom, r.programme.ville, r.programme.departementIndice], ['Central View', 'Nanterre', '92']);
+});
+
+test('Demathieu Bard : lignes data-numero, prix à TVA 20 %, ville et code postal de l’en-tête', () => {
+  const r = extrairePage(F('demathieu.html'), 'https://demathieu-bard-immobilier.com/programme/la-hora-lyon-2eme-arrondissement-appartement-neuf/', { promoteur: { id: 'demathieu-bard-immobilier' } });
+  assert.strictEqual(r.lots.length, 63);
+  assert.deepStrictEqual([r.lots[0].ref, r.lots[0].typologie, r.lots[0].surface, r.lots[0].annexes, r.lots[0].etage, r.lots[0].prixAffiche], ['3-A.4.1', 'T1', 38.1, 6.4, 4, 260000]);
+  assert.deepStrictEqual([r.programme.nom, r.programme.codePostal], ['LA HORA', '69002']);
+});
+
+test('Icade : une carte par lot, prix à TVA 20 % retenu quand deux taux sont affichés', () => {
+  const r = extrairePage(F('icade.html'), 'https://www.icade-immobilier.com/programmes-immobiliers-neufs-montmagny/althea,p32148', { promoteur: { id: 'icade' } });
+  assert.strictEqual(r.lots.length, 26);
+  assert.ok(r.lots.every(l => l.tvaAffichee === 0.2 && l.surface > 20));
+  assert.deepStrictEqual([r.lots[0].ref, r.lots[0].typologie, r.lots[0].surface, r.lots[0].etage, r.lots[0].prixAffiche], ['2001', 'T1', 32.37, 0, 194000]);
 });
 
 test('Vinci Immobilier : API des lots, seuls les appartements libres au prix du marché', () => {

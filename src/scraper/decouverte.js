@@ -40,14 +40,22 @@ function filtre(urls, { site, inclure = [], exclure = [] }) {
 
 async function urlsListes(fetcher, promoteur, { maxPages = 30, journal = console } = {}) {
   const trouvees = new Set();
-  for (const depart of promoteur.listes || []) {
-    let url = depart;
+  // « suivre » : motif des pages intermédiaires (région → département → ville) à parcourir à leur tour
+  const suivre = promoteur.suivre ? new RegExp(promoteur.suivre, 'i') : null;
+  const file = [...(promoteur.listes || [])], vues = new Set(file);
+  const maxListes = promoteur.maxListes || 120;
+  for (let k = 0; k < file.length && k < maxListes; k++) {
+    let url = file[k];
     for (let n = 1; n <= maxPages && url; n++) {
       let html;
       try { ({ texte: html } = await fetcher.get(url)); } catch (e) { journal.warn?.(`Liste illisible ${url} : ${e.message}`); break; }
       const $ = cheerio.load(html);
       const avant = trouvees.size;
-      $('a[href]').each((_, a) => { try { trouvees.add(new URL($(a).attr('href'), url).href.split('#')[0]); } catch { /* lien invalide */ } });
+      $('a[href]').each((_, a) => {
+        let u; try { u = new URL($(a).attr('href'), url).href.split('#')[0]; } catch { return; }
+        trouvees.add(u);
+        if (suivre && !vues.has(u)) { try { const q = new URL(u); if (q.host === new URL(url).host && suivre.test(decodeURIComponent(q.pathname).toLowerCase())) { vues.add(u); file.push(u); } } catch { /* lien invalide */ } }
+      });
       if (trouvees.size === avant) break;
       const suivant = $('a[rel="next"]').attr('href') || $('link[rel="next"]').attr('href');
       url = suivant ? new URL(suivant, url).href : (/[?&]page=\d+/.test(url) ? url.replace(/([?&]page=)(\d+)/, (_, a, b) => a + (+b + 1)) : null);

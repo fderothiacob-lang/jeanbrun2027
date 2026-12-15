@@ -32,7 +32,7 @@ function communeParCode(code) {
 }
 
 /* Résolution d'une commune à partir de ce que publient les promoteurs (CP, nom de ville, code INSEE) */
-function resoudreCommune({ codeInsee, codePostal, ville } = {}) {
+function resoudreCommune({ codeInsee, codePostal, ville, departement } = {}) {
   const d = ouvrir();
   if (codeInsee) { const c = communeParCode(codeInsee); if (c) return c; }
   const nomN = normaliser(ville).replace(/\b(cedex|\d+(e|er|eme)?( arrondissement)?)\b/g, '').trim();
@@ -48,7 +48,7 @@ function resoudreCommune({ codeInsee, codePostal, ville } = {}) {
   if (nomN) {
     const liste = d.prepare('SELECT * FROM communes WHERE nom_norm = ?').all(nomN);
     if (liste.length === 1) return liste[0];
-    const dep = departementDepuisCP(codePostal);
+    const dep = departementDepuisCP(codePostal) || (departement ? String(departement).padStart(2, '0').toUpperCase() : null);
     if (dep) { const m = liste.find(c => c.departement === dep); if (m) return m; }
   }
   return null;

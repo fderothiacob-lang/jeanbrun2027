@@ -3,6 +3,7 @@
  * Lecteurs propres à chaque promoteur, écrits d'après le diagnostic de leur site (scripts/diagnostic-promoteur.js).
  * Chaque lecteur reçoit la page ({ $, html, url, json }) et renvoie des lots au format de l'extracteur :
  *   { ref, typologie, pieces, surface, annexes, etage, prixAffiche, tvaAffichee, typePrix, url }
+ * Un lecteur peut aussi renvoyer { lots, programme } pour corriger le nom, la ville ou le code postal lus sur la page.
  * Un lecteur qui ne trouve rien renvoie [] : l'extracteur générique prend alors le relais.
  * Les maisons, parkings, commerces et lots à prix maîtrisé ou social sont écartés (Jeanbrun : logement collectif).
  */
@@ -59,36 +60,113 @@ function emerige({ $ }) {
 }
 
 /* Pichet : un bloc par typologie <div class="lots" data-nature="Appartements" data-typology="T3">,
-   puis une ligne par lot <div class="item-lots" data-lot-id="…"> : Lot, Surface, Etage, Extérieur, prix */
-function pichet({ $ }) {
+   avec en tête « À partir de 155 805 € » (et « Jusqu'à … »), puis une ligne par lot (Lot, Surface, Etage, Extérieur)
+   SANS prix : on retient pour chaque typologie le prix « à partir de » avec la plus petite surface disponible. */
+function pichet({ $, html }) {
+  const tvaReduite = /tva\s*(?:réduite|à\s*5[,.]5|5[,.]5\s*%)/i.test(html) && !/tva\s*(?:à\s*)?20\s*%/i.test(html);
   const lots = [];
   $('.lots[data-typology]').each((_, bloc) => {
     const b = $(bloc);
     if (!/appartement/i.test(b.attr('data-nature') || 'appartement')) return;
     const ty = parseTypologie(b.attr('data-typology'), null);
-    b.find('.item-lots').each((_, el) => {
+    const prix = b.find('.header-lots .lots-price').map((_, p) => { const c = $(p).clone(); c.find('.index').remove(); return nombre(c.text()); }).get().filter(Boolean);
+    if (!prix.length) return;
+    const lignes = b.find('.item-lots').map((_, el) => {
+      const v = $(el).find('.value').map((_, x) => $(x).text().trim()).get();
+      return { ref: v[0] || null, surface: parseSurface(v.find(x => /m²/.test(x)) || v[1]), etage: parseEtage(v[2]) };
+    }).get().filter(l => l.surface).sort((a, c) => a.surface - c.surface);
+    if (!lignes.length) return;
+    const unique = lignes.length === 1 && prix.length === 1;
+    lots.push(lot({ ref: unique ? lignes[0].ref : null, typologie: ty.typologie, pieces: ty.pieces, surface: lignes[0].surface, etage: unique ? lignes[0].etage : null,
+      prixAffiche: Math.min(...prix), tvaAffichee: tvaReduite ? 0.055 : 0.2, typePrix: 'a_partir_de' }));
+  });
+  return lots;
+}
+
+/* BNP Paribas Immobilier : grille de prix par typologie (li.accordion-item, titre « 3 pièces »),
+   une ligne par lot : .views-field-field-reference-interne-lot, -surface, -floor, prix -prix-ttc-vingt + taux.
+   La ville et le département sont dans le titre : <span class="program--city">, <span class="program--dept">. */
+function bnp({ $, url }) {
+  const lots = [];
+  $('#gridAccordion > li, .accordion-item').each((_, it) => {
+    const g = $(it);
+    const titre = g.find('.area_1_title').first().text().trim();
+    if (/maison|villa|parking|commerce/i.test(titre)) return;
+    const ty = parseTypologie(titre, null);
+    g.find('.lot-inner-wrapper').each((_, el) => {
       const r = $(el);
-      // texte cellule par cellule (.text() collerait « A12 » et « 43 m² »)
-      const cellules = r.find('*').filter((_, c) => !$(c).children().length).map((_, c) => $(c).text().trim()).get().filter(Boolean);
-      const t = cellules.join(' | ').replace(/[\s  ]+/g, ' ');
-      const valeurs = r.find('.value').map((_, v) => $(v).text().trim()).get();
-      const prix = (r.find('[class*="price"]').text().replace(/[\s  ]+/g, ' ').match(/(\d[\d\s.]{3,})\s*€/) || t.match(/(\d[\d\s.]{3,})\s*€/) || [])[1];
-      const surface = parseSurface(cellules.find(c => /m²/.test(c)) || valeurs[1]);
-      if (!prix || !surface) return;
-      lots.push(lot({ ref: valeurs[0] || r.attr('data-lot-id') || null, typologie: ty.typologie, pieces: ty.pieces, surface,
-        etage: parseEtage(valeurs.find((v, k) => k >= 2 && /^(rdc|\d{1,2})$/i.test(v.trim()))), prixAffiche: nombre(prix), tvaAffichee: tvaDe((t.match(/TVA\s*[\d.,]+\s*%/i) || [])[0]) || 0.2 }));
+      const prix = nombre(r.find('[class*="views-field-field-prix-ttc"]').first().text());
+      if (!prix) return;
+      lots.push(lot({ ref: r.find('.views-field-field-reference-interne-lot').text().trim() || null, typologie: ty.typologie, pieces: ty.pieces,
+        surface: parseSurface(r.find('.views-field-field-surface').text()), etage: parseEtage(r.find('.views-field-field-floor').text()),
+        prixAffiche: prix, tvaAffichee: tvaDe(r.find('[class*="views-field-field-taux-tva"]').text()) || 0.2 }));
     });
+  });
+  const ville = $('h1 .program--city').text().trim();
+  const dep = ($('h1 .program--dept').text().match(/\d{2,3}|2[AB]/i) || [])[0];
+  const cp = (decodeURIComponent(new URL(url).pathname).match(/-(\d{5})\/[^/]+\/?$/) || [])[1];
+  return { lots, programme: { nom: $('h1 .program--name').text().trim() || null, ville: ville || null, departementIndice: dep || null, codePostal: cp || null } };
+}
+
+/* Demathieu Bard Immobilier : accordéon par typologie (h3 > .typologie « Studio », « 2 pièces »),
+   puis <ul class="lots typologie"> : en-tête (N° de lot, Surface, Prestations, Orientation, Étage, Prix TVA 20%)
+   et une ligne <li data-numero="3-A.4.1"> par lot. Ville et code postal dans l'en-tête de la fiche. */
+function demathieu({ $ }) {
+  const lots = [];
+  $('.accordion.lots h3').each((_, h) => {
+    const typo = $(h).find('.typologie').text().trim();
+    if (!typo || /maison|villa|parking|commerce|local/i.test(typo)) return;
+    const ty = parseTypologie(typo, null);
+    const liste = $(h).next().find('ul.lots');
+    const entete = liste.find('li.list-header > div').map((_, d) => $(d).text().trim()).get();
+    const col = re => entete.findIndex(t => re.test(t));
+    const iSurf = col(/surface/i), iEt = col(/étage|etage/i), iPrix = col(/prix/i), iPresta = col(/prestation/i);
+    const tvaEntete = tvaDe(entete[iPrix]);
+    liste.find('li[data-numero]').each((_, li) => {
+      const c = $(li).children('div').map((_, d) => { const x = $(d).clone(); x.find('.mobile_only').remove(); return x.text().replace(/[\s  ]+/g, ' ').trim(); }).get();
+      const prix = nombre((c[iPrix] || '').match(/[\d\s.]+(?=\s*€)/)?.[0]);
+      if (!prix) return;
+      lots.push(lot({ ref: $(li).attr('data-numero') || c[0] || null, typologie: ty.typologie, pieces: ty.pieces, surface: parseSurface(c[iSurf]),
+        annexes: iPresta >= 0 ? (parseSurface((c[iPresta].match(/\(([\d.,]+\s*m²)\)/) || [])[1]) || null) : null,
+        etage: parseEtage(c[iEt]), prixAffiche: prix, tvaAffichee: tvaEntete || 0.2 }));
+    });
+  });
+  const villeBrute = $('.pr-header_content__place___city').first().text().replace(/\s+/g, ' ').trim();
+  const ville = villeBrute ? villeBrute.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, m => m.toUpperCase()).replace(/ (\d+)eme Arrondissement$/i, ' $1e Arrondissement') : null;
+  const cp = ($('.pr-header_content__place___cp').first().text().match(/\d{5}/) || [])[0] || null;
+  return { lots, programme: { nom: $('h1.pr-header_content__name').text().replace(/\s+/g, ' ').trim() || null, ville, codePostal: cp } };
+}
+
+/* Icade : une carte par lot <div class="block-lot"> : .ref « n°2001 », .title (« Studio », « 2 pièces ») + .sub (surface),
+   .info li (étage…), un ou plusieurs prix .price-container (.price + .tva « TVA 20% » / « TVA 5.5% »). */
+function icade({ $ }) {
+  const lots = [];
+  $('.block-lot').each((_, el) => {
+    const r = $(el);
+    const titre = r.find('.title > span').first().text().trim() || r.find('.title').text().trim();
+    if (/maison|villa|parking|commerce|local/i.test(titre)) return;
+    const prix = r.find('.price-container').map((_, p) => ({ prix: nombre($(p).find('.price').text()), tva: tvaDe($(p).find('.tva').text()) })).get().filter(p => p.prix);
+    const p = prix.find(x => x.tva === 0.2) || prix[0];
+    if (!p) return;
+    const ty = parseTypologie(titre, null);
+    const infos = r.find('.info li').map((_, x) => $(x).text().trim()).get();
+    lots.push(lot({ ref: (r.find('.ref').first().text().replace(/^\s*n°\s*/i, '').trim()) || null, typologie: ty.typologie, pieces: ty.pieces,
+      surface: parseSurface(r.find('.title .sub').text()), etage: parseEtage(infos.find(x => /rdc|étage|etage|^r\+?\d|^\d/i.test(x)) || null),
+      prixAffiche: p.prix, tvaAffichee: p.tva || 0.2 }));
   });
   return lots;
 }
 
 /* Vinci Immobilier : la page charge ses lots par l'API /api/offres/lotsV4/batch (un objet par programme,
    lots regroupés par nature : Appartement, Maison, Parking…). Résidences gérées et prix maîtrisés écartés. */
-function vinci({ json }) {
+function vinci({ json, url }) {
   const lots = [];
-  for (const j of json || []) {
-    if (!/\/api\/offres\/lotsV4\//.test(j.url)) continue;
-    for (const prog of [].concat(j.data || [])) {
+  // la page peut charger d'autres programmes (suggestions) : on ne garde que le sien (nid = identifiant final de l'adresse)
+  const nid = (String(url || '').match(/-(\d+)\/?(?:[?#].*)?$/) || [])[1];
+  const tous = (json || []).filter(j => /\/api\/offres\/lotsV4\//.test(j.url)).flatMap(j => [].concat(j.data || [])).filter(Boolean);
+  const siens = nid && tous.some(p => String(p.nid) === nid) ? tous.filter(p => String(p.nid) === nid) : tous;
+  for (const j of [{ data: siens }]) {
+    for (const prog of j.data) {
       if (!prog || +prog.residenceGeree === 1) continue;
       for (const [nature, groupe] of Object.entries(prog.lots || {})) {
         if (!/appartement/i.test(nature)) continue;
@@ -109,6 +187,6 @@ function vinci({ json }) {
   return lots;
 }
 
-const LECTEURS = { procivis, emerige, pichet, 'vinci-immobilier': vinci };
+const LECTEURS = { procivis, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade };
 
-module.exports = { LECTEURS, procivis, emerige, pichet, vinci };
+module.exports = { LECTEURS, procivis, emerige, pichet, vinci, bnp, demathieu, icade };

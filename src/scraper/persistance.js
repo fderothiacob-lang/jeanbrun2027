@@ -26,7 +26,7 @@ const nettoyer = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, s
 
 function enregistrerProgramme(promoteurId, p, quand = maintenant(), { perspectives = true } = {}) {
   const d = ouvrir();
-  const commune = resoudreCommune({ codeInsee: p.codeInsee, codePostal: p.codePostal, ville: p.ville });
+  const commune = resoudreCommune({ codeInsee: p.codeInsee, codePostal: p.codePostal, ville: p.ville, departement: p.departementIndice });
   const id = hash(p.url);
   const ligne = {
     id, promoteur_id: promoteurId, nom: p.nom, url: p.url,
