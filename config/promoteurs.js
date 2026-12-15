@@ -29,21 +29,31 @@ const DEFAUTS = {
 };
 
 const PROMOTEURS = [
+  // Liste de lancement (décembre 2026). candidats : adresses à essayer lors du diagnostic quand le site n'est pas certain.
   { id: 'nexity', nom: 'Nexity', site: 'https://www.nexity.fr' },
+  { id: 'cogedim', nom: 'Cogedim', site: 'https://www.cogedim.com' },
   { id: 'bouygues-immobilier', nom: 'Bouygues Immobilier', site: 'https://www.bouygues-immobilier.com', delaiMs: 4000 }, // réponses 503 à 2,5 s
-  { id: 'cogedim', nom: 'Cogedim (Altarea)', site: 'https://www.cogedim.com' },
-  { id: 'kaufman-broad', nom: 'Kaufman & Broad', site: 'https://www.kaufmanbroad.fr' },
-  { id: 'vinci-immobilier', nom: 'Vinci Immobilier', site: 'https://www.vinci-immobilier.com' },
+  { id: 'procivis', nom: 'Procivis', site: 'https://www.procivis.fr' },
   { id: 'icade', nom: 'Icade', site: 'https://www.icade-immobilier.com' },
-  { id: 'eiffage-immobilier', nom: 'Eiffage Immobilier', site: 'https://www.eiffage-immobilier.fr' },
-  { id: 'ogic', nom: 'Ogic', site: 'https://www.ogic.fr' },
-  { id: 'pichet', nom: 'Pichet', site: 'https://www.pichet.fr' },
-  { id: 'les-nouveaux-constructeurs', nom: 'Les Nouveaux Constructeurs', site: 'https://www.lesnouveauxconstructeurs.fr' },
+  { id: 'kaufman-broad', nom: 'Kaufman & Broad', site: 'https://www.kaufmanbroad.fr' },
+  { id: 'les-nouveaux-constructeurs', nom: 'Les Nouveaux Constructeurs', site: 'https://www.lesnouveauxconstructeurs.fr', candidats: ['https://www.lesnouveauxconstructeurs.fr', 'https://lesnouveauxconstructeurs.fr'] },
   { id: 'marignan', nom: 'Marignan', site: 'https://www.marignan-immobilier.com' },
-  { id: 'promogim', nom: 'Promogim', site: 'https://www.promogim.fr' },
+  { id: 'vinci-immobilier', nom: 'Vinci Immobilier', site: 'https://www.vinci-immobilier.com' },
+  { id: 'bnp-paribas-immobilier', nom: 'BNP Paribas Immobilier', site: 'https://www.bnppre.fr', candidats: ['https://www.bnppre.fr', 'https://www.realestate.bnpparibas.fr'] },
+  { id: 'adim', nom: 'Adim', site: 'https://www.adim.fr' },
+  { id: 'pichet', nom: 'Pichet', site: 'https://www.pichet.fr' },
+  { id: 'linkcity', nom: 'Linkcity', site: 'https://www.linkcity.com' },
+  { id: 'eiffage-immobilier', nom: 'Eiffage Immobilier', site: 'https://www.eiffage-immobilier.fr' },
+  { id: 'credit-agricole-immobilier', nom: 'Crédit Agricole Immobilier', site: 'https://www.ca-immobilier.fr' },
   { id: 'emerige', nom: 'Emerige', site: 'https://www.emerige.com' },
-  { id: 'quartus', nom: 'Quartus', site: 'https://www.quartus-residentiel.fr' }
-  // Pour ajouter un promoteur : { id: 'mon-id', nom: 'Nom affiché', site: 'https://…' } puis calibrer.
+  { id: 'sogeprom', nom: 'Sogeprom', site: 'https://www.sogeprom.fr' },
+  { id: 'demathieu-bard-immobilier', nom: 'Demathieu Bard Immobilier', site: 'https://www.demathieu-bard-immobilier.com', candidats: ['https://www.demathieu-bard-immobilier.com', 'https://www.demathieubard-immobilier.com', 'https://www.demathieu-bard.fr'] },
+  { id: 'ga-smart-building', nom: 'GA Smart Building', site: 'https://www.ga-smartbuilding.com', candidats: ['https://www.ga-smartbuilding.com', 'https://www.groupe-ga.com'] },
+  // hors de la liste de lancement
+  { id: 'ogic', nom: 'Ogic', site: 'https://www.ogic.fr', actif: false },
+  { id: 'promogim', nom: 'Promogim', site: 'https://www.promogim.fr', actif: false },
+  { id: 'quartus', nom: 'Quartus', site: 'https://www.quartus-residentiel.fr', actif: false }
+  // Pour ajouter un promoteur : { id: 'mon-id', nom: 'Nom affiché', site: 'https://…' }, puis lancer son diagnostic.
 ].map(p => ({ ...DEFAUTS, ...p }));
 
 module.exports = { PROMOTEURS, DEFAUTS };
