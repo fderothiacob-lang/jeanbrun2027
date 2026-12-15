@@ -88,7 +88,9 @@ function fusionner(fragments, precedente) {
   }
   const promoteurs = PROMOTEURS.map(p => {
     const r = fragments.flatMap(f => f.rapport).find(x => x.promoteur === p.id);
-    return r || { promoteur: p.id, statut: repris.has(p.id) ? 'repris' : (p.actif ? 'absent' : 'inactif'), pages: 0 };
+    if (r) return r;
+    if (p.actif && p.collecte === false) return { promoteur: p.id, statut: 'non_collecte', message: p.motif || null, pages: 0 };
+    return { promoteur: p.id, statut: repris.has(p.id) ? 'repris' : (p.actif ? 'absent' : 'inactif'), pages: 0 };
   });
   return { offre, rapport: { date: new Date().toISOString(), promoteurs }, repris: [...repris] };
 }

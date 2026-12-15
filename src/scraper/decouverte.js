@@ -62,7 +62,12 @@ async function decouvrirProgrammes(fetcher, promoteur, opts = {}) {
   const toutes = [...deSitemaps, ...deListes];
   // promoteur réglé : seul son motif d'adresse de fiche programme compte
   const regles = promoteur.motifProgramme ? { site: promoteur.site, inclure: [promoteur.motifProgramme], exclure: [] } : promoteur;
-  const retenues = filtre(toutes, regles);
+  let retenues = filtre(toutes, regles);
+  // une seule page par programme quand le site a une page par lot (clé = groupe capturé dans l'adresse)
+  if (promoteur.cleProgramme) {
+    const re = new RegExp(promoteur.cleProgramme, 'i'), vues = new Set();
+    retenues = retenues.filter(u => { const k = (decodeURIComponent(new URL(u).pathname).toLowerCase().match(re) || [])[1] || u; if (vues.has(k)) return false; vues.add(k); return true; });
+  }
   return { total: toutes.length, sitemaps: deSitemaps.length, listes: deListes.length, retenues: retenues.slice(0, promoteur.maxProgrammes || 400), toutes };
 }
 

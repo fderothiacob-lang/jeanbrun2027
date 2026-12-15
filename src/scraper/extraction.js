@@ -280,7 +280,10 @@ function extrairePage(html, url, { promoteur = {}, jsonIntercepte = [] } = {}) {
   jsonIntercepte.forEach(j => sources.push({ type: 'xhr', data: j.data }));
   const programme = programmeDepuisPage($, url, sources);
   let lots = [], origine = null;
-  for (const s of sources) { const l = lotsDepuisJSON(s.data); if (l.length) { lots.push(...l); origine = origine || s.type; } }
+  // lecteur propre au promoteur (réglé d'après son diagnostic), puis lecture générique
+  const lecteur = require('./lecteurs').LECTEURS[promoteur.id];
+  if (lecteur) { try { lots = lecteur({ $, html, url, json: jsonIntercepte }); if (lots.length) origine = 'lecteur'; } catch { lots = []; } }
+  if (!lots.length) for (const s of sources) { const l = lotsDepuisJSON(s.data); if (l.length) { lots.push(...l); origine = origine || s.type; } }
   if (!lots.length) { lots = lotsDepuisTableaux($); if (lots.length) origine = 'tableau'; }
   if (!lots.length && promoteur.selecteurs) { lots = lotsDepuisSelecteurs($, promoteur.selecteurs); if (lots.length) origine = 'selecteurs'; }
   // absolutisation des liens et dédoublonnage

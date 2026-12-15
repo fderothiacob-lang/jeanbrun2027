@@ -13846,7 +13846,15 @@ var require_promoteurs = __commonJS({
         "\\.(pdf|jpg|png)$",
         "plan-du-site",
         "/tag/",
-        "page/\\d+$"
+        "page/\\d+$",
+        "actu",
+        "decrypte",
+        "votre-service",
+        "comment-",
+        "pourquoi-",
+        "residence-secondaire",
+        "achetez-un-logement-neuf$",
+        "/\\dp-a-"
       ],
       listes: [],
       // pages « tous nos programmes » à parcourir si les sitemaps ne suffisent pas
@@ -13861,21 +13869,32 @@ var require_promoteurs = __commonJS({
       // pause minimale entre deux requêtes sur le même site
     };
     var PROMOTEURS2 = [
-      { id: "nexity", nom: "Nexity", site: "https://www.nexity.fr" },
-      { id: "bouygues-immobilier", nom: "Bouygues Immobilier", site: "https://www.bouygues-immobilier.com" },
-      { id: "cogedim", nom: "Cogedim (Altarea)", site: "https://www.cogedim.com" },
-      { id: "kaufman-broad", nom: "Kaufman & Broad", site: "https://www.kaufmanbroad.fr" },
-      { id: "vinci-immobilier", nom: "Vinci Immobilier", site: "https://www.vinci-immobilier.com" },
-      { id: "icade", nom: "Icade", site: "https://www.icade-immobilier.com" },
-      { id: "eiffage-immobilier", nom: "Eiffage Immobilier", site: "https://www.eiffage-immobilier.fr" },
-      { id: "ogic", nom: "Ogic", site: "https://www.ogic.fr" },
-      { id: "pichet", nom: "Pichet", site: "https://www.pichet.fr" },
-      { id: "les-nouveaux-constructeurs", nom: "Les Nouveaux Constructeurs", site: "https://www.lesnouveauxconstructeurs.fr" },
-      { id: "marignan", nom: "Marignan", site: "https://www.marignan-immobilier.com" },
-      { id: "promogim", nom: "Promogim", site: "https://www.promogim.fr" },
-      { id: "emerige", nom: "Emerige", site: "https://www.emerige.com" },
-      { id: "quartus", nom: "Quartus", site: "https://www.quartus-residentiel.fr" }
-      // Pour ajouter un promoteur : { id: 'mon-id', nom: 'Nom affiché', site: 'https://…' } puis calibrer.
+      // Liste de lancement (décembre 2026). candidats : adresses à essayer lors du diagnostic quand le site n'est pas certain.
+      { id: "nexity", nom: "Nexity", site: "https://www.nexity.fr", collecte: false, motif: "refus du robot (HTTP 403)" },
+      { id: "cogedim", nom: "Cogedim", site: "https://www.cogedim.com", collecte: false, motif: "fiches programmes charg\xE9es par la page, lecture \xE0 mettre au point", listes: ["https://www.cogedim.com/programme-immobilier-neuf/?page=1", "https://www.cogedim.com/ile-de-france/"] },
+      { id: "bouygues-immobilier", nom: "Bouygues Immobilier", site: "https://www.bouygues-immobilier.com", delaiMs: 6e3, maxProgrammes: 150, motifProgramme: "^/programme-neuf-[^/]+/ref/\\d+/?$", collecte: false, motif: "le site coupe nos connexions depuis le 15/12/2026 : nouvel essai dans quelques jours, plus lentement" },
+      { id: "procivis", nom: "Procivis", site: "https://www.procivis.fr", motifProgramme: "^/acheter/programmes-neuf/[^/]+/[^/]+/[^/]+/[a-z0-9]+/[a-z0-9]+/?$", cleProgramme: "^/acheter/programmes-neuf/[^/]+/[^/]+/[^/]+/([a-z0-9]+)/" },
+      // une page par lot : une seule par programme
+      { id: "icade", nom: "Icade", site: "https://www.icade-immobilier.com", motifProgramme: "^/programmes-immobiliers?-neufs?-[^/]+/[^/]+,p\\d+/?$", collecte: false, motif: "prix affich\xE9s sans surfaces : lecture \xE0 mettre au point" },
+      { id: "kaufman-broad", nom: "Kaufman & Broad", site: "https://www.kaufmanbroad.fr", collecte: false, motif: "refus du robot (HTTP 403)" },
+      { id: "les-nouveaux-constructeurs", nom: "Les Nouveaux Constructeurs", site: "https://www.lnc.fr", candidats: ["https://www.lnc.fr", "https://lnc.fr"], collecte: false, motif: "le site ne r\xE9pond pas \xE0 nos serveurs de collecte (d\xE9lai d\xE9pass\xE9)" },
+      { id: "marignan", nom: "Marignan", site: "https://www.marignan-immobilier.com", motifProgramme: "^/habiter/programmes-neufs/[^/]+-\\d{5}/?$" },
+      { id: "vinci-immobilier", nom: "Vinci Immobilier", site: "https://www.vinci-immobilier.com", motifProgramme: "^/trouver-son-logement/[^/]+-\\d+/?$" },
+      { id: "bnp-paribas-immobilier", nom: "BNP Paribas Immobilier", site: "https://logement.bnpparibas.fr", listes: ["https://logement.bnpparibas.fr/logement-neuf"], motifProgramme: "^/logement-neuf/(?!ile-de-france|nouvelle-aquitaine|auvergne|rhone-alpes|occitanie|provence|hauts-de-france|grand-est|normandie|bretagne|pays-de-la-loire|centre|bourgogne)[^/]+/?$" },
+      { id: "adim", nom: "Adim", site: "https://www.adim.fr", collecte: false, motif: "vente en bloc aux professionnels, pas de lots \xE0 vendre aux particuliers sur son site" },
+      { id: "pichet", nom: "Pichet", site: "https://www.pichet.fr", motifProgramme: "^/programme-neuf/programme-(immobilier-)?neuf-[^/]+/?$" },
+      { id: "linkcity", nom: "Linkcity", site: "https://www.linkcity.com", collecte: false, motif: "site vitrine de projets, sans lots ni prix" },
+      { id: "eiffage-immobilier", nom: "Eiffage Immobilier", site: "https://www.eiffage-immobilier.fr", motifProgramme: "^/logement-neuf-[^/]+/?$" },
+      { id: "credit-agricole-immobilier", nom: "Cr\xE9dit Agricole Immobilier", site: "https://www.ca-immobilier.fr", motifProgramme: "^/programmes/achat-neuf/[^/]+/[^/]+/?$", listes: ["https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r11/Ile-de-france", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r24/Centre-val-de-loire", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r27/Bourgogne-franche-comte", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r28/Normandie", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r32/Hauts-de-france", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r44/Grand-est", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r52/Pays-de-la-loire", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r53/Bretagne", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r75/Nouvelle-aquitaine", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r76/Occitanie", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r84/Auvergne-rhone-alpes", "https://www.ca-immobilier.fr/achat/achat-neuf/appartement/r93/Provence-alpes-cote-d-azur"] },
+      { id: "emerige", nom: "Emerige", site: "https://www.emerige.com", motifProgramme: "^/[a-z-]+/\\d{2,3}/[^/]+/[^/]+/?$" },
+      { id: "sogeprom", nom: "Sogeprom", site: "https://www.sogeprom.fr", listes: ["https://www.sogeprom.fr/residences/"], motifProgramme: "^/residences/[^/]+/[^/]+/?$" },
+      { id: "demathieu-bard-immobilier", nom: "Demathieu Bard Immobilier", site: "https://demathieu-bard-immobilier.com", listes: ["https://demathieu-bard-immobilier.com/nos-programmes/"], motifProgramme: "^/programme/[^/]+/?$" },
+      { id: "ga-smart-building", nom: "GA Smart Building", site: "https://www.ga-smartbuilding.com", collecte: false, motif: "connexion refus\xE9e par le site, activit\xE9 surtout tertiaire", candidats: ["https://www.ga-smartbuilding.com", "https://www.groupe-ga.com"] },
+      // hors de la liste de lancement
+      { id: "ogic", nom: "Ogic", site: "https://www.ogic.fr", actif: false },
+      { id: "promogim", nom: "Promogim", site: "https://www.promogim.fr", actif: false },
+      { id: "quartus", nom: "Quartus", site: "https://www.quartus-residentiel.fr", actif: false }
+      // Pour ajouter un promoteur : { id: 'mon-id', nom: 'Nom affiché', site: 'https://…' }, puis lancer son diagnostic.
     ].map((p) => ({ ...DEFAUTS, ...p }));
     module2.exports = { PROMOTEURS: PROMOTEURS2, DEFAUTS };
   }

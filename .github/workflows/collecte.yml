@@ -1,101 +1,156 @@
-# Collecte quotidienne de l'offre des promoteurs, puis publication dans Netlify Blobs.
-# Le site n'est pas redéployé : les fonctions lisent la nouvelle offre dans les cinq minutes.
-# Secret du dépôt à créer (Settings > Secrets and variables > Actions) :
+# Collecte de l'offre : un passage par promoteur, en parallèle, puis une étape qui rassemble et publie
+# dans Netlify Blobs. Le site n'est pas redéployé : les fonctions lisent la nouvelle offre dans les cinq minutes.
+#
+# Déclenchement :
+#  - chaque nuit : tous les promoteurs actifs et collectables de config/promoteurs.js ;
+#  - à la main (Actions > Collecte quotidienne > Run workflow) : tous, ou la liste saisie ;
+#  - par un envoi de code dont le message contient « collecte: id1,id2 » : ces promoteurs seulement.
+#
+# Secret du dépôt (Settings > Secrets and variables > Actions) :
 #   NETLIFY_AUTH_TOKEN (obligatoire : jeton d'accès personnel Netlify)
 #   BREVO_API_KEY, ADMIN_EMAIL (facultatifs : rapport par e-mail en cas d'anomalie)
 # L'identifiant du projet Netlify (non confidentiel) est indiqué ci-dessous ; une variable NETLIFY_SITE_ID le remplace si besoin.
 name: Collecte quotidienne
 
 on:
-  # première collecte dès l'envoi de ce fichier, puis à chaque modification de la configuration des promoteurs
   push:
     branches: [main]
-    paths: ['.github/workflows/collecte.yml', 'config/promoteurs.js', 'src/scraper/**']
   schedule:
     - cron: '30 3 * * *'   # 3 h 30 UTC, soit 4 h 30 ou 5 h 30 à Paris
   workflow_dispatch:
     inputs:
+      promoteurs:
+        description: "Identifiants séparés par des espaces (vide = tous les promoteurs actifs)"
+        type: string
+        default: ''
       forcer:
         description: "Publier même si l'offre baisse de plus de 60 %"
         type: boolean
         default: false
-      promoteurs:
-        description: "Identifiants des promoteurs à collecter, séparés par des espaces (vide = liste PROMOTEURS_CIBLES ci-dessous)"
-        type: string
-        default: ''
 
-# une nouvelle collecte remplace celle qui serait encore en cours
+# une nouvelle collecte remplace celle qui serait encore en cours ; un envoi de code sans « collecte: » n'interrompt rien
 concurrency:
-  group: collecte
+  group: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, 'collecte:') && github.sha || 'collecte' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
+env:
+  NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
+
 jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      promoteurs: ${{ steps.liste.outputs.promoteurs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: liste
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          SAISIE: ${{ inputs.promoteurs }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          node -e '
+            const { PROMOTEURS } = require("./config/promoteurs");
+            const tous = PROMOTEURS.filter(p => p.actif && p.collecte !== false).map(p => p.id);
+            let ids = tous;
+            if (process.env.EVENEMENT === "push") {
+              const m = (process.env.MESSAGE || "").match(/collecte:\s*([a-z0-9, -]+)/i);
+              ids = m ? m[1].split(/[ ,]+/).filter(Boolean) : [];
+            } else if (process.env.SAISIE) ids = process.env.SAISIE.split(/[ ,]+/).filter(Boolean);
+            ids = ids.filter(id => PROMOTEURS.some(p => p.id === id));
+            console.log("Promoteurs :", ids.join(" ") || "aucun");
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "promoteurs=" + JSON.stringify(ids) + "\n");
+          '
+
   collecte:
+    needs: liste
+    if: needs.liste.outputs.promoteurs != '[]'
+    name: ${{ matrix.promoteur }}
     runs-on: ubuntu-latest
     timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        promoteur: ${{ fromJSON(needs.liste.outputs.promoteurs) }}
     env:
-      DB_PATH: ${{ github.workspace }}/data/jeanbrun2027.db
-      NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      DB_PATH: ${{ github.workspace }}/data/${{ matrix.promoteur }}.db
       EMAIL_PROVIDER: ${{ secrets.BREVO_API_KEY && 'brevo' || 'console' }}
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
-      # Promoteurs collectés (identifiants de config/promoteurs.js) ; vide = tous les promoteurs actifs.
-      # Lancement : Kaufman & Broad, Nexity, Bouygues Immobilier et Cogedim d'abord.
-      PROMOTEURS_CIBLES: ${{ inputs.promoteurs || 'kaufman-broad nexity bouygues-immobilier cogedim' }}
-      SCRAPER_CONCURRENCE: '7'   # sites différents en parallèle ; la pause entre deux pages d'un même site est inchangée
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-
-      - name: Dépendances
-        run: npm ci
-
+      - run: npm ci
       - name: Navigateur Chromium (sites rendus en JavaScript)
         run: npx playwright install --with-deps chromium
 
-      # La base de collecte est conservée d'une nuit à l'autre : elle garde l'historique des prix et les dates de première mise en vente
+      # chaque promoteur garde sa base d'une nuit à l'autre (historique des prix, dates de mise en vente)
       - name: Récupérer la base de la veille
         uses: actions/cache/restore@v4
         with:
-          path: data/jeanbrun2027.db
-          key: base-collecte-${{ github.run_id }}
-          restore-keys: base-collecte-
+          path: data/${{ matrix.promoteur }}.db
+          key: base-${{ matrix.promoteur }}-${{ github.run_id }}
+          restore-keys: base-${{ matrix.promoteur }}-
 
       - name: Référentiels (communes et zonage ABC) au premier passage, puis chaque lundi
         run: |
           mkdir -p data
-          if [ ! -f data/jeanbrun2027.db ] || [ "$(date -u +%u)" = "1" ]; then
-            npm run import:referentiels
-          else
-            echo "Référentiels déjà en base."
-          fi
+          if [ ! -f "$DB_PATH" ] || [ "$(date -u +%u)" = "1" ]; then npm run import:referentiels; else echo "Référentiels déjà en base."; fi
 
       # au-delà de 2 h 30, la collecte s'arrête et l'offre déjà collectée est tout de même publiée
       - name: Collecte
-        run: npm run scrape -- $PROMOTEURS_CIBLES
+        run: npm run scrape -- ${{ matrix.promoteur }}
         timeout-minutes: 150
         continue-on-error: true
 
-      - name: Publication de l'offre
-        if: always() && hashFiles('data/jeanbrun2027.db') != ''
-        run: |
-          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
-            echo "::warning::Secret NETLIFY_AUTH_TOKEN absent : collecte conservée, publication ignorée. Ajoutez le secret puis relancez « Collecte quotidienne »."
-            exit 0
-          fi
-          node --no-warnings scripts/exporter-offre.js ${{ inputs.forcer && '--forcer' || '' }}
+      - name: Fragment de l'offre
+        if: always() && hashFiles(format('data/{0}.db', matrix.promoteur)) != ''
+        run: node --no-warnings scripts/exporter-offre.js --fragment fragments/${{ matrix.promoteur }}.json
+
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles(format('fragments/{0}.json', matrix.promoteur)) != ''
+        with:
+          name: fragment-${{ matrix.promoteur }}
+          path: fragments/${{ matrix.promoteur }}.json
+          retention-days: 3
 
       - name: Sauvegarder la base
-        if: always() && hashFiles('data/jeanbrun2027.db') != ''
+        if: always() && hashFiles(format('data/{0}.db', matrix.promoteur)) != ''
         uses: actions/cache/save@v4
         with:
-          path: data/jeanbrun2027.db
-          key: base-collecte-${{ github.run_id }}
+          path: data/${{ matrix.promoteur }}.db
+          key: base-${{ matrix.promoteur }}-${{ github.run_id }}
+
+  publication:
+    needs: [liste, collecte]
+    if: always() && needs.liste.outputs.promoteurs != '[]'
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=optional
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fragment-*
+          path: fragments
+          merge-multiple: true
+      - name: Publication de l'offre
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::warning::Secret NETLIFY_AUTH_TOKEN absent : publication ignorée. Ajoutez le secret puis relancez « Collecte quotidienne »."
+            exit 0
+          fi
+          node --no-warnings scripts/exporter-offre.js --fusionner fragments ${{ inputs.forcer && '--forcer' || '' }}
