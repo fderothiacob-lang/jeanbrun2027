@@ -83,10 +83,11 @@ test('import en base et publication : date de la grille, validité de 15 jours, 
   // grille du jour : 3 programmes, 4 lots ; la date de la grille accompagne chaque programme
   let r = await collecterFlux(lnc, { journal: silence, source: { contenu: F('grille-remplie.xlsx'), nomFichier: 'grille.xlsx', dateGrille: jour(0), origine: 'grille déposée' } });
   assert.strictEqual(r.statut, 'ok');
-  assert.deepStrictEqual([r.programmes, r.lots], [3, 4]);
+  assert.deepStrictEqual([r.programmes, r.lots], [3, 3], 'le lot à TVA 5,5 % (résidence principale) est écarté');
   assert.ok(progsLnc().every(p => p[14] === jour(0) && p[8]), 'date de grille et zone renseignées');
   const o = ex.construire();
-  assert.strictEqual(o.lots.filter(l => o.programmes[l[1]][1] === lnc.id).length, 4);
+  assert.strictEqual(o.lots.filter(l => o.programmes[l[1]][1] === lnc.id).length, 3);
+  assert.ok(o.lots.every(l => !(l[9] > 0 && l[9] < 0.1)), 'aucun prix à TVA réduite publié');
 
   // grille de 10 jours : toujours publiée (validité 15 jours, au lieu de 3 pour un site lu chaque nuit)
   r = await collecterFlux(lnc, { journal: silence, source: { contenu: F('grille-remplie.xlsx'), nomFichier: 'grille.xlsx', dateGrille: jour(10), origine: 'grille déposée' } });

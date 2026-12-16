@@ -19,7 +19,7 @@ const { ouvrir } = require('../src/db');
 const { magasin } = require('../src/plateforme/stockage');
 const { PROMOTEURS } = require('../config/promoteurs');
 const { PROMOTEURS_DEMO } = require('../config/demo');
-const { dansPerimetre } = require('../src/scraper/persistance');
+const { dansPerimetre, tvaReduiteOccupant } = require('../src/scraper/persistance');
 
 const fs = require('fs');
 const path = require('path');
@@ -54,7 +54,7 @@ function construire({ demo = false } = {}) {
     promoteurs: noms,
     // [14] : date de la grille de prix, pour les promoteurs alimentés par une grille (affichée sous le prix)
     programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen, estFlux(p.promoteur_id) ? p.last_seen.slice(0, 10) : null]),
-    lots: lots.filter(l => index.has(l.programme_id) && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
+    lots: lots.filter(l => index.has(l.programme_id) && !tvaReduiteOccupant(l.tva_affichee) && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
   };
 }
 
@@ -81,7 +81,8 @@ function fragment(fichier) {
 function ajouter(cible, offre, garderProgramme = () => true) {
   const index = new Map();
   offre.programmes.forEach((p, i) => { if (garderProgramme(p)) { index.set(i, cible.programmes.length); cible.programmes.push(p); } });
-  for (const l of offre.lots) if (index.has(l[1])) cible.lots.push([l[0], index.get(l[1]), ...l.slice(2)]);
+  // l[9] : taux de TVA publié ; un prix à TVA réduite seulement (résidence principale) n'est pas repris
+  for (const l of offre.lots) if (index.has(l[1]) && !tvaReduiteOccupant(l[9])) cible.lots.push([l[0], index.get(l[1]), ...l.slice(2)]);
 }
 
 function fusionner(fragments, precedente) {

@@ -62,6 +62,9 @@ const MOTIF_ACCESSION = /(^|[^a-z])(brs|psla)([^a-z]|$)|bail[- ]r[ée]el[- ](et[
 // p.accession : signalé par un lecteur dédié qui a trouvé la mention dans la description du programme
 function programmeAccession(p, url = '') { return p.accession === true || MOTIF_ACCESSION.test(`${url} ${p.nom || ''} ${p.url || ''}`); }
 
+/* TVA à 5,5 % ou 7 % : taux réservés à la résidence principale (BRS, PSLA, accession sociale ou en QPV) */
+const tvaReduiteOccupant = t => +t > 0 && +t < 0.1;
+
 /* Périmètre de l'offre (config/hypotheses.js) : nombre de pièces et prix TTC à TVA 20 % */
 function dansPerimetre(lot, prixTTC20, hyp = H) {
   const p = hyp.perimetre;
@@ -85,6 +88,9 @@ function enregistrerLots(programme, lots, quand = maintenant()) {
   for (const l of lots) {
     const motif = lotValide(l);
     if (motif) { rejets.push({ lot: l, motif }); continue; }
+    // prix publié seulement à TVA réduite (5,5 % ou 7 %) : réservé à l'acquéreur occupant (BRS, PSLA, accession
+    // en quartier prioritaire) ; un investisseur Jeanbrun n'y a pas droit et son prix n'est pas publié
+    if (tvaReduiteOccupant(l.tvaAffichee)) { horsPerimetre++; continue; }
     const p = normaliserPrix(l.prixAffiche, l.tvaAffichee, H);
     if (!dansPerimetre(l, p.ttc20)) { horsPerimetre++; continue; }
     const id = hash(programme.id + '|' + (l.ref ? `ref:${l.ref}` : `${l.typologie}|${l.surface}|${l.etage}|${l.typePrix}`));
@@ -110,4 +116,4 @@ function retirerProgrammesAbsents(promoteurId, jours = 3, { avant = null } = {})
   return r.changes;
 }
 
-module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash, dansPerimetre, programmeAccession };
+module.exports = { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, lotValide, hash, dansPerimetre, programmeAccession, tvaReduiteOccupant };

@@ -127,6 +127,10 @@ test('collecte découpée : fragments rassemblés, promoteur absent repris s’i
   assert.deepStrictEqual(r.repris, [b]);
   // chaque lot pointe vers un programme du bon promoteur
   for (const l of r.offre.lots) assert.ok(r.offre.programmes[l[1]]);
+  // un lot repris à TVA 5,5 % (prix réservé à l'acquéreur occupant) n'est pas republié
+  const avecReduite = { programmes: precedente.programmes, lots: [...vieux.lots, [...vieux.lots[0].slice(0, 9), 0.055, ...vieux.lots[0].slice(10)]] };
+  avecReduite.lots[avecReduite.lots.length - 1][0] = 'lot-tva-reduite';
+  assert.ok(!ex.fusionner([fa], avecReduite).offre.lots.some(l => l[0] === 'lot-tva-reduite'));
   const perime = { programmes: vieux.programmes.map(p => { const q = [...p]; q[13] = '2020-01-01T00:00:00.000Z'; return q; }), lots: vieux.lots };
   assert.strictEqual(ex.fusionner([fa], perime).offre.lots.length, fa.offre.lots.length, 'offre de plus de 3 jours non reprise');
   // aller-retour par fichiers
