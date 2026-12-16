@@ -1,5 +1,5 @@
 # Diagnostic des sites des promoteurs : un passage par promoteur, en parallèle, en lecture seule.
-# Septième passage (16/12/2026) : fiches Vinci que le lecteur dédié ne lit pas encore.
+# Huitième passage (16/12/2026) : mentions de TVA réduite chez Eiffage et Pichet.
 # Résultat dans le journal de chaque passage (section lisible + ligne DIAG_JSON).
 name: Diagnostic des promoteurs
 
@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        promoteur: ${{ fromJSON(inputs.promoteurs || '["vinci-immobilier"]') }}
+        promoteur: ${{ fromJSON(inputs.promoteurs || '["eiffage-immobilier","pichet"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
