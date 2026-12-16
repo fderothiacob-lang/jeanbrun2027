@@ -2103,7 +2103,7 @@ var require_jeanbrun2027 = __commonJS({
       return Math.round((x || 0) * k) / k;
     };
     function normaliserPrix(prixAffiche, tvaAffichee = 0.2, hyp = H) {
-      const tva = [0.2, 0.1, 0.055].includes(+tvaAffichee) ? +tvaAffichee : 0.2;
+      const tva = [0.2, 0.1, 0.07, 0.055].includes(+tvaAffichee) ? +tvaAffichee : 0.2;
       const ht = prixAffiche / (1 + tva);
       return { ht, ttc20: ht * 1.2, cible: ht * (1 + hyp.tva), tvaSource: tva };
     }

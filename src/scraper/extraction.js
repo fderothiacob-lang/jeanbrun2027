@@ -369,8 +369,13 @@ function verifierTVA($, lots) {
         }
         if (corrige) break;
       }
+      if (corrige && !bilan.exemple) bilan.exemple = `${p} € → ${l.prixAffiche} € TVA 20 %`;
       // 2. sans prix à TVA 20 % publié : le prix réduit est gardé et recalculé depuis le hors taxes
-      if (!corrige && tva === 0.2 && !mention20 && mentionReduite) tva = tauxPage;
+      if (!corrige && tva === 0.2 && !mention20 && mentionReduite) {
+        tva = tauxPage;
+        // phrase de la page qui annonce la TVA réduite, pour le journal de collecte
+        if (!bilan.exemple) { const m = utile.match(/.{0,70}(?:tva\s*(?:à\s*|de\s*)?(?:5[,.]5|7|10)\s*%|tva\s*r[ée]duite|taux\s*(?:de\s*tva\s*)?r[ée]duit).{0,50}/i); if (m) bilan.exemple = `« ${m[0].trim()} »`; }
+      }
       if (!corrige && tva < 0.2) bilan.reduits++;
     }
     l.tvaAffichee = tva;

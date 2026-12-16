@@ -60,7 +60,14 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
           ex = extrairePage(r.html, r.url, { promoteur, jsonIntercepte: r.json });
         }
         // contrôle TVA : prix à 20 % repris à côté d'un prix réduit, prix réduits recalculés, lots BRS/PSLA écartés
-        if (ex.tva) { st.tva20 += ex.tva.paires; st.tvaReduite += ex.tva.reduits; st.tvaOccupant += ex.tva.occupant; st.horsPerimetre += ex.tva.occupant; }
+        if (ex.tva) {
+          // quelques exemples dans le journal, pour vérifier les pages concernées
+          for (const [k, n, lib] of [['tva20', ex.tva.paires, 'prix à TVA 20 % repris'], ['tvaReduite', ex.tva.reduits, 'prix à TVA réduite recalculés'], ['tvaOccupant', ex.tva.occupant, 'lots BRS/PSLA écartés']]) {
+            if (n && st[k + 'Pages'] === undefined) st[k + 'Pages'] = 0;
+            if (n && ++st[k + 'Pages'] <= 4) journal.log(`[${promoteur.id}] TVA, ${lib} (${n}) : ${page.url}${ex.tva.exemple ? ' — ' + ex.tva.exemple : ''}`);
+          }
+          st.tva20 += ex.tva.paires; st.tvaReduite += ex.tva.reduits; st.tvaOccupant += ex.tva.occupant; st.horsPerimetre += ex.tva.occupant;
+        }
         if (!ex.lots.length) {
           st.sansLot++;
           // quelques exemples dans le journal, pour calibrer le promoteur
@@ -92,6 +99,7 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
   journal.log(`[${promoteur.id}] TVA : ${st.tva20} prix à TVA 20 % repris à la place d'un prix réduit, ${st.tvaReduite} prix publiés à TVA réduite seulement (recalculés depuis le hors taxes), ${st.tvaOccupant} lots BRS/PSLA écartés`);
   d.prepare('UPDATE collectes SET fin = ?, statut = ?, pages = ?, programmes = ?, lots = ?, erreurs = ?, message = ? WHERE id = ?')
     .run(maintenant(), statut, st.pages, st.programmes, st.lots, st.erreurs, message || JSON.stringify({ sansLot: st.sansLot, rejets: st.rejets, horsPerimetre: st.horsPerimetre, retires: st.retires, rendus: st.rendus, tva20: st.tva20, tvaReduite: st.tvaReduite, tvaOccupant: st.tvaOccupant }), runId);
+  for (const k of ['tva20Pages', 'tvaReduitePages', 'tvaOccupantPages']) delete st[k];
   return { promoteur: promoteur.id, nom: promoteur.nom, statut, message, ...st };
 }
 
