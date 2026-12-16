@@ -1,0 +1,29 @@
+# Contrôle des calculs sur l'offre publiée (lecture seule) : efforts d'épargne invraisemblables, prix ou loyers hors norme.
+name: Contrôle des calculs
+
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/controle-calculs.js', '.github/workflows/controle.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
+
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=optional
+      - run: node --no-warnings scripts/controle-calculs.js
