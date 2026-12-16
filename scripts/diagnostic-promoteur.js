@@ -27,10 +27,10 @@ const zlib = require('zlib');
 /* Quatrième passage : fiches précises à examiner et copie de leur page rendue (pour écrire un lecteur dédié).
    La page est écrite dans le journal, compressée, en lignes « PAGE_B64 <n°> <i>/<total> <morceau> ». */
 const ECHANTILLONS = {
-  'bnp-paribas-immobilier': ['https://logement.bnpparibas.fr/logement-neuf/nouvelle-aquitaine/gironde-33/pessac-33600/esprit-pessac', 'https://logement.bnpparibas.fr/logement-neuf/central-view'],
-  'demathieu-bard-immobilier': ['https://demathieu-bard-immobilier.com/programme/la-hora-lyon-2eme-arrondissement-appartement-neuf/', 'https://demathieu-bard-immobilier.com/programme/les-terrasses-mansart-clamart-appartements-neufs/'],
-  icade: ['https://www.icade-immobilier.com/programmes-immobiliers-neufs-montmagny/althea,p32148'],
-  cogedim: ['https://www.cogedim.com/ile-de-france/paris-75/paris/paris-13eme/woodeum-paris-rive-gauche-92081-1726.html']
+  // 16/12/2026 : prix à TVA réduite lus comme TVA 20 % (Marignan), programme BRS non écarté (Procivis), prix HT lu comme TTC (Vinci)
+  marignan: ['https://www.marignan-immobilier.com/habiter/programmes-neufs/le-jade-saint-denis-01095'],
+  procivis: ['https://www.procivis.fr/acheter/programmes-neuf/pays-de-la-loire/loire-atlantique/nantes/daq7p3tr/z48jc7fa'],
+  'vinci-immobilier': ['https://www.vinci-immobilier.com/trouver-son-logement/alba-130686']
 };
 let nPage = 0;
 function copiePage(url, html, json) {

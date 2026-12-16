@@ -66,7 +66,7 @@ module.exports = {
   // Sélection des lots présentés au prospect
   selection: {
     effortMax: 490,        // plafond de la recherche, en € par mois : aucun lot au-delà n'est proposé
-    effortParDefaut: 490,  // valeur proposée dans le formulaire
+    effortParDefaut: 250,  // valeur proposée dans le formulaire (avec couple, 1 enfant, 75 000 € de revenus, 5 000 € d'apport : public/index.html)
     nombreAffiche: 20,     // lots affichés d'emblée ; le prospect peut en afficher 20 de plus à chaque clic
     maxResultats: 80,      // lots renvoyés par recherche au plus
     maxParProgramme: 3,    // pour varier la liste quand un programme compte beaucoup de lots proches

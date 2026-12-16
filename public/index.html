@@ -41,7 +41,7 @@
     <form id="recherche" class="formulaire" novalidate>
       <div class="champ c2" data-champ="revenus">
         <label for="revenus">Revenus nets annuels du foyer</label>
-        <div class="saisie"><input id="revenus" inputmode="numeric" autocomplete="off" value="85 000" aria-describedby="aide-revenus"><span class="unite">€ par an</span></div>
+        <div class="saisie"><input id="revenus" inputmode="numeric" autocomplete="off" value="75 000" aria-describedby="aide-revenus"><span class="unite">€ par an</span></div>
         <span class="aide" id="aide-revenus">Salaires et revenus nets, avant impôt.</span>
         <span class="msg" role="alert"></span>
       </div>
@@ -55,20 +55,20 @@
       </fieldset>
       <div class="champ c2">
         <label for="enfants">Enfants à charge</label>
-        <div class="compteur"><button type="button" data-pas="-1" aria-label="Un enfant de moins">−</button><input id="enfants" inputmode="numeric" value="2" maxlength="2"><button type="button" data-pas="1" aria-label="Un enfant de plus">+</button></div>
+        <div class="compteur"><button type="button" data-pas="-1" aria-label="Un enfant de moins">−</button><input id="enfants" inputmode="numeric" value="1" maxlength="2"><button type="button" data-pas="1" aria-label="Un enfant de plus">+</button></div>
       </div>
 
       <div class="champ c2" data-champ="apport">
         <label for="apport">Apport personnel</label>
-        <div class="saisie"><input id="apport" inputmode="numeric" autocomplete="off" value="20 000" aria-describedby="aide-apport"><span class="unite">€</span></div>
+        <div class="saisie"><input id="apport" inputmode="numeric" autocomplete="off" value="5 000" aria-describedby="aide-apport"><span class="unite">€</span></div>
         <span class="aide" id="aide-apport">0 € si tout est financé à crédit.</span>
         <span class="msg" role="alert"></span>
       </div>
       <div class="champ c4" data-champ="effort">
         <label for="effort">Effort d'épargne mensuel maximum</label>
         <div class="effort-ligne">
-          <div class="saisie"><input id="effort" inputmode="numeric" autocomplete="off" value="490" aria-describedby="aide-effort"><span class="unite">€ par mois</span></div>
-          <input type="range" id="effort-curseur" min="50" max="490" step="10" value="490" aria-label="Effort d'épargne mensuel maximum, curseur">
+          <div class="saisie"><input id="effort" inputmode="numeric" autocomplete="off" value="250" aria-describedby="aide-effort"><span class="unite">€ par mois</span></div>
+          <input type="range" id="effort-curseur" min="50" max="490" step="10" value="250" aria-label="Effort d'épargne mensuel maximum, curseur">
         </div>
         <span class="aide" id="aide-effort">Ce qui reste à votre charge chaque mois, après loyers et économie d'impôt. Recherche limitée à <span class="effort-max">490</span> € par mois.</span>
         <span class="msg" role="alert"></span>
