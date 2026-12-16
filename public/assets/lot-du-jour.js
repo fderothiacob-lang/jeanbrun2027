@@ -10,7 +10,7 @@
   var JOUR = new Date().toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }); // AAAA-MM-JJ
   var CLE = 'jb-lot-du-jour';
   var PROFIL = {
-    revenusNetsAnnuels: 85000, couple: true, enfants: 2, apport: 20000, effortMensuel: 490,
+    revenusNetsAnnuels: 75000, couple: true, enfants: 1, apport: 5000, effortMensuel: 250,
     revenuImposable: null, creditsEnCours: 0, localisation: { type: 'france' },
     utm: { utm_source: 'site', utm_medium: 'accueil', utm_campaign: 'lot-du-jour' }
   };

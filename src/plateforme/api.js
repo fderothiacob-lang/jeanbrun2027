@@ -49,7 +49,7 @@ const meta = protege(async () => {
   return json({
     hypotheses: { libelle: H.libelle, sousTitre: H.sousTitre, tva: H.tva, detention: H.detention, niveau: H.niveau, taux: H.financement.taux, duree: H.financement.duree,
       effortMax: H.selection.effortMax, effortParDefaut: H.selection.effortParDefaut, nombreAffiche: H.selection.nombreAffiche, maxEtude: H.selection.maxEtude },
-    offre: { lots: o.lots.length, programmes: o.programmes.length, promoteurs: new Set(o.programmes.map(p => p.promoteur_id)).size, maj: o.maj },
+    offre: { lots: o.lots.length, programmes: o.programmes.length, promoteurs: new Set(o.programmes.map(p => p.promoteur_id)).size, villes: o.communes.size, maj: o.maj },
     turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
     tunnelOuvert: envoisConfigures()
   }, 200, { 'cache-control': 'public, max-age=300' });

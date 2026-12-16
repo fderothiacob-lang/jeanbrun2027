@@ -36,6 +36,7 @@ function preparerDepot(dossier) {
   copier(path.join(RACINE, 'public'), path.join(dossier, 'public'));
   copier(path.join(RACINE, 'netlify/functions'), path.join(dossier, 'netlify/functions'));
   copier(path.join(RACINE, 'netlify/lib'), path.join(dossier, 'netlify/lib'));
+  if (fs.existsSync(path.join(RACINE, 'netlify/edge-functions'))) copier(path.join(RACINE, 'netlify/edge-functions'), path.join(dossier, 'netlify/edge-functions'));
   // pas de commande de construction : tout est déjà assemblé
   const toml = fs.readFileSync(path.join(RACINE, 'netlify.toml'), 'utf8').replace(/^\s*command = .*\n/m, '');
   fs.writeFileSync(path.join(dossier, 'netlify.toml'), toml);

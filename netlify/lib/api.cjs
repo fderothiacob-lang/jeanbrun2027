@@ -2075,8 +2075,8 @@ var require_hypotheses = __commonJS({
       selection: {
         effortMax: 490,
         // plafond de la recherche, en € par mois : aucun lot au-delà n'est proposé
-        effortParDefaut: 490,
-        // valeur proposée dans le formulaire
+        effortParDefaut: 250,
+        // valeur proposée dans le formulaire (avec couple, 1 enfant, 75 000 € de revenus, 5 000 € d'apport : public/index.html)
         nombreAffiche: 20,
         // lots affichés d'emblée ; le prospect peut en afficher 20 de plus à chaque clic
         maxResultats: 80,
@@ -21699,7 +21699,7 @@ var meta = protege(async () => {
       nombreAffiche: H.selection.nombreAffiche,
       maxEtude: H.selection.maxEtude
     },
-    offre: { lots: o.lots.length, programmes: o.programmes.length, promoteurs: new Set(o.programmes.map((p) => p.promoteur_id)).size, maj: o.maj },
+    offre: { lots: o.lots.length, programmes: o.programmes.length, promoteurs: new Set(o.programmes.map((p) => p.promoteur_id)).size, villes: o.communes.size, maj: o.maj },
     turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
     tunnelOuvert: envoisConfigures()
   }, 200, { "cache-control": "public, max-age=300" });
