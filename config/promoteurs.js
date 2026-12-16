@@ -11,6 +11,10 @@
  * puis ajuster `inclure` / `exclure` / `listes` / `rendu` / `selecteurs` ci-dessous.
  *
  * `calibre: false` signale une configuration non encore vérifiée sur le site réel.
+ *
+ * `flux: { validiteJours }` : offre lue dans une grille de prix déposée dans l'administration du site, ou dans un
+ * flux dont l'adresse est dans le secret GitHub FLUX_URLS (src/scraper/flux.js), et non sur le site du promoteur.
+ * `reessai: 'lundi'` : site retenté chaque lundi (une seule fois, sans insister) tant qu'aucune grille n'est disponible.
  */
 const DEFAUTS = {
   actif: true,
@@ -36,7 +40,7 @@ const PROMOTEURS = [
   { id: 'procivis', nom: 'Procivis', site: 'https://www.procivis.fr', motifProgramme: '^/acheter/programmes-neuf/[^/]+/[^/]+/[^/]+/[a-z0-9]+/[a-z0-9]+/?$', cleProgramme: '^/acheter/programmes-neuf/[^/]+/[^/]+/[^/]+/([a-z0-9]+)/' }, // une page par lot : une seule par programme
   { id: 'icade', nom: 'Icade', site: 'https://www.icade-immobilier.com', motifProgramme: '^/programmes-immobiliers?-neufs?-[^/]+/[^/]+,p\\d+/?$' }, // lecteur dédié (cartes .block-lot)
   { id: 'kaufman-broad', nom: 'Kaufman & Broad', site: 'https://www.kaufmanbroad.fr', collecte: false, motif: 'refus du robot (HTTP 403)' },
-  { id: 'les-nouveaux-constructeurs', nom: 'Les Nouveaux Constructeurs', site: 'https://www.lnc.fr', candidats: ['https://www.lnc.fr', 'https://lnc.fr'], collecte: false, motif: 'le site ne répond pas à nos serveurs de collecte (délai dépassé)' },
+  { id: 'les-nouveaux-constructeurs', nom: 'Les Nouveaux Constructeurs', site: 'https://www.lnc.fr', candidats: ['https://www.lnc.fr', 'https://lnc.fr', 'https://www.lesnouveauxconstructeurs.fr'], collecte: false, motif: 'le site ne répond pas à nos serveurs de collecte (délai dépassé)', flux: { validiteJours: 15 }, reessai: 'lundi' }, // offre par grille de prix ou flux fourni par LNC ; site retenté le lundi tant qu'il n'y en a pas
   { id: 'marignan', nom: 'Marignan', site: 'https://www.marignan-immobilier.com', motifProgramme: '^/habiter/programmes-neufs/[^/]+-\\d{5}/?$' },
   { id: 'vinci-immobilier', nom: 'Vinci Immobilier', site: 'https://www.vinci-immobilier.com', motifProgramme: '^/trouver-son-logement/[^/]+-\\d+/?$' },
   { id: 'bnp-paribas-immobilier', nom: 'BNP Paribas Immobilier', site: 'https://logement.bnpparibas.fr', sitemap: false, listes: ['https://logement.bnpparibas.fr/logement-neuf?page=0', 'https://logement.bnpparibas.fr/'], motifProgramme: '^/logement-neuf/(?:[a-z-]+/[a-z0-9-]+-\\d{2,3}/[a-z0-9-]+-\\d{5}/)?(?!region-|politique|cookies|nos-partenaires|index-parite|conditions|bareme|mentions|plan-du-site|recherche|ile-de-france|auvergne-rhone-alpes|bourgogne-franche-comte|bretagne|centre-val-de-loire|grand-est|hauts-de-france|normandie|nouvelle-aquitaine|occitanie|pays-de-la-loire|provence-alpes-cote-d-azur)[a-z0-9-]+/?$' }, // plan du site périmé (404) : pages liste seulement

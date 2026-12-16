@@ -3,7 +3,8 @@
  * Offre courante : produite chaque nuit par la collecte (GitHub Actions) et publiée dans Netlify Blobs
  * (magasin « offre », clé « courante »). Format compact pour limiter la taille :
  *   { version, maj, promoteurs: { id: nom },
- *     programmes: [[id, promoteurId, nom, url, ville, cp, insee, dep, zone, lat, lng, images[], livraison]],
+ *     programmes: [[id, promoteurId, nom, url, ville, cp, insee, dep, zone, lat, lng, images[], livraison, vu, grille]],
+ *     (grille : date de la grille de prix pour un promoteur alimenté par une grille, sinon null)
  *     lots: [[id, indexProgramme, ref, typologie, pieces, surface, annexes, etage, prix, tva, typePrix, url]] }
  * Les fonctions gardent l'offre dépliée en mémoire quelques minutes.
  */
@@ -16,7 +17,8 @@ let enCache = null, chargeLe = 0;
 function deplier(brut) {
   const programmes = (brut.programmes || []).map(p => ({
     id: p[0], promoteur_id: p[1], programme: p[2], programme_url: p[3], ville: p[4], code_postal: p[5], code_insee: p[6],
-    departement: p[7], zone: p[8], lat: p[9], lng: p[10], images: p[11] || [], image: (p[11] || [])[0] || null, livraison: p[12]
+    departement: p[7], zone: p[8], lat: p[9], lng: p[10], images: p[11] || [], image: (p[11] || [])[0] || null, livraison: p[12],
+    grille: p[14] || null
   }));
   const lots = (brut.lots || []).map(l => {
     const p = programmes[l[1]];
@@ -26,7 +28,7 @@ function deplier(brut) {
       prix_affiche: l[8], tva_affichee: l[9], type_prix: l[10] || 'lot', lot_url: l[11] || null,
       prix_ttc20: Math.round(prix.ttc20), prix_cible: Math.round(prix.cible),
       programme: p.programme, programme_url: p.programme_url, ville: p.ville, code_postal: p.code_postal, departement: p.departement,
-      zone: p.zone, lat: p.lat, lng: p.lng, image: p.image, images: p.images, livraison: p.livraison, promoteur_id: p.promoteur_id, code_insee: p.code_insee
+      zone: p.zone, lat: p.lat, lng: p.lng, image: p.image, images: p.images, livraison: p.livraison, grille: p.grille, promoteur_id: p.promoteur_id, code_insee: p.code_insee
     };
   });
   const parId = new Map(lots.map(l => [l.id, l]));

@@ -19,7 +19,21 @@ const rendusOk = () => {
   return rendusDisponibles;
 };
 
-async function collecterPromoteur(promoteur, { journal = console, urls = null } = {}) {
+/* Promoteur alimenté par un flux ou une grille de prix (src/scraper/flux.js). S'il n'y a ni grille ni flux,
+   un promoteur marqué `reessai: 'lundi'` voit son site retenté le lundi, sans insister s'il ne répond pas. */
+async function collecterPromoteur(promoteur, options = {}) {
+  if (promoteur.flux) {
+    const { collecterFlux, chargerSource } = require('./flux');
+    let source = null;
+    try { source = await chargerSource(promoteur, options); } catch { /* erreur relevée et consignée par collecterFlux */ }
+    const lundi = new Date().getUTCDay() === 1;
+    if (source || !(promoteur.reessai === 'lundi' && lundi)) return collecterFlux(promoteur, { ...options, source });
+    (options.journal || console).log(`[${promoteur.id}] aucune grille ni flux : nouvel essai hebdomadaire de lecture du site`);
+  }
+  return collecterSite(promoteur, options);
+}
+
+async function collecterSite(promoteur, { journal = console, urls = null } = {}) {
   const d = ouvrir();
   const debut = maintenant();
   const fetcher = new Fetcher({ delaiMs: promoteur.delaiMs, journal });

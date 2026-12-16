@@ -30,22 +30,30 @@ function imagesDe(p) {
   return p.image ? [p.image] : [];
 }
 
-// une offre non revue depuis plus de 3 jours n'est plus publiée (prix et disponibilités périmés)
+// une offre non revue depuis plus de 3 jours n'est plus publiée (prix et disponibilités périmés) ;
+// pour un promoteur alimenté par une grille de prix, la date de la grille compte, avec sa propre durée de validité
 const FRAICHEUR_JOURS = 3;
+const parId = id => PROMOTEURS.find(p => p.id === id);
+const validite = id => { const p = parId(id); return p && p.flux ? (p.flux.validiteJours || 15) : FRAICHEUR_JOURS; };
+const limiteDe = id => new Date(Date.now() - validite(id) * 864e5).toISOString();
+const estFlux = id => !!(parId(id) && parId(id).flux);
 
 function construire({ demo = false } = {}) {
   const d = ouvrir();
-  const limite = new Date(Date.now() - FRAICHEUR_JOURS * 864e5).toISOString();
-  const programmes = d.prepare(`SELECT * FROM programmes WHERE actif = 1 AND last_seen >= ? ${demo ? '' : "AND promoteur_id NOT LIKE 'demo-%'"} ORDER BY id`).all(limite);
+  const plusLongue = new Date(Date.now() - Math.max(FRAICHEUR_JOURS, ...PROMOTEURS.map(p => validite(p.id))) * 864e5).toISOString();
+  const programmes = d.prepare(`SELECT * FROM programmes WHERE actif = 1 AND last_seen >= ? ${demo ? '' : "AND promoteur_id NOT LIKE 'demo-%'"} ORDER BY id`).all(plusLongue)
+    .filter(p => p.last_seen >= limiteDe(p.promoteur_id));
   const index = new Map(programmes.map((p, i) => [p.id, i]));
-  const lots = d.prepare(`SELECT l.* FROM lots l JOIN programmes p ON p.id = l.programme_id WHERE l.actif = 1 AND p.actif = 1 AND l.last_seen >= ? ${demo ? '' : "AND p.promoteur_id NOT LIKE 'demo-%'"} ORDER BY l.id`).all(limite);
+  const lots = d.prepare(`SELECT l.*, p.promoteur_id FROM lots l JOIN programmes p ON p.id = l.programme_id WHERE l.actif = 1 AND p.actif = 1 AND l.last_seen >= ? ${demo ? '' : "AND p.promoteur_id NOT LIKE 'demo-%'"} ORDER BY l.id`).all(plusLongue)
+    .filter(l => l.last_seen >= limiteDe(l.promoteur_id));
   const noms = Object.fromEntries(PROMOTEURS.map(p => [p.id, p.nom]));
   if (demo) Object.assign(noms, PROMOTEURS_DEMO);
   return {
     version: 1,
     maj: new Date().toISOString(),
     promoteurs: noms,
-    programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen]),
+    // [14] : date de la grille de prix, pour les promoteurs alimentés par une grille (affichée sous le prix)
+    programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen, estFlux(p.promoteur_id) ? p.last_seen.slice(0, 10) : null]),
     lots: lots.filter(l => index.has(l.programme_id) && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
   };
 }
@@ -81,10 +89,10 @@ function fusionner(fragments, precedente) {
   const couverts = new Set();
   for (const f of fragments) { ajouter(offre, f.offre); f.promoteurs.forEach(id => couverts.add(id)); }
   // promoteurs sans fragment ce jour (passage en échec) : on garde leur offre publiée si elle a moins de 3 jours
-  const limite = new Date(Date.now() - FRAICHEUR_JOURS * 864e5).toISOString();
+  // (grille de prix : tant qu'elle est valide)
   const repris = new Set();
   if (precedente && precedente.programmes) {
-    ajouter(offre, precedente, p => !couverts.has(p[1]) && p[13] && p[13] >= limite && (repris.add(p[1]), true));
+    ajouter(offre, precedente, p => !couverts.has(p[1]) && p[13] && p[13] >= limiteDe(p[1]) && (repris.add(p[1]), true));
   }
   const promoteurs = PROMOTEURS.map(p => {
     const r = fragments.flatMap(f => f.rapport).find(x => x.promoteur === p.id);

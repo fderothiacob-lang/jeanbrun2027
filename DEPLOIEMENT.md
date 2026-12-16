@@ -78,6 +78,15 @@ Si votre bureau d'enregistrement propose un enregistrement ALIAS ou ANAME pour l
 
 La collecte tourne ensuite chaque nuit à 3 h 30 UTC et publie l'offre sans redéployer le site. Si l'offre baisse de plus de 60 % d'un jour à l'autre, la publication est bloquée et l'offre de la veille reste en ligne : relancez à la main avec la case *Publier même si l'offre baisse* une fois la cause vérifiée.
 
+### Grilles de prix des promoteurs (sites illisibles par la collecte)
+
+Un promoteur marqué `flux` dans `config/promoteurs.js` (Les Nouveaux Constructeurs) est alimenté par la grille de prix ou le fichier de stock qu'il vous transmet, et non par la lecture de son site :
+
+- **Grille reçue par e-mail** : remplissez le modèle Excel (administration du site → « Télécharger le modèle de grille »), ou utilisez directement le fichier du promoteur s'il est en Excel (.xlsx), CSV ou XML. Dans l'administration, section « Grilles de prix des promoteurs », cliquez sur « Vérifier le fichier », puis sur « Déposer la grille ». L'offre est publiée à la collecte suivante (chaque nuit vers 5 h) et reste en ligne 15 jours après la date de la grille. Une nouvelle grille remplace la précédente ; « Retirer » retire l'offre du site à la collecte suivante.
+- **Flux à une adresse fixe** : ajoutez le secret GitHub `FLUX_URLS` (Settings → Secrets and variables → Actions), au format `{"les-nouveaux-constructeurs": "https://…"}`. Le flux est relu à chaque collecte.
+
+Le fichier n'est jamais enregistré dans le dépôt GitHub, qui est public.
+
 ## 7. Vérifications avant ouverture
 
 1. `https://www.jeanbrun2027.com/admin` : le tableau « Collecte des offres » indique, par promoteur, les programmes et lots trouvés.

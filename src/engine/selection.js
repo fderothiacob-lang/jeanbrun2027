@@ -97,7 +97,7 @@ function carte(x, rechercheId, nomsPromoteurs = {}) {
     id: l.id,
     promoteur: nomsPromoteurs[l.promoteur_id] || l.promoteur_id,
     programme: l.programme, ville: l.ville, codePostal: l.code_postal, departement: l.departement, zone: l.zone,
-    image: l.image, images: imagesDe(l), livraison: l.livraison,
+    image: l.image, images: imagesDe(l), livraison: l.livraison, grilleDu: l.grille || null,
     typologie: l.typologie, pieces: l.pieces, surface: l.surface, annexes: l.annexes, etage: l.etage, ref: l.ref, typePrix: l.type_prix,
     prixTTC20: s.prixTTC20, prixCible: s.prixCible, economieTVA: s.economieTVA,
     effortMensuel: s.effortMensuel, economieImpot: s.economieImpot, economieImpotAn: s.economieImpotAn,

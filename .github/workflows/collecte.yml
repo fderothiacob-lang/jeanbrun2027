@@ -8,6 +8,7 @@
 #
 # Secret du dépôt (Settings > Secrets and variables > Actions) :
 #   NETLIFY_AUTH_TOKEN (obligatoire : jeton d'accès personnel Netlify)
+#   FLUX_URLS (facultatif : adresses des flux fournis par des promoteurs, JSON { "id-promoteur": "https://…" })
 #   BREVO_API_KEY, ADMIN_EMAIL (facultatifs : rapport par e-mail en cas d'anomalie)
 # L'identifiant du projet Netlify (non confidentiel) est indiqué ci-dessous ; une variable NETLIFY_SITE_ID le remplace si besoin.
 name: Collecte quotidienne
@@ -54,7 +55,9 @@ jobs:
         run: |
           node -e '
             const { PROMOTEURS } = require("./config/promoteurs");
-            const tous = PROMOTEURS.filter(p => p.actif && p.collecte !== false).map(p => p.id);
+            // sites collectables, promoteurs alimentés par une grille ou un flux, et le lundi les sites à retenter
+            const lundi = new Date().getUTCDay() === 1;
+            const tous = PROMOTEURS.filter(p => p.actif && (p.collecte !== false || p.flux || (p.reessai === "lundi" && lundi))).map(p => p.id);
             let ids = tous;
             if (process.env.EVENEMENT === "push") {
               const m = (process.env.MESSAGE || "").match(/collecte:\s*([a-z0-9, -]+)/i);
@@ -78,6 +81,9 @@ jobs:
         promoteur: ${{ fromJSON(needs.liste.outputs.promoteurs) }}
     env:
       DB_PATH: ${{ github.workspace }}/data/${{ matrix.promoteur }}.db
+      # grilles de prix déposées dans l'administration (Netlify Blobs) et adresses de flux fournies par les promoteurs
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      FLUX_URLS: ${{ secrets.FLUX_URLS }}
       EMAIL_PROVIDER: ${{ secrets.BREVO_API_KEY && 'brevo' || 'console' }}
       BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}

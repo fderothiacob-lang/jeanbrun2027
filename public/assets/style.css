@@ -169,6 +169,7 @@ button.vignette { cursor: zoom-in; }
 .ligne .gain { color: var(--vert); font-weight: 800; }
 .badge-tva { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 4px; background: var(--or-pale); color: #7A5300; font-size: 11.5px; font-weight: 800; vertical-align: 3px; }
 .ligne .insec { white-space: nowrap; }
+.ligne .grille { font-size: 12.5px; color: var(--gris); }
 .actions-c { display: flex; flex-direction: column; gap: 10px; }
 .actions-c .bouton { width: 100%; }
 .choisir { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; color: var(--texte-2); cursor: pointer; }

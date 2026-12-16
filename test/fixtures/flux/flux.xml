@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<flux>
+  <programme id="P77">
+    <nom>Les Terrasses du Port</nom>
+    <ville>Marseille</ville>
+    <code_postal>13002</code_postal>
+    <url>https://www.lnc.fr/programme/terrasses-du-port</url>
+    <lots>
+      <lot reference="T-101"><typologie>T2</typologie><surface>44.5</surface><etage>1</etage><prix>212000</prix><tva>20</tva><statut>disponible</statut></lot>
+      <lot reference="T-102"><typologie>T3</typologie><surface>63.2</surface><etage>1</etage><prix>268000</prix><tva>20</tva><statut>vendu</statut></lot>
+      <lot reference="T-201"><typologie>T1</typologie><surface>28</surface><etage>2</etage><prix>139000</prix><tva>20</tva><statut>disponible</statut></lot>
+    </lots>
+  </programme>
+  <programme id="P78">
+    <nom>Cap Lumière &amp; Mer</nom>
+    <ville>Nice</ville>
+    <code_postal>06000</code_postal>
+    <lots>
+      <lot reference="N-1"><typologie>2 pièces</typologie><surface>40</surface><etage>RDC</etage><prix>255000</prix><tva>20</tva></lot>
+    </lots>
+  </programme>
+</flux>

@@ -198,7 +198,7 @@
       </div>
       <div class="prix-c">
         <span class="montant">${c.typePrix === 'a_partir_de' ? 'dès ' : ''}${eur(c.prixCible)}<span class="badge-tva">TVA 10 %</span></span>
-        <span class="detail"><span class="insec"><s>${eur(c.prixTTC20)}</s> à TVA 20 %</span></span>
+        <span class="detail"><span class="insec"><s>${eur(c.prixTTC20)}</s> à TVA 20 %</span>${c.grilleDu ? `<br><span class="grille">Prix de la grille du ${esc(new Date(c.grilleDu + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}</span>` : ''}</span>
       </div>
       <div class="effort-c">
         <span class="montant">${eur(c.effortMensuel)} par mois</span>

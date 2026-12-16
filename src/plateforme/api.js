@@ -17,6 +17,7 @@ const { NOMS } = require('../lib/promoteurs');
 const { PROMOTEURS } = require('../../config/promoteurs');
 const DEPARTEMENTS = require('../lib/departements');
 const ADMIN = require('./admin-ui');
+const { analyser } = require('../scraper/flux-lecture');
 
 /* ---------- Outils ---------- */
 const json = (data, status = 200, entetes = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...entetes } });
@@ -252,6 +253,7 @@ const admin = protege(async req => {
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, '');
   if (chemin === '/admin') return new Response(ADMIN.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/admin.js') return new Response(ADMIN.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/modele-grille-prix.xlsx' && ADMIN.modeleGrille) return new Response(Buffer.from(ADMIN.modeleGrille, 'base64'), { headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': 'attachment; filename="Modele grille de prix Jeanbrun2027.xlsx"', 'cache-control': 'no-store' } });
 
   if (chemin === '/admin/api/stats') {
     const depuis = new Date(Date.now() - (+u.searchParams.get('jours') || 30) * 864e5);
@@ -295,6 +297,48 @@ const admin = protege(async req => {
         s.revenusNetsAnnuels, s.couple ? 'oui' : 'non', s.enfants, s.apport, s.effortMensuel, s.localisation?.libelle || 'France', (l.lots || []).map(x => `${x.programme} (${x.ville})`).join(' | ')].map(cel).join(';'));
     }
     return new Response('﻿' + lignes.join('\r\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="leads-jeanbrun2027-${new Date().toISOString().slice(0, 10)}.csv"` } });
+  }
+  /* Grilles de prix et flux des promoteurs (config/promoteurs.js : flux) : dépôt, aperçu, retrait.
+     Le fichier est gardé dans Netlify Blobs (magasin « flux »), jamais dans le dépôt GitHub public ;
+     la collecte suivante le lit et publie son offre. */
+  if (chemin === '/admin/api/flux' && req.method === 'GET') {
+    const m = magasin('flux');
+    const liste = [];
+    for (const p of PROMOTEURS.filter(x => x.actif && x.flux)) {
+      const d = await m.lire(p.id);
+      liste.push({ id: p.id, nom: p.nom, validiteJours: p.flux.validiteJours || 15,
+        depot: d ? { nomFichier: d.nomFichier, dateGrille: d.dateGrille, deposeLe: d.deposeLe, taille: d.taille, resume: d.resume } : null });
+    }
+    return json(liste);
+  }
+  if (chemin === '/admin/api/flux' && req.method === 'POST') {
+    const t = await req.text();
+    if (t.length > 5.5e6) return json({ erreur: 'Fichier trop volumineux (4 Mo au plus).' }, 413);
+    let c; try { c = JSON.parse(t); } catch { return json({ erreur: 'Requête invalide.' }, 400); }
+    const p = PROMOTEURS.find(x => x.id === c.promoteur && x.flux);
+    if (!p) return json({ erreur: 'Promoteur inconnu ou non alimenté par une grille.' }, 400);
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const dateGrille = /^\d{4}-\d{2}-\d{2}$/.test(c.dateGrille || '') && c.dateGrille <= aujourdhui ? c.dateGrille : aujourdhui;
+    const contenu = Buffer.from(String(c.contenu || ''), 'base64');
+    if (!contenu.length) return json({ erreur: 'Fichier vide.' }, 400);
+    let a;
+    try { a = analyser(contenu, c.nomFichier || 'grille', { site: p.site }); } catch (e) { return json({ erreur: e.message }, 400); }
+    const apercu = {
+      format: a.format, feuille: a.feuille, resume: a.resume, colonnes: a.colonnes, manquantes: a.manquantes, inconnues: a.inconnues.slice(0, 20),
+      ignorees: a.ignorees.slice(0, 30),
+      exemples: a.programmes.slice(0, 5).map(x => ({ nom: x.nom, ville: x.ville, codePostal: x.codePostal, lien: x.url, lots: x.lots.length, premier: x.lots[0] }))
+    };
+    if (!a.resume.lots) return json({ erreur: 'Aucun lot lisible dans ce fichier : rien n’a été enregistré.', apercu }, 400);
+    if (c.apercuSeulement) return json({ ok: true, enregistre: false, apercu });
+    const nomFichier = String(c.nomFichier || 'grille').replace(/[^\w .()-]/g, '_').slice(0, 120);
+    await magasin('flux').ecrire(p.id, { promoteur: p.id, nomFichier, dateGrille, deposeLe: new Date().toISOString(), taille: contenu.length, resume: a.resume, contenu: contenu.toString('base64') });
+    return json({ ok: true, enregistre: true, dateGrille, apercu });
+  }
+  const retrait = chemin.match(/^\/admin\/api\/flux\/([\w-]+)$/);
+  if (retrait && req.method === 'DELETE') {
+    if (!PROMOTEURS.some(x => x.id === retrait[1] && x.flux)) return json({ erreur: 'Promoteur inconnu.' }, 400);
+    await magasin('flux').supprimer(retrait[1]);
+    return json({ ok: true });
   }
   if (chemin === '/admin/api/collecte' && req.method === 'POST') {
     if (!process.env.GITHUB_DEPOT || !process.env.GITHUB_JETON) return json({ erreur: 'Relance impossible : renseignez GITHUB_DEPOT et GITHUB_JETON dans Netlify, ou lancez le workflow « Collecte quotidienne » depuis GitHub.' }, 400);
