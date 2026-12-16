@@ -2103,7 +2103,7 @@ var require_jeanbrun2027 = __commonJS({
       return Math.round((x || 0) * k) / k;
     };
     function normaliserPrix(prixAffiche, tvaAffichee = 0.2, hyp = H) {
-      const tva = [0.2, 0.1, 0.07, 0.055].includes(+tvaAffichee) ? +tvaAffichee : 0.2;
+      const tva = [0.2, 0.1, 0.085, 0.07, 0.055, 0.021].includes(+tvaAffichee) ? +tvaAffichee : 0.2;
       const ht = prixAffiche / (1 + tva);
       return { ht, ttc20: ht * 1.2, cible: ht * (1 + hyp.tva), tvaSource: tva };
     }
@@ -21585,7 +21585,7 @@ var require_flux_lecture = __commonJS({
       const n = nombre(v);
       if (n == null) return null;
       const t = n > 1 ? n / 100 : n;
-      return [0.2, 0.1, 0.07, 0.055].find((x) => Math.abs(x - t) < 2e-3) ?? null;
+      return [0.2, 0.1, 0.085, 0.07, 0.055, 0.021].find((x) => Math.abs(x - t) < 2e-3) ?? null;
     }
     function typologie(v) {
       if (v == null || v === "") return { typologie: null, pieces: null };
