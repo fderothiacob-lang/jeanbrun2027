@@ -101,9 +101,10 @@ function enregistrerLots(programme, lots, quand = maintenant()) {
 }
 
 /* Fin de collecte d'un promoteur : programmes non revus depuis N jours → inactifs */
-function retirerProgrammesAbsents(promoteurId, jours = 3) {
+function retirerProgrammesAbsents(promoteurId, jours = 3, { avant = null } = {}) {
   const d = ouvrir();
-  const limite = new Date(Date.now() - jours * 864e5).toISOString();
+  // avant : date de début de la collecte, pour retirer tout ce qu'elle n'a pas revu
+  const limite = avant || new Date(Date.now() - jours * 864e5).toISOString();
   const r = d.prepare('UPDATE programmes SET actif = 0 WHERE promoteur_id = ? AND last_seen < ? AND actif = 1').run(promoteurId, limite);
   d.prepare('UPDATE lots SET actif = 0 WHERE programme_id IN (SELECT id FROM programmes WHERE actif = 0)').run();
   return r.changes;

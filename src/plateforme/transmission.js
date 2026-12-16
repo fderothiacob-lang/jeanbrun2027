@@ -59,7 +59,7 @@ async function transmettre(lead) {
   if (process.env.LEADS_EMAIL) {
     taches.push(envoyerEmail({
       a: process.env.LEADS_EMAIL, repondreA: lead.email,
-      sujet: `Nouveau rappel Jeanbrun 2027 : ${lead.prenom} ${lead.nom} · TMI ${pct(lead.profil?.tmi)} · ${eur(lead.saisie?.effortMensuel)}/mois`,
+      sujet: `Nouveau rappel Jeanbrun Relance : ${lead.prenom} ${lead.nom} · TMI ${pct(lead.profil?.tmi)} · ${eur(lead.saisie?.effortMensuel)}/mois`,
       texte, html: `<pre style="font:14px/1.5 -apple-system,Segoe UI,sans-serif;white-space:pre-wrap">${esc(texte)}</pre>`
     }));
   }
@@ -76,8 +76,8 @@ async function transmettre(lead) {
   const lien = SITE() + await cheminEtude(lead.id);
   taches.push(envoyerEmail({
     a: lead.email, nom: `${lead.prenom} ${lead.nom}`,
-    sujet: 'Votre étude Jeanbrun 2027 est prête',
-    texte: `Bonjour ${lead.prenom},\n\nMerci pour votre demande. Votre étude détaillée (projection année par année, revente et plus-value) est disponible ici :\n${lien}\n\nUn conseiller vous rappellera ${CRENEAUX[lead.creneau] || 'rapidement'} au ${telFR(lead.telephone)}.\n\nSimulation indicative, non contractuelle, fondée sur les hypothèses du projet de loi de finances pour 2027.\n\nL'équipe Jeanbrun 2027`,
+    sujet: 'Votre étude Jeanbrun Relance est prête',
+    texte: `Bonjour ${lead.prenom},\n\nMerci pour votre demande. Votre étude détaillée (projection année par année, revente et plus-value) est disponible ici :\n${lien}\n\nUn conseiller vous rappellera ${CRENEAUX[lead.creneau] || 'rapidement'} au ${telFR(lead.telephone)}.\n\nSimulation indicative, non contractuelle, fondée sur les hypothèses du projet de loi de finances pour 2027.\n\nL'équipe Jeanbrun Relance`,
     html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#0B1B2E;max-width:560px">
       <p>Bonjour ${esc(lead.prenom)},</p><p>Merci pour votre demande. Votre étude détaillée — projection année par année, revente et plus-value — est prête :</p>
       <p><a href="${lien}" style="display:inline-block;background:#FFC12E;color:#0A2540;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:700">Consulter mon étude</a></p>

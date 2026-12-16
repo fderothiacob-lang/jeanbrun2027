@@ -1,7 +1,7 @@
 'use strict';
 /* Envoi d'e-mails : Brevo (API transactionnelle), SMTP quelconque, ou console en développement */
 const FOURNISSEUR = () => (process.env.EMAIL_PROVIDER || 'console').toLowerCase();
-const EXPEDITEUR = () => ({ name: process.env.EMAIL_FROM_NAME || 'Jeanbrun 2027', email: process.env.EMAIL_FROM || 'contact@jeanbrun2027.com' });
+const EXPEDITEUR = () => ({ name: process.env.EMAIL_FROM_NAME || 'Jeanbrun Relance', email: process.env.EMAIL_FROM || 'contact@jeanbrun2027.com' });
 
 let transporteur = null;
 

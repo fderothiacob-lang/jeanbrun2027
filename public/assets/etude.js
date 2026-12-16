@@ -60,9 +60,9 @@
   charger.then(r => {
     if (!r.ok) { zone.innerHTML = `<article><h1>Étude indisponible</h1><p>${esc(r.data.erreur || 'Ce lien ne permet pas d’afficher une étude.')} <a href="/">Relancer une simulation</a>.</p></article>`; return; }
     const e = r.data;
-    document.title = `Étude de ${e.prenom} · Jeanbrun 2027`;
+    document.title = `Étude de ${e.prenom} · Jeanbrun Relance`;
     zone.innerHTML = `<article style="max-width:none">
-      <h1>Votre étude Jeanbrun 2027, ${esc(e.prenom)}</h1>
+      <h1>Votre étude Jeanbrun Relance, ${esc(e.prenom)}</h1>
       <p>Un conseiller vous appellera ${esc(e.creneau || 'rapidement')} au ${esc(e.telephone)}. Pour un foyer ${e.saisie.couple ? 'marié ou pacsé' : 'd’une personne'}${e.saisie.enfants ? ` avec ${e.saisie.enfants} enfant${e.saisie.enfants > 1 ? 's' : ''}` : ''}, ${eur(e.saisie.revenusNetsAnnuels)} nets par an, ${eur(e.saisie.apport)} d'apport et ${eur(e.saisie.effortMensuel)} d'épargne mensuelle : tranche marginale ${pct(e.profil.tmi)}, impôt actuel estimé ${eur(e.profil.impot)}.</p>
       ${e.lots.map(x => lot(x, e.hypotheses)).join('')}
     </article>`;

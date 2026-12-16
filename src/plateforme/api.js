@@ -116,10 +116,10 @@ async function envoyerCode(lead, canal) {
   if (!c.ok) return c;
   if (canal === 'sms') {
     if (!(await compter(`sms_${lead.telephone.replace(/\D/g, '')}_${jour()}`, 6))) return { ok: false, erreur: 'Trop de SMS envoyés à ce numéro aujourd’hui. Réessayez demain.' };
-    await envoyerSMS(lead.telephone, `Jeanbrun 2027 : votre code de vérification est ${c.code}. Il expire dans ${c.dureeMin} minutes.`);
+    await envoyerSMS(lead.telephone, `Jeanbrun Relance : votre code de vérification est ${c.code}. Il expire dans ${c.dureeMin} minutes.`);
   } else {
     await envoyerEmail({
-      a: lead.email, nom: `${lead.prenom} ${lead.nom}`, sujet: `${c.code} est votre code de vérification Jeanbrun 2027`,
+      a: lead.email, nom: `${lead.prenom} ${lead.nom}`, sujet: `${c.code} est votre code de vérification Jeanbrun Relance`,
       texte: `Bonjour ${lead.prenom},\n\nVotre code de vérification : ${c.code}\nIl expire dans ${c.dureeMin} minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
       html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#0B1B2E"><p>Bonjour ${lead.prenom},</p><p>Votre code de vérification :</p><p style="font-size:30px;letter-spacing:6px;font-weight:700;color:#0A2540">${c.code}</p><p>Il expire dans ${c.dureeMin} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p></div>`
     });
@@ -249,7 +249,7 @@ async function lister(nom, depuis) {
 }
 
 const admin = protege(async req => {
-  if (!autorise(req)) return new Response('Authentification requise', { status: 401, headers: { 'www-authenticate': 'Basic realm="Jeanbrun2027 admin", charset="UTF-8"' } });
+  if (!autorise(req)) return new Response('Authentification requise', { status: 401, headers: { 'www-authenticate': 'Basic realm="Jeanbrun Relance admin", charset="UTF-8"' } });
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, '');
   if (chemin === '/admin') return new Response(ADMIN.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/admin.js') return new Response(ADMIN.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
