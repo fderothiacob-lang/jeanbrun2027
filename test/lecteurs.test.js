@@ -54,7 +54,9 @@ test('Icade : une carte par lot, prix à TVA 20 % retenu quand deux taux sont af
 test('Vinci Immobilier : API des lots, seuls les appartements libres au prix du marché', () => {
   const json = [{ url: 'https://www.vinci-immobilier.com/api/offres/lotsV4/batch?site=v4&refProgs=TEST', data: JSON.parse(F('vinci.json')) }];
   const r = extrairePage('<html><body><h1>Mosaik</h1></body></html>', 'https://www.vinci-immobilier.com/trouver-son-logement/mosaik-116023', { promoteur: { id: 'vinci-immobilier' }, jsonIntercepte: json });
-  assert.strictEqual(r.lots.length, 1, 'prix maîtrisé, réservé, maison, parking et résidence gérée écartés');
+  assert.strictEqual(r.lots.length, 1, 'prix maîtrisé, réservé, maison, parking et résidence gérée hors Jeanbrun écartés');
+  const tous = extrairePage('<html><body></body></html>', 'https://www.vinci-immobilier.com/trouver-son-logement/residence', { promoteur: { id: 'vinci-immobilier' }, jsonIntercepte: json });
+  assert.ok(tous.lots.some(l => l.ref === 'G1' && l.prixAffiche === 176900), 'résidence gérée : lot déclaré éligible au Jeanbrun gardé');
   assert.deepStrictEqual([r.lots[0].ref, r.lots[0].typologie, r.lots[0].surface, r.lots[0].annexes, r.lots[0].etage, r.lots[0].prixAffiche, r.lots[0].tvaAffichee], ['A203', 'T2', 42.5, 6.2, 2, 231000, 0.2]);
 });
 

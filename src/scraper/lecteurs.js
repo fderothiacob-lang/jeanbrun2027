@@ -219,7 +219,9 @@ function vinci({ json, url, html }) {
   const siens = nid && tous.some(p => String(p.nid) === nid) ? tous.filter(p => String(p.nid) === nid) : tous;
   for (const j of [{ data: siens }]) {
     for (const prog of j.data) {
-      if (!prog || +prog.residenceGeree === 1) continue;
+      if (!prog) continue;
+      // résidence gérée : on ne garde que les lots que Vinci déclare éligibles au Jeanbrun (location nue)
+      const geree = +prog.residenceGeree === 1;
       // groupes de lots indexés par nature (« Appartement ») ou par typologie (« 2 pièces ») selon les programmes
       for (const [cle, groupe] of Object.entries(prog.lots || {})) {
         const nature = groupe.nature_simplifiee || cle;
@@ -227,6 +229,7 @@ function vinci({ json, url, html }) {
         for (const l of groupe.lots || []) {
           if (l.field_statut && !/libre|disponible/i.test(l.field_statut)) continue;
           if ((+l.prix_maitrises || 0) > 0 || (+l.prix_social || 0) > 0 || l.is_fictitious) continue;
+          if (geree && !(Array.isArray(l.field_dispositif) && l.field_dispositif.some(d => /jeanbrun/i.test(d)))) continue;
           const prix20 = +l.field_prix_tx_de_tva_normal || 0;
           const prix = prix20 || +l.field_prix_tva_reduite || 0;
           if (!prix) continue;
