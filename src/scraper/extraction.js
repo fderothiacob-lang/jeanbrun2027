@@ -290,9 +290,12 @@ function extrairePage(html, url, { promoteur = {}, jsonIntercepte = [] } = {}) {
       if (lots.length) origine = 'lecteur';
     } catch { lots = []; }
   }
-  if (!lots.length) for (const s of sources) { const l = lotsDepuisJSON(s.data); if (l.length) { lots.push(...l); origine = origine || s.type; } }
-  if (!lots.length) { lots = lotsDepuisTableaux($); if (lots.length) origine = 'tableau'; }
-  if (!lots.length && promoteur.selecteurs) { lots = lotsDepuisSelecteurs($, promoteur.selecteurs); if (lots.length) origine = 'selecteurs'; }
+  // lecteurSeul : la lecture générique se tromperait sur ce site (ex. Vinci : prix hors taxes pris pour un prix TTC),
+  // une page que le lecteur dédié ne comprend pas est laissée de côté
+  const generique = !(lecteur && promoteur.lecteurSeul);
+  if (!lots.length && generique) for (const s of sources) { const l = lotsDepuisJSON(s.data); if (l.length) { lots.push(...l); origine = origine || s.type; } }
+  if (!lots.length && generique) { lots = lotsDepuisTableaux($); if (lots.length) origine = 'tableau'; }
+  if (!lots.length && generique && promoteur.selecteurs) { lots = lotsDepuisSelecteurs($, promoteur.selecteurs); if (lots.length) origine = 'selecteurs'; }
   // absolutisation des liens et dédoublonnage
   const vus = new Set();
   lots = lots.map(l => ({ ...l, url: l.url ? new URL(l.url, url).href : null })).filter(l => {

@@ -90,3 +90,13 @@ test('Vinci Immobilier : groupes par typologie (« 2 pièces »), prix TTC à TV
   assert.strictEqual(r.lots.length, 7);
   assert.ok(r.lots.every(l => l.typologie), 'typologie lue pour chaque lot');
 });
+
+test('Vinci Immobilier : page lue sans navigateur (données incluses dans la page), jamais de lecture générique', () => {
+  const { PROMOTEURS } = require('../config/promoteurs');
+  const vinci = PROMOTEURS.find(p => p.id === 'vinci-immobilier');
+  const r = extrairePage(F('vinci-alba-page.html'), 'https://www.vinci-immobilier.com/trouver-son-logement/alba-130686', { promoteur: vinci });
+  assert.strictEqual(r.origine, 'lecteur');
+  assert.deepStrictEqual(r.lots.slice(0, 1).map(l => [l.ref, l.typologie, l.prixAffiche, l.tvaAffichee]), [['LA102', 'T2', 156700, 0.2]], 'prix TTC à TVA 20 %, pas le hors taxes (130 583 €)');
+  const inconnue = extrairePage('<html><body><script type="application/ld+json">{"@type":"Offer","price":"99000","floorSize":40}</script></body></html>', 'https://www.vinci-immobilier.com/trouver-son-logement/x-1', { promoteur: vinci });
+  assert.strictEqual(inconnue.lots.length, 0);
+});

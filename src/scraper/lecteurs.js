@@ -194,11 +194,28 @@ function icade({ $ }) {
 
 /* Vinci Immobilier : la page charge ses lots par l'API /api/offres/lotsV4/batch (un objet par programme,
    lots regroupés par nature : Appartement, Maison, Parking…). Résidences gérées et prix maîtrisés écartés. */
-function vinci({ json, url }) {
+/* objets JSON inclus dans le code de la page, repérés par leur début (ex. '{"titre":'), extraits en équilibrant les accolades */
+function objetsJSON(texte, debut) {
+  const out = [];
+  for (let i = texte.indexOf(debut); i >= 0; i = texte.indexOf(debut, i + 1)) {
+    let prof = 0, chaine = false, echap = false, j = i;
+    for (; j < texte.length; j++) {
+      const c = texte[j];
+      if (chaine) { if (echap) echap = false; else if (c === '\\') echap = true; else if (c === '"') chaine = false; continue; }
+      if (c === '"') chaine = true; else if (c === '{') prof++; else if (c === '}' && --prof === 0) break;
+    }
+    try { out.push(JSON.parse(texte.slice(i, j + 1))); } catch { /* fragment non JSON (texte échappé) */ }
+  }
+  return out;
+}
+
+function vinci({ json, url, html }) {
   const lots = [];
   // la page peut charger d'autres programmes (suggestions) : on ne garde que le sien (nid = identifiant final de l'adresse)
   const nid = (String(url || '').match(/-(\d+)\/?(?:[?#].*)?$/) || [])[1];
-  const tous = (json || []).filter(j => /\/api\/offres\/lotsV4\//.test(j.url)).flatMap(j => [].concat(j.data || [])).filter(Boolean);
+  let tous = (json || []).filter(j => /\/api\/offres\/lotsV4\//.test(j.url)).flatMap(j => [].concat(j.data || [])).filter(Boolean);
+  // sans réponse de l'API (page lue sans navigateur) : les mêmes données sont incluses dans la page
+  if (!tous.length && html) tous = objetsJSON(html, '{"titre":').filter(p => p && p.lots && typeof p.lots === 'object' && ('reference_operation' in p || 'residenceGeree' in p));
   const siens = nid && tous.some(p => String(p.nid) === nid) ? tous.filter(p => String(p.nid) === nid) : tous;
   for (const j of [{ data: siens }]) {
     for (const prog of j.data) {
