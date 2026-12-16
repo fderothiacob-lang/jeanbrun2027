@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
     paths: ['scripts/controle-calculs.js', '.github/workflows/controle.yml']
+  # après chaque collecte (de nuit ou ciblée), sur l'offre qui vient d'être publiée
+  workflow_run:
+    workflows: ['Collecte quotidienne']
+    types: [completed]
   workflow_dispatch:
 
 permissions:

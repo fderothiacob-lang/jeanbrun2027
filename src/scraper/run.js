@@ -10,7 +10,7 @@ const { PROMOTEURS } = require('../../config/promoteurs');
 const { Fetcher, rendre, fermerNavigateur } = require('./fetcher');
 const { decouvrirProgrammes } = require('./decouverte');
 const { extrairePage } = require('./extraction');
-const { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, programmeAccession } = require('./persistance');
+const { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, programmeAccession, hash } = require('./persistance');
 const { envoyerEmail } = require('../services/email');
 
 let rendusDisponibles = null;
@@ -65,7 +65,13 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
           if (st.sansLot <= 8) journal.log(`[${promoteur.id}] sans lot lisible : ${page.url}${rendre_ ? ' (après rendu navigateur)' : ''}`);
           continue;
         }
-        if (programmeAccession(ex.programme, page.url)) { st.horsPerimetre += ex.lots.length; continue; } // BRS, PSLA : résidence principale uniquement
+        if (programmeAccession(ex.programme, page.url)) { // BRS, PSLA : résidence principale uniquement
+          st.horsPerimetre += ex.lots.length;
+          // programme enregistré avant que la mention ne soit repérée : retiré de l'offre
+          d.prepare('UPDATE programmes SET actif = 0 WHERE id = ?').run(hash(ex.programme.url || page.url));
+          d.prepare('UPDATE lots SET actif = 0 WHERE programme_id = ?').run(hash(ex.programme.url || page.url));
+          continue;
+        }
         const prog = enregistrerProgramme(promoteur.id, ex.programme, debut, { perspectives: promoteur.perspectives !== false });
         const res = enregistrerLots(prog, ex.lots, debut);
         st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length; st.horsPerimetre += res.horsPerimetre || 0;

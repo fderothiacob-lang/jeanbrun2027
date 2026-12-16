@@ -58,8 +58,9 @@ function lotValide(l) {
 }
 
 /* Programmes réservés à la résidence principale (BRS, PSLA, accession sociale ou à prix maîtrisé) : hors investissement locatif */
-const MOTIF_ACCESSION = /(^|[^a-z])(brs|psla)([^a-z]|$)|bail[- ]r[ée]el[- ]solidaire|accession[- ](sociale|aid[ée]e|ma[iî]tris[ée]e)|prix[- ]ma[iî]tris/i;
-function programmeAccession(p, url = '') { return MOTIF_ACCESSION.test(`${url} ${p.nom || ''} ${p.url || ''}`); }
+const MOTIF_ACCESSION = /(^|[^a-z])(brs|psla)([^a-z]|$)|bail[- ]r[ée]el[- ](et[- ])?solidaire|accession[- ](sociale|aid[ée]e|ma[iî]tris[ée]e)|prix[- ]ma[iî]tris/i;
+// p.accession : signalé par un lecteur dédié qui a trouvé la mention dans la description du programme
+function programmeAccession(p, url = '') { return p.accession === true || MOTIF_ACCESSION.test(`${url} ${p.nom || ''} ${p.url || ''}`); }
 
 /* Périmètre de l'offre (config/hypotheses.js) : nombre de pièces et prix TTC à TVA 20 % */
 function dansPerimetre(lot, prixTTC20, hyp = H) {

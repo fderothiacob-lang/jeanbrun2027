@@ -64,3 +64,29 @@ test('Exclusion des programmes BRS et PSLA', () => {
   assert.strictEqual(programmeAccession({ nom: 'Les Jardins' }, 'https://x.fr/logement-neuf-psla-angers'), true);
   assert.strictEqual(programmeAccession({ nom: 'Les Venelles du Landy' }, 'https://www.eiffage-immobilier.fr/logement-neuf-st-denis-les-venelles-du-landy'), false);
 });
+
+test('Marignan : prix à TVA 20 % du tableau (les données structurées ne donnent que le prix à TVA réduite)', () => {
+  const r = extrairePage(F('marignan.html'), 'https://www.marignan-immobilier.com/habiter/programmes-neufs/le-jade-saint-denis-01095', { promoteur: { id: 'marignan' } });
+  assert.strictEqual(r.origine, 'lecteur');
+  assert.deepStrictEqual(r.lots.map(l => [l.ref, l.typologie, l.surface, l.etage, l.prixAffiche, l.tvaAffichee]),
+    [['B001', 'T1', 37.07, 0, 183583, 0.2], ['A001', 'T2', 46.73, 0, 203602, 0.2], ['A101', 'T3', 66.08, 1, 250464, 0.2], ['A306', 'T4', 81.52, 3, 348853, 0.2]],
+    'lots « Prix sur demande » ignorés');
+});
+
+test('Procivis : programme en bail réel solidaire repéré dans la description et écarté', () => {
+  const { programmeAccession } = require('../src/scraper/persistance');
+  const r = extrairePage(F('procivis-brs.html'), 'https://www.procivis.fr/acheter/programmes-neuf/pays-de-la-loire/loire-atlantique/nantes/daq7p3tr/z48jc7fa', { promoteur: { id: 'procivis' } });
+  assert.strictEqual(r.lots.length, 15);
+  assert.deepStrictEqual([r.programme.nom, r.programme.livraison, r.programme.accession], ['SYLVA', '4e trimestre 2028', true]);
+  assert.strictEqual(programmeAccession(r.programme), true);
+  assert.strictEqual(programmeAccession({ nom: 'Résidence du Parc', accession: false }), false);
+  assert.strictEqual(programmeAccession({ nom: 'Vendu en Bail réel et Solidaire' }), true);
+});
+
+test('Vinci Immobilier : groupes par typologie (« 2 pièces »), prix TTC à TVA 20 % et non le prix hors taxes', () => {
+  const r = extrairePage('<html><body><h1>Alba</h1></body></html>', 'https://www.vinci-immobilier.com/trouver-son-logement/alba-130686', { promoteur: { id: 'vinci-immobilier' }, jsonIntercepte: JSON.parse(F('vinci-alba.json')) });
+  assert.strictEqual(r.origine, 'lecteur');
+  assert.deepStrictEqual(r.lots.slice(0, 2).map(l => [l.ref, l.typologie, l.surface, l.prixAffiche, l.tvaAffichee]), [['LA102', 'T2', 47.05, 156700, 0.2], ['LA214', 'T2', 46.91, 165200, 0.2]]);
+  assert.strictEqual(r.lots.length, 7);
+  assert.ok(r.lots.every(l => l.typologie), 'typologie lue pour chaque lot');
+});

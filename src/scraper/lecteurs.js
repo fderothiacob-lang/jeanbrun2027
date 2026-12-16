@@ -23,11 +23,46 @@ function procivis({ $, html }) {
   const tva = /tva\s*(?:à|a|réduite)?\s*5[,.]5/i.test(html) ? 0.055 : 0.2;
   const lots = [];
   $('li > a[href*="/acheter/programmes-neuf/"]').each((_, a) => {
-    const t = $(a).text().replace(/[\s  ]+/g, ' ').trim();
+    const t = $(a).text().replace(/[\s\u00a0\u202f]+/g, ' ').trim();
     const m = t.match(/^Appartement\s*(T\d|studio)?\s*de\s*([\d.,]+)\s*m²\s*à\s*([\d\s.,]+)\s*€(?:\s*-\s*Réf\.\s*(\S+))?/i);
     if (!m) return;
     const ty = parseTypologie(m[1] || '', null);
     lots.push(lot({ ref: m[4] || null, typologie: ty.typologie, pieces: ty.pieces, surface: nombre(m[2]), prixAffiche: nombre(m[3]), tvaAffichee: tva, url: $(a).attr('href') }));
+  });
+  // nom du programme : bloc « Programme » → « SYLVA (Réf. : A1486) », puis la livraison
+  const bloc = $('p').filter((_, x) => $(x).text().trim() === 'Programme').first().nextAll('p');
+  const nom = bloc.eq(0).text().replace(/\(\s*Réf\.?[^)]*\)/i, '').replace(/\s+/g, ' ').trim() || null;
+  const livraison = (bloc.eq(1).text().match(/(?:1er|\d+e)\s+trimestre\s+\d{4}|\d{4}/i) || [])[0] || null;
+  // Procivis vend beaucoup en bail réel solidaire (BRS) ou en location-accession (PSLA) : résidence principale seulement
+  const texte = $('main').text() || $('body').text();
+  const accession = /bail\s+r[ée]el\s+(?:et\s+)?solidaire|\bBRS\b|\bPSLA\b|location[- ]accession|prix\s+ma[îi]tris/i.test(texte);
+  return { lots, programme: { nom, livraison, accession } };
+}
+
+/* Marignan : tableau par typologie, colonnes « Prix TVA 20 % » et « Prix TVA réduite** » (badge « TVA 5.5% »).
+   Les données structurées de la page ne donnent que le prix à TVA réduite : on lit donc le tableau. */
+function marignan({ $ }) {
+  const lots = [];
+  $('tr').filter((_, tr) => $(tr).find('td.lot-type').length).each((_, tr) => {
+    const r = $(tr);
+    const type = r.find('td.lot-type').text().trim();
+    if (!/appartement|studio/i.test(type)) return;
+    const prix = {};
+    r.find('.lot-prix-ligne').each((_, l) => {
+      const titre = $(l).find('.lot-prix-titre').text(), v = nombre($(l).find('.lot-prix-valeur').text());
+      if (v) prix[/20\s*%/.test(titre) ? 't20' : /r[ée]duite|5[,.]5|\b7\s*%|10\s*%/i.test(titre) ? 'reduite' : 'autre'] = v;
+    });
+    // colonnes du tableau, si la version mobile des prix est absente
+    if (!Object.keys(prix).length) {
+      const entetes = r.closest('table').find('thead th').map((_, th) => $(th).text().trim()).get();
+      r.children('td').each((i, td) => { const v = nombre($(td).text()); const h = entetes[i] || ''; if (v && /prix/i.test(h)) prix[/20\s*%/.test(h) ? 't20' : /r[ée]duite/i.test(h) ? 'reduite' : 'autre'] = v; });
+    }
+    const p = prix.t20 ? { prix: prix.t20, tva: 0.2 } : prix.autre ? { prix: prix.autre, tva: 0.2 } : prix.reduite ? { prix: prix.reduite, tva: 0.055 } : null;
+    if (!p) return; // « Prix sur demande »
+    const ty = parseTypologie(type, null);
+    const details = r.find('td.lot-detail').map((_, x) => $(x).text().trim()).get();
+    lots.push(lot({ ref: r.find('[data-lot]').attr('data-lot') || null, typologie: ty.typologie, pieces: ty.pieces,
+      surface: parseSurface(r.find('td.lot-surface').text()), etage: parseEtage(details[0]), prixAffiche: p.prix, tvaAffichee: p.tva }));
   });
   return lots;
 }
@@ -168,7 +203,9 @@ function vinci({ json, url }) {
   for (const j of [{ data: siens }]) {
     for (const prog of j.data) {
       if (!prog || +prog.residenceGeree === 1) continue;
-      for (const [nature, groupe] of Object.entries(prog.lots || {})) {
+      // groupes de lots indexés par nature (« Appartement ») ou par typologie (« 2 pièces ») selon les programmes
+      for (const [cle, groupe] of Object.entries(prog.lots || {})) {
+        const nature = groupe.nature_simplifiee || cle;
         if (!/appartement/i.test(nature)) continue;
         for (const l of groupe.lots || []) {
           if (l.field_statut && !/libre|disponible/i.test(l.field_statut)) continue;
@@ -176,7 +213,7 @@ function vinci({ json, url }) {
           const prix20 = +l.field_prix_tx_de_tva_normal || 0;
           const prix = prix20 || +l.field_prix_tva_reduite || 0;
           if (!prix) continue;
-          const ty = parseTypologie(l.type_de_lot || l.field_typologie_lot || '', +groupe.nombre_pieces || null);
+          const ty = parseTypologie(l.field_typologie_lot || groupe.field_typologie_lot || l.type_de_lot || '', +groupe.nombre_pieces || null);
           const annexes = ['field_surface_terrasse', 'field_surface_loggia', 'field_surface_balcon', 'field_surface_jardin'].reduce((s, k) => s + (+l[k] || 0), 0);
           lots.push(lot({ ref: l.field_numero_lot || l.nid || null, typologie: ty.typologie, pieces: ty.pieces, surface: +l.field_surface_habitable || null,
             annexes: annexes || null, etage: parseEtage(l.field_etage), prixAffiche: prix, tvaAffichee: prix20 ? (+l.taux_tva_normale || 20) / 100 : (+l.taux_tva_reduite || 5.5) / 100 }));
@@ -187,6 +224,6 @@ function vinci({ json, url }) {
   return lots;
 }
 
-const LECTEURS = { procivis, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade };
+const LECTEURS = { procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade };
 
-module.exports = { LECTEURS, procivis, emerige, pichet, vinci, bnp, demathieu, icade };
+module.exports = { LECTEURS, procivis, marignan, emerige, pichet, vinci, bnp, demathieu, icade };
