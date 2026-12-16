@@ -102,3 +102,37 @@ test('Vinci Immobilier : page lue sans navigateur (données incluses dans la pag
   const inconnue = extrairePage('<html><body><script type="application/ld+json">{"@type":"Offer","price":"99000","floorSize":40}</script></body></html>', 'https://www.vinci-immobilier.com/trouver-son-logement/x-1', { promoteur: vinci });
   assert.strictEqual(inconnue.lots.length, 0);
 });
+
+test('TVA, tous promoteurs : prix à TVA 20 % préféré, prix à TVA réduite recalculé, BRS écarté', () => {
+  const cheerio = require('cheerio');
+  const { verifierTVA } = require('../src/scraper/extraction');
+  const lot = (prixAffiche, tvaAffichee = 0.2) => ({ ref: 'A1', typologie: 'T2', surface: 45, prixAffiche, tvaAffichee, typePrix: 'lot' });
+  const page = corps => cheerio.load(`<html><body><nav>Nos offres BRS</nav><main>${corps}</main><footer>Mentions</footer></body></html>`);
+  // 1. les deux prix publiés, le prix réduit lu par erreur comme un prix à 20 % : corrigé
+  let r = verifierTVA(page('<p>Prix TVA réduite : 161 400 €</p><p>Prix TVA 20 % : 183 583 €</p>'), [lot(161400)]);
+  assert.deepStrictEqual([r.lots[0].prixAffiche, r.lots[0].tvaAffichee, r.bilan.paires], [183583, 0.2, 1]);
+  // prix à TVA 10 % (LLI) et à 20 % : corrigé aussi ; prix déjà à 20 % : inchangé
+  r = verifierTVA(page('<p>Prix TVA 10 % : 143 642 €</p><p>Prix TVA 20 % : 156 700 €</p>'), [lot(143642), lot(156700)]);
+  assert.deepStrictEqual(r.lots.map(l => [l.prixAffiche, l.tvaAffichee]), [[156700, 0.2], [156700, 0.2]]);
+  // prix lu à TVA réduite (taux connu) alors que la page publie aussi le 20 % : on prend le 20 %
+  r = verifierTVA(page('<p>149 500 € TVA 5,5 %</p><p>170 047 € TVA 20 %</p>'), [lot(149500, 0.055)]);
+  assert.deepStrictEqual([r.lots[0].prixAffiche, r.lots[0].tvaAffichee], [170047, 0.2]);
+  // liste serrée (Icade) : un prix marqué TVA 20 % n'est jamais apparié avec le lot voisin
+  const liste = '<li>n°2001 194 000 €TVA 20%</li><li>n°1003 197 000 €TVA 20%</li><li>n°2302 254 800 €TVA 20% 224 000 €TVA 5.5%</li>';
+  r = verifierTVA(page(liste), [lot(197000), lot(224000)]);
+  assert.deepStrictEqual(r.lots.map(l => [l.prixAffiche, l.tvaAffichee]), [[197000, 0.2], [254800, 0.2]]);
+  // mention collée au « € » (Emerige)
+  r = verifierTVA(page('<p>2 pièces 41.10 m² 248 341 €TVA 5.5%282 474 €TVA 20%</p>'), [lot(248341)]);
+  assert.deepStrictEqual([r.lots[0].prixAffiche, r.lots[0].tvaAffichee], [282474, 0.2]);
+  // 2. page qui ne parle que de TVA réduite : prix recalculé depuis le hors taxes
+  r = verifierTVA(page('<p>À partir de 111 500 € en TVA 5,5 %*</p>'), [lot(111500)]);
+  assert.deepStrictEqual([r.lots[0].prixAffiche, r.lots[0].tvaAffichee, r.bilan.reduits], [111500, 0.055, 1]);
+  r = verifierTVA(page('<p>Prix LLI : 143 642 € TVA 10 %</p>'), [lot(143642)]);
+  assert.strictEqual(r.lots[0].tvaAffichee, 0.1, 'page à TVA 10 % seulement');
+  // page sans mention de TVA réduite : rien ne change (et « BRS » du menu ne compte pas)
+  r = verifierTVA(page('<p>Prix : 199 000 €</p>'), [lot(199000)]);
+  assert.deepStrictEqual([r.lots.length, r.lots[0].tvaAffichee], [1, 0.2]);
+  // 3. programme en bail réel solidaire : lot à TVA 5,5 % seule écarté, lot à TVA 20 % gardé
+  r = verifierTVA(page('<p>Vendu en Bail Réel Solidaire (BRS), TVA 5,5 %.</p><p>149 500 €</p><p>TVA 20 % : 230 000 €</p>'), [lot(149500, 0.055), lot(230000)]);
+  assert.deepStrictEqual([r.lots.map(l => l.prixAffiche), r.bilan.occupant], [[230000], 1]);
+});

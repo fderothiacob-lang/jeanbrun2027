@@ -88,9 +88,6 @@ function enregistrerLots(programme, lots, quand = maintenant()) {
   for (const l of lots) {
     const motif = lotValide(l);
     if (motif) { rejets.push({ lot: l, motif }); continue; }
-    // prix publié seulement à TVA réduite (5,5 % ou 7 %) : réservé à l'acquéreur occupant (BRS, PSLA, accession
-    // en quartier prioritaire) ; un investisseur Jeanbrun n'y a pas droit et son prix n'est pas publié
-    if (tvaReduiteOccupant(l.tvaAffichee)) { horsPerimetre++; continue; }
     const p = normaliserPrix(l.prixAffiche, l.tvaAffichee, H);
     if (!dansPerimetre(l, p.ttc20)) { horsPerimetre++; continue; }
     const id = hash(programme.id + '|' + (l.ref ? `ref:${l.ref}` : `${l.typologie}|${l.surface}|${l.etage}|${l.typePrix}`));

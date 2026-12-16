@@ -38,7 +38,7 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
   const debut = maintenant();
   const fetcher = new Fetcher({ delaiMs: promoteur.delaiMs, journal });
   const runId = d.prepare("INSERT INTO collectes (promoteur_id, debut, statut) VALUES (?, ?, 'en_cours')").run(promoteur.id, debut).lastInsertRowid;
-  const st = { pages: 0, programmes: 0, lots: 0, erreurs: 0, rejets: 0, horsPerimetre: 0, sansLot: 0, retires: 0, rendus: 0 };
+  const st = { pages: 0, programmes: 0, lots: 0, erreurs: 0, rejets: 0, horsPerimetre: 0, sansLot: 0, retires: 0, rendus: 0, tva20: 0, tvaReduite: 0, tvaOccupant: 0 };
   let statut = 'ok', message = '';
   try {
     const disc = urls ? { retenues: urls, total: urls.length } : await decouvrirProgrammes(fetcher, promoteur, { journal });
@@ -59,6 +59,8 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
           st.rendus++;
           ex = extrairePage(r.html, r.url, { promoteur, jsonIntercepte: r.json });
         }
+        // contrôle TVA : prix à 20 % repris à côté d'un prix réduit, prix réduits recalculés, lots BRS/PSLA écartés
+        if (ex.tva) { st.tva20 += ex.tva.paires; st.tvaReduite += ex.tva.reduits; st.tvaOccupant += ex.tva.occupant; st.horsPerimetre += ex.tva.occupant; }
         if (!ex.lots.length) {
           st.sansLot++;
           // quelques exemples dans le journal, pour calibrer le promoteur
@@ -87,8 +89,9 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
     statut = 'echec'; message = e.message; journal.error(`[${promoteur.id}] échec : ${e.message}`);
   }
   journal.log(`[${promoteur.id}] ${statut} : ${st.pages} pages, ${st.programmes} programmes, ${st.lots} lots retenus, ${st.horsPerimetre} hors périmètre, ${st.sansLot} pages sans lot, ${st.erreurs} erreurs${message ? ' — ' + message : ''}`);
+  journal.log(`[${promoteur.id}] TVA : ${st.tva20} prix à TVA 20 % repris à la place d'un prix réduit, ${st.tvaReduite} prix publiés à TVA réduite seulement (recalculés depuis le hors taxes), ${st.tvaOccupant} lots BRS/PSLA écartés`);
   d.prepare('UPDATE collectes SET fin = ?, statut = ?, pages = ?, programmes = ?, lots = ?, erreurs = ?, message = ? WHERE id = ?')
-    .run(maintenant(), statut, st.pages, st.programmes, st.lots, st.erreurs, message || JSON.stringify({ sansLot: st.sansLot, rejets: st.rejets, horsPerimetre: st.horsPerimetre, retires: st.retires, rendus: st.rendus }), runId);
+    .run(maintenant(), statut, st.pages, st.programmes, st.lots, st.erreurs, message || JSON.stringify({ sansLot: st.sansLot, rejets: st.rejets, horsPerimetre: st.horsPerimetre, retires: st.retires, rendus: st.rendus, tva20: st.tva20, tvaReduite: st.tvaReduite, tvaOccupant: st.tvaOccupant }), runId);
   return { promoteur: promoteur.id, nom: promoteur.nom, statut, message, ...st };
 }
 

@@ -304,7 +304,81 @@ function extrairePage(html, url, { promoteur = {}, jsonIntercepte = [] } = {}) {
   });
   // si la page publie des lots détaillés, les « à partir de » du même programme sont redondants
   if (lots.some(l => l.typePrix === 'lot')) lots = lots.filter(l => l.typePrix === 'lot');
-  return { programme, lots, origine, sources: sources.map(s => s.type) };
+  const tva = verifierTVA($, lots);
+  return { programme, lots: tva.lots, origine, sources: sources.map(s => s.type), tva: tva.bilan };
 }
 
-module.exports = { extrairePage, lotsDepuisJSON, objetVersLot, parsePrix, parseSurface, parseTypologie, parseEtage, programmeDepuisPage, lotsDepuisTableaux };
+/*
+ * Contrôle de la TVA, pour tous les promoteurs, d'après la page elle-même :
+ *  1. la page publie, pour un lot, un prix à TVA réduite ET un prix à TVA 20 % : on retient le prix à TVA 20 %
+ *     (repéré par l'écart exact entre les deux : × 1,2 / 1,055, 1,2 / 1,07 ou 1,2 / 1,1) ;
+ *  2. la page ne parle que de TVA réduite (5,5 %, 7 % ou « TVA réduite ») : le prix lu est un prix à TVA réduite,
+ *     recalculé à partir du hors taxes ;
+ *  3. un lot sans prix à TVA 20 % dans un programme vendu en bail réel solidaire ou en location-accession
+ *     (BRS, PSLA) est écarté : ce prix est réservé à l'acquéreur occupant et ne vaut pas pour un investisseur.
+ */
+const TAUX_REDUITS = [0.055, 0.07, 0.1];
+function texteUtile($) {
+  const c = $.root().clone();
+  c.find('script, style, noscript, nav, header, footer, [role="navigation"], [class*="menu"], [class*="footer"], [class*="header"]').remove();
+  return c.text().replace(/[\s\u00a0\u202f]+/g, ' ');
+}
+function verifierTVA($, lots) {
+  const bilan = { paires: 0, reduits: 0, occupant: 0 };
+  if (!lots.length) return { lots, bilan };
+  const tout = $.root().clone();
+  tout.find('script, style, noscript').remove();
+  const brut = tout.text().replace(/[\s  ]+/g, ' ');
+  const utile = texteUtile($);
+  // montants en euros de la page, dans l'ordre, avec le taux de TVA écrit avant (« Prix TVA 20 % : 183 583 € »)
+  // ou juste après (« 183 583 € TVA 20 % »)
+  const ETIQUETTE = /TVA\s*(?:à\s*|de\s*)?(5[,.]5|7|10|20)\s*%|TVA\s*(r[ée]duite)|TVA\s*(pleine|normale)/i;
+  const tauxDe = t => !t ? null : t[1] ? +t[1].replace(',', '.') / 100 : t[2] ? 'reduite' : 0.2;
+  const montants = [];
+  for (const m of brut.matchAll(/(?<![\d°.,])(\d{1,3}(?:[ .]\d{3})+|\d{5,7})(?:,\d{1,2})?\s*€/g)) {
+    const avant = brut.slice(Math.max(0, m.index - 40), m.index);
+    const apres = brut.slice(m.index + m[0].length, m.index + m[0].length + 50);
+    const pre = avant.match(new RegExp('(?:' + ETIQUETTE.source + ')(?:\\s*TTC)?[^\\d€]{0,6}$', 'i'));
+    const suf = apres.match(new RegExp('^\\s*(?:TTC\\s*)?\\(?\\s*(?:en\\s*)?(?:' + ETIQUETTE.source + ')', 'i'));
+    // une mention collée au « € » du montant précédent est celle du montant précédent ; suivie de « : », du suivant
+    const preLibre = pre && !/€\s*(?:TTC\s*)?\(?\s*(?:en\s*)?$/i.test(avant.slice(0, pre.index));
+    montants.push({ v: Math.round(parseFloat(m[1].replace(/[ .]/g, ''))), tva: (suf && !/^\s*:/.test(apres.slice(suf[0].length)) ? tauxDe(suf) : null) ?? (preLibre ? tauxDe(pre) : null) });
+  }
+  const egal = (a, b) => Math.abs(a - b) <= Math.max(5, b * 0.0006);
+  const mentionReduite = /tva\s*(?:à\s*|de\s*)?(?:5[,.]5|7|10)\s*%|tva\s*r[ée]duite|taux\s*(?:de\s*tva\s*)?r[ée]duit/i.test(utile);
+  const mention20 = /tva\s*(?:à\s*|de\s*)?20\s*%|tva\s*(?:pleine|normale)|ttc\s*20/i.test(utile);
+  const occupant = /bail\s+r[ée]el\s+(?:et\s+)?solidaire|\bBRS\b|\bPSLA\b|location[- ]accession/i.test(utile);
+  // taux réduit annoncé par la page : 5,5 %, sinon 7 %, sinon 10 % ; « TVA réduite » sans taux : 5,5 %
+  const tauxPage = /tva\s*(?:à\s*|de\s*)?5[,.]5\s*%/i.test(utile) ? 0.055 : /tva\s*(?:à\s*|de\s*)?7\s*%/i.test(utile) ? 0.07 : /tva\s*(?:à\s*|de\s*)?10\s*%/i.test(utile) ? 0.1 : 0.055;
+  const sortie = [];
+  for (const l of lots) {
+    const p = +l.prixAffiche;
+    let tva = +l.tvaAffichee || 0.2, corrige = false;
+    // le prix lu tel qu'il figure sur la page, avec ses voisins immédiats (les deux prix d'un lot sont côte à côte)
+    const ici = montants.map((x, k) => k).filter(k => egal(montants[k].v, p));
+    const tvaEcrite = ici.map(k => montants[k].tva).find(t => t != null);
+    if (tvaEcrite != null) tva = tvaEcrite === 'reduite' ? tauxPage : tvaEcrite;
+    if (tva < 0.2 || (tvaEcrite == null && !l.tvaSure && mentionReduite)) {
+      // 1. paire « TVA réduite / TVA 20 % » : on retient le prix à TVA 20 % publié à côté
+      const taux = tva < 0.2 ? [tva] : TAUX_REDUITS;
+      for (const k of ici) {
+        for (const n of [montants[k - 1], montants[k + 1]]) {
+          if (!n || (n.tva != null && n.tva !== 0.2)) continue;
+          const t = taux.find(t => egal(n.v, p / (1 + t) * 1.2));
+          if (t != null) { l.prixAffiche = n.v; tva = 0.2; corrige = true; bilan.paires++; break; }
+        }
+        if (corrige) break;
+      }
+      // 2. sans prix à TVA 20 % publié : le prix réduit est gardé et recalculé depuis le hors taxes
+      if (!corrige && tva === 0.2 && !mention20 && mentionReduite) tva = tauxPage;
+      if (!corrige && tva < 0.2) bilan.reduits++;
+    }
+    l.tvaAffichee = tva;
+    // 3. prix réservé à l'acquéreur occupant (BRS, PSLA) : pas accessible à un investisseur
+    if (occupant && tva < 0.1) { bilan.occupant++; bilan.reduits -= corrige ? 0 : 1; continue; }
+    sortie.push(l);
+  }
+  return { lots: sortie, bilan };
+}
+
+module.exports = { extrairePage, verifierTVA, lotsDepuisJSON, objetVersLot, parsePrix, parseSurface, parseTypologie, parseEtage, programmeDepuisPage, lotsDepuisTableaux };

@@ -3,6 +3,7 @@
  * Lecteurs propres à chaque promoteur, écrits d'après le diagnostic de leur site (scripts/diagnostic-promoteur.js).
  * Chaque lecteur reçoit la page ({ $, html, url, json }) et renvoie des lots au format de l'extracteur :
  *   { ref, typologie, pieces, surface, annexes, etage, prixAffiche, tvaAffichee, typePrix, url }
+ *   tvaSure : taux lu en clair à côté du prix (le contrôle TVA de la page ne le remet pas en cause)
  * Un lecteur peut aussi renvoyer { lots, programme } pour corriger le nom, la ville ou le code postal lus sur la page.
  * Un lecteur qui ne trouve rien renvoie [] : l'extracteur générique prend alors le relais.
  * Les maisons, parkings, commerces et lots à prix maîtrisé ou social sont écartés (Jeanbrun : logement collectif).
@@ -62,7 +63,7 @@ function marignan({ $ }) {
     const ty = parseTypologie(type, null);
     const details = r.find('td.lot-detail').map((_, x) => $(x).text().trim()).get();
     lots.push(lot({ ref: r.find('[data-lot]').attr('data-lot') || null, typologie: ty.typologie, pieces: ty.pieces,
-      surface: parseSurface(r.find('td.lot-surface').text()), etage: parseEtage(details[0]), prixAffiche: p.prix, tvaAffichee: p.tva }));
+      surface: parseSurface(r.find('td.lot-surface').text()), etage: parseEtage(details[0]), prixAffiche: p.prix, tvaAffichee: p.tva, tvaSure: p.tva === 0.2 && !!prix.t20 }));
   });
   return lots;
 }
@@ -89,7 +90,7 @@ function emerige({ $ }) {
     const ref = (lien.match(/lotSlug=([^&]+)/) || [])[1] || null;
     const ty = parseTypologie(typeTxt, null);
     lots.push(lot({ ref: ref ? ref.toUpperCase() : null, typologie: ty.typologie, pieces: ty.pieces, surface: nombre(r.attr('data-surface')) || parseSurface(r.text()),
-      etage: r.attr('data-floor') != null ? nombre(r.attr('data-floor')) : null, prixAffiche: p20.prix, tvaAffichee: p20.tva || 0.2 }));
+      etage: r.attr('data-floor') != null ? nombre(r.attr('data-floor')) : null, prixAffiche: p20.prix, tvaAffichee: p20.tva || 0.2, tvaSure: !!p20.tva }));
   });
   return lots;
 }
@@ -134,7 +135,7 @@ function bnp({ $, url }) {
       if (!prix) return;
       lots.push(lot({ ref: r.find('.views-field-field-reference-interne-lot').text().trim() || null, typologie: ty.typologie, pieces: ty.pieces,
         surface: parseSurface(r.find('.views-field-field-surface').text()), etage: parseEtage(r.find('.views-field-field-floor').text()),
-        prixAffiche: prix, tvaAffichee: tvaDe(r.find('[class*="views-field-field-taux-tva"]').text()) || 0.2 }));
+        prixAffiche: prix, tvaAffichee: tvaDe(r.find('[class*="views-field-field-taux-tva"]').text()) || 0.2, tvaSure: !!tvaDe(r.find('[class*="views-field-field-taux-tva"]').text()) }));
     });
   });
   const ville = $('h1 .program--city').text().trim();
@@ -155,15 +156,17 @@ function demathieu({ $ }) {
     const liste = $(h).next().find('ul.lots');
     const entete = liste.find('li.list-header > div').map((_, d) => $(d).text().trim()).get();
     const col = re => entete.findIndex(t => re.test(t));
-    const iSurf = col(/surface/i), iEt = col(/étage|etage/i), iPrix = col(/prix/i), iPresta = col(/prestation/i);
-    const tvaEntete = tvaDe(entete[iPrix]);
+    const iSurf = col(/surface/i), iEt = col(/étage|etage/i), iPresta = col(/prestation/i);
+    // colonnes de prix (« Prix TVA 5,5 % », « Prix TVA 20 % ») : celle à TVA 20 % d'abord, si elle est renseignée
+    const colonnesPrix = entete.map((t, i) => ({ i, tva: tvaDe(t) })).filter(x => /prix/i.test(entete[x.i])).sort((a, b) => (b.tva === 0.2) - (a.tva === 0.2));
     liste.find('li[data-numero]').each((_, li) => {
       const c = $(li).children('div').map((_, d) => { const x = $(d).clone(); x.find('.mobile_only').remove(); return x.text().replace(/[\s  ]+/g, ' ').trim(); }).get();
-      const prix = nombre((c[iPrix] || '').match(/[\d\s.]+(?=\s*€)/)?.[0]);
-      if (!prix) return;
+      const choix = colonnesPrix.map(x => ({ prix: nombre((c[x.i] || '').match(/[\d\s.]+(?=\s*€)/)?.[0]), tva: x.tva })).find(x => x.prix);
+      if (!choix) return;
+      const prix = choix.prix, tvaEntete = choix.tva;
       lots.push(lot({ ref: $(li).attr('data-numero') || c[0] || null, typologie: ty.typologie, pieces: ty.pieces, surface: parseSurface(c[iSurf]),
         annexes: iPresta >= 0 ? (parseSurface((c[iPresta].match(/\(([\d.,]+\s*m²)\)/) || [])[1]) || null) : null,
-        etage: parseEtage(c[iEt]), prixAffiche: prix, tvaAffichee: tvaEntete || 0.2 }));
+        etage: parseEtage(c[iEt]), prixAffiche: prix, tvaAffichee: tvaEntete || 0.2, tvaSure: !!tvaEntete }));
     });
   });
   const villeBrute = $('.pr-header_content__place___city').first().text().replace(/\s+/g, ' ').trim();
@@ -187,7 +190,7 @@ function icade({ $ }) {
     const infos = r.find('.info li').map((_, x) => $(x).text().trim()).get();
     lots.push(lot({ ref: (r.find('.ref').first().text().replace(/^\s*n°\s*/i, '').trim()) || null, typologie: ty.typologie, pieces: ty.pieces,
       surface: parseSurface(r.find('.title .sub').text()), etage: parseEtage(infos.find(x => /rdc|étage|etage|^r\+?\d|^\d/i.test(x)) || null),
-      prixAffiche: p.prix, tvaAffichee: p.tva || 0.2 }));
+      prixAffiche: p.prix, tvaAffichee: p.tva || 0.2, tvaSure: !!p.tva }));
   });
   return lots;
 }
@@ -236,7 +239,7 @@ function vinci({ json, url, html }) {
           const ty = parseTypologie(l.field_typologie_lot || groupe.field_typologie_lot || l.type_de_lot || '', +groupe.nombre_pieces || null);
           const annexes = ['field_surface_terrasse', 'field_surface_loggia', 'field_surface_balcon', 'field_surface_jardin'].reduce((s, k) => s + (+l[k] || 0), 0);
           lots.push(lot({ ref: l.field_numero_lot || l.nid || null, typologie: ty.typologie, pieces: ty.pieces, surface: +l.field_surface_habitable || null,
-            annexes: annexes || null, etage: parseEtage(l.field_etage), prixAffiche: prix, tvaAffichee: prix20 ? (+l.taux_tva_normale || 20) / 100 : (+l.taux_tva_reduite || 5.5) / 100 }));
+            annexes: annexes || null, etage: parseEtage(l.field_etage), prixAffiche: prix, tvaAffichee: prix20 ? (+l.taux_tva_normale || 20) / 100 : (+l.taux_tva_reduite || 5.5) / 100, tvaSure: true }));
         }
       }
     }
