@@ -1,5 +1,5 @@
 # Diagnostic des sites des promoteurs : un passage par promoteur, en parallèle, en lecture seule.
-# Huitième passage (16/12/2026) : mentions de TVA réduite chez Eiffage et Pichet.
+# Neuvième passage (16/12/2026) : prix à TVA réduite chez Crédit Agricole Immobilier.
 # Résultat dans le journal de chaque passage (section lisible + ligne DIAG_JSON).
 name: Diagnostic des promoteurs
 
@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        promoteur: ${{ fromJSON(inputs.promoteurs || '["eiffage-immobilier","pichet"]') }}
+        promoteur: ${{ fromJSON(inputs.promoteurs || '["credit-agricole-immobilier"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -27,9 +27,8 @@ const zlib = require('zlib');
 /* Quatrième passage : fiches précises à examiner et copie de leur page rendue (pour écrire un lecteur dédié).
    La page est écrite dans le journal, compressée, en lignes « PAGE_B64 <n°> <i>/<total> <morceau> ». */
 const ECHANTILLONS = {
-  // 16/12/2026 : pages où la TVA réduite est déduite de la page et non lue à côté du prix
-  'eiffage-immobilier': ['https://www.eiffage-immobilier.fr/logement-neuf-bordeaux-next-step', 'https://www.eiffage-immobilier.fr/logement-neuf-lhay-les-roses-hautrement', 'https://www.eiffage-immobilier.fr/logement-neuf-tours-elegance-loire', 'https://www.eiffage-immobilier.fr/logement-neuf-st-denis-les-venelles-du-landy'],
-  pichet: ['https://www.pichet.fr/programme-neuf/programme-immobilier-neuf-coudekerque-branche-albaline', 'https://www.pichet.fr/programme-neuf/programme-immobilier-neuf-lievin-les-jardins-d-alexis', 'https://www.pichet.fr/programme-neuf/programme-immobilier-neuf-ostwald-les-bohriales', 'https://www.pichet.fr/programme-neuf/programme-immobilier-neuf-billere-l-estea']
+  // 16/12/2026 : pages Crédit Agricole où des prix à TVA réduite étaient repérés à côté des lots
+  'credit-agricole-immobilier': ['https://www.ca-immobilier.fr/programmes/achat-neuf/melun/be-nature', 'https://www.ca-immobilier.fr/programmes/achat-neuf/nanterre/beau-chemin', 'https://www.ca-immobilier.fr/programmes/achat-neuf/cergy/vivarea']
 };
 let nPage = 0;
 function copiePage(url, html, json) {
