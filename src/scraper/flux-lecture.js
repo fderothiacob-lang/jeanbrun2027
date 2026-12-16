@@ -221,7 +221,7 @@ function taux(v) {
   const n = nombre(v);
   if (n == null) return null;
   const t = n > 1 ? n / 100 : n;
-  return [0.2, 0.1, 0.07, 0.055].find(x => Math.abs(x - t) < 0.002) ?? null;
+  return [0.2, 0.1, 0.085, 0.07, 0.055, 0.021].find(x => Math.abs(x - t) < 0.002) ?? null;
 }
 function typologie(v) {
   if (v == null || v === '') return { typologie: null, pieces: null };
