@@ -66,9 +66,9 @@ button, input, select { font: inherit; color: inherit; }
 .marque.claire .logo { background: #fff; color: var(--marine); }
 .marque.claire .logo sup { color: var(--or-fonce); }
 .marque.claire small { color: #9FB3CC; }
-.entete nav { display: flex; align-items: center; gap: 26px; font-size: 15px; font-weight: 600; }
-.entete nav a:not(.bouton) { color: var(--texte-2); text-decoration: none; }
-.entete nav a:not(.bouton):hover { color: var(--marine); }
+.entete nav:not(.menu-principal) { display: flex; align-items: center; gap: 26px; font-size: 15px; font-weight: 600; }
+.entete nav:not(.menu-principal) a:not(.bouton) { color: var(--texte-2); text-decoration: none; }
+.entete nav:not(.menu-principal) a:not(.bouton):hover { color: var(--marine); }
 .entete nav .bouton { display: inline-block; }
 .retour { padding: 14px 0 0; }
 
@@ -88,9 +88,23 @@ button, input, select { font: inherit; color: inherit; }
   linear-gradient(160deg, #0A2540 0%, #0E3361 100%); }
 .heros h1 { margin: 0 0 16px; max-width: 22ch; font: 800 clamp(32px, 4.2vw, 50px)/1.1 var(--police); letter-spacing: -0.025em; text-wrap: balance; }
 .chapeau { margin: 0; max-width: 62ch; font-size: 18px; color: #D3DEEE; }
+.chapeau a { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--or); text-decoration-thickness: 2px; }
+.chapeau a:hover { color: var(--or); }
+.promesse { display: inline-flex; align-items: center; gap: 9px; margin: 18px 0 0; padding: 0; color: #fff; font-size: 16px; line-height: 1.4; }
+.promesse::before { content: ''; flex: none; width: 18px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFC12E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.promesse strong { font-weight: 600; }
 .atouts { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 26px 0 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
 .atouts li { display: flex; align-items: center; gap: 9px; }
 .atouts li::before { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%230A2540' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.offre-bloc { margin: 28px 0 0; }
+.offre-bloc[hidden] { display: none; }
+.chiffres-titre { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #B9C8DE; }
+.chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 760px; margin: 0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.chiffres[hidden] { display: none; }
+.chiffres div { display: flex; flex-direction: column-reverse; padding: 14px 20px; border-left: 1px solid rgba(255, 255, 255, .14); }
+.chiffres div:first-child { border-left: 0; }
+.chiffres dt { font-size: 13px; font-weight: 600; color: #B9C8DE; }
+.chiffres dd { margin: 0; font: 800 26px/1.15 var(--police); color: var(--or); letter-spacing: -0.01em; }
 .zone-form { margin-top: -88px; position: relative; z-index: 2; padding-bottom: 50px; }
 
 /* ---------- Formulaire ---------- */
@@ -169,7 +183,6 @@ button.vignette { cursor: zoom-in; }
 .ligne .gain { color: var(--vert); font-weight: 800; }
 .badge-tva { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 4px; background: var(--or-pale); color: #7A5300; font-size: 11.5px; font-weight: 800; vertical-align: 3px; }
 .ligne .insec { white-space: nowrap; }
-.ligne .grille { font-size: 12.5px; color: var(--gris); }
 .actions-c { display: flex; flex-direction: column; gap: 10px; }
 .actions-c .bouton { width: 100%; }
 .choisir { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; color: var(--texte-2); cursor: pointer; }
@@ -332,7 +345,7 @@ fieldset.choix legend { font-size: 14.5px; font-weight: 700; color: var(--texte)
   .actions-c .bouton { width: auto; }
 }
 @media (max-width: 900px) {
-  .entete nav a:not(.bouton) { display: none; }
+  .entete nav:not(.menu-principal) a:not(.bouton) { display: none; }
   .formulaire { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 22px 20px; }
   .formulaire .c2 { grid-column: span 1; } .formulaire .c4, .formulaire .c6 { grid-column: 1 / -1; }
   .etude-cta { grid-template-columns: minmax(0, 1fr); padding: 28px 24px; }
@@ -351,7 +364,14 @@ fieldset.choix legend { font-size: 14.5px; font-weight: 700; color: var(--texte)
   .mot { font-size: 17px; }
   .heros { padding: 34px 0 104px; }
   .chapeau { font-size: 16px; }
+  .promesse { font-size: 15px; }
   .atouts { flex-direction: column; gap: 8px; }
+  .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .offre-bloc { margin-top: 22px; }
+  .chiffres div { padding: 12px 16px; }
+  .chiffres div:nth-child(3) { border-left: 0; }
+  .chiffres div:nth-child(n+3) { border-top: 1px solid rgba(255, 255, 255, .14); }
+  .chiffres dd { font-size: 22px; }
   .zone-form { margin-top: -78px; }
   .formulaire { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px 16px; }
   .formulaire .c2, .formulaire .c4, .formulaire .c6 { grid-column: 1 / -1; }
@@ -381,3 +401,88 @@ fieldset.choix legend { font-size: 14.5px; font-weight: 700; color: var(--texte)
   .etude-lot { border: 0; padding: 0; }
   .etude-visuel { margin: 0 0 14px; }
 }
+
+/* ---------- Pages ville ---------- */
+.fil ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--gris); }
+.fil li + li::before { content: "›"; margin-right: 6px; color: var(--champ); }
+.fil a { color: var(--texte-2); }
+.ville .maj { margin: -8px 0 16px; font-size: 13.5px; color: var(--gris); }
+.ville .chapeau-page { font-size: 17.5px; color: var(--texte); }
+.encart-simu { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 28px; align-items: center; margin: 28px 0; padding: 22px 24px; background: var(--bleu-pale); border: 1px solid var(--trait); border-radius: 10px; }
+.encart-simu p { margin: 0; }
+.encart-simu .encart-titre { margin: 0 0 6px; font: 800 18px/1.3 var(--police); color: var(--marine); }
+.tableau-defile { overflow-x: auto; }
+.ville .note-page { font-size: 13.5px; color: var(--gris); }
+.faq details { border-bottom: 1px solid var(--trait); padding: 12px 0; }
+.faq summary { cursor: pointer; font-weight: 700; color: var(--marine); }
+.faq details p { margin: 8px 0 0; }
+.liens-ville { padding-left: 20px; }
+.autres-villes { font-size: 14.5px; }
+.grille-villes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 24px 0; padding: 0; list-style: none; }
+.grille-villes a { display: block; height: 100%; padding: 16px 18px; background: var(--blanc); border: 1px solid var(--trait); border-radius: 10px; text-decoration: none; color: var(--texte-2); font-size: 14px; transition: border-color .15s; }
+.grille-villes a:hover { border-color: var(--marine-3); }
+.grille-villes strong { display: block; margin-bottom: 6px; font: 800 18px/1.25 var(--police); color: var(--marine); }
+.sommaire { margin: 24px 0; padding: 18px 22px; background: var(--ciel-2); border: 1px solid var(--trait); border-radius: 10px; }
+.sommaire .encart-titre { margin: 0 0 8px; font: 800 16px/1.3 var(--police); color: var(--marine); }
+.sommaire ol { margin: 0; padding-left: 20px; columns: 2 260px; column-gap: 28px; }
+.sommaire li { margin-bottom: 4px; }
+.guide th[scope="row"] { font-weight: 700; }
+.comparatif td, .comparatif th { min-width: 140px; font-size: 14px; }
+.bandeau-maj { margin: 0 0 22px; padding: 14px 18px; border-left: 4px solid var(--or); background: var(--or-pale); border-radius: 0 8px 8px 0; }
+.bandeau-maj p { margin: 0; color: var(--texte); }
+.bandeau-maj .bandeau-date { margin-bottom: 4px; font: 800 15px/1.3 var(--police); color: var(--marine); }
+.calendrier { padding-left: 20px; }
+.calendrier li { margin-bottom: 8px; }
+.pied-villes { padding: 22px 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.pied-villes ul { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 24px; }
+@media (max-width: 620px) { .encart-simu { grid-template-columns: minmax(0, 1fr); padding: 18px; } .encart-simu .bouton { width: 100%; } }
+
+/* Premier bloc de l'accueil : texte, garanties et parcours en 3 étapes */
+.heros-grille { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.garanties { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 11px; font-size: 16.5px; line-height: 1.45; color: #fff; }
+.garanties li { display: flex; gap: 10px; align-items: flex-start; }
+.garanties li::before { content: ""; flex: 0 0 20px; height: 20px; margin-top: 1px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFC12E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.garanties strong { font-weight: 700; }
+.heros-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+.bouton.grand { font-size: 17px; padding: 17px 28px; }
+.heros-etude { margin: 0; max-width: 34ch; font-size: 14px; line-height: 1.45; color: #B9C8DE; }
+.parcours { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; padding: 24px 26px; }
+.parcours-titre { margin: 0 0 18px; font-size: 17px; font-weight: 800; color: #fff; }
+.parcours ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.parcours li { display: flex; gap: 14px; align-items: flex-start; }
+.parcours .num { flex: 0 0 32px; height: 32px; border-radius: 50%; background: var(--or); color: var(--marine); font: 800 15px/32px var(--police); text-align: center; }
+.parcours li div { display: flex; flex-direction: column; gap: 3px; }
+.parcours li strong { font-size: 16px; color: #fff; }
+.parcours li div span { font-size: 14.5px; line-height: 1.5; color: #C9D6E8; }
+.heros-bas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 40px; margin-top: 36px; }
+.heros-bas .offre-bloc { margin: 0; flex: 1 1 560px; }
+.heros-bas .atouts { margin: 0; flex: 1 1 300px; flex-direction: column; gap: 10px; }
+@media (max-width: 900px) {
+  .heros-grille { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+@media (max-width: 620px) {
+  .garanties { font-size: 15px; }
+  .heros-actions .bouton { width: 100%; }
+  .parcours { padding: 18px; }
+  .heros-bas { margin-top: 28px; }
+}
+/* Lot du jour (rempli par /assets/lot-du-jour.js) */
+.lot-jour[hidden], .parcours[hidden] { display: none; }
+.lot-jour-titre { margin: 0 0 10px; font-size: 13px; font-weight: 700; color: #B9C8DE; }
+.lot-jour-carte { background: #fff; color: var(--texte); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 50px rgba(6, 26, 47, .45); }
+.lj-visuel { aspect-ratio: 16 / 7; background: var(--ciel); }
+.lj-visuel img, .lj-visuel svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lj-corps { padding: 18px 20px 20px; display: grid; gap: 14px; }
+.lj-corps p { margin: 0; }
+.lj-tete { display: grid; gap: 3px; }
+.lj-qui { font-size: 13.5px; color: var(--texte-2); }
+.lj-nom { font: 800 19px/1.2 var(--police); color: var(--marine); }
+.lj-lieu { font-size: 14.5px; color: var(--texte-2); }
+.lj-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lj-chiffres > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--ciel-2); border: 1px solid var(--trait); }
+.lj-chiffres .lj-effort { background: var(--bleu-pale); border-color: #C9DAFB; }
+.lj-chiffres span { font-size: 12.5px; font-weight: 600; color: var(--texte-2); }
+.lj-chiffres strong { font: 800 19px/1.2 var(--police); color: var(--marine); }
+.lj-chiffres small { font-size: 12.5px; color: var(--texte-2); }
+.lot-jour .bouton { width: 100%; }
+.lj-note { font-size: 12.5px; line-height: 1.45; color: var(--gris); }

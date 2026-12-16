@@ -104,6 +104,28 @@
   liste.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choisir(+li.dataset.i); } });
   lieu.addEventListener('blur', () => setTimeout(() => { suggestions = []; afficherSuggestions(); }, 120));
 
+  /* Ville pré-remplie depuis une page ville : /?ville=Lyon */
+  try {
+    const params = new URLSearchParams(location.search);
+    const villeDemandee = (params.get('ville') || '').trim().slice(0, 60);
+    const depDemande = /^(\d{2,3}|2[AB])$/i.test(params.get('dep') || '') ? params.get('dep').toUpperCase() : '';
+    if (villeDemandee.length >= 2) {
+      const norme = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+      const libre = () => localisation.type === 'france' && !lieu.value;
+      const appliquer = s => { if (s && libre()) { suggestions = [s]; choisir(0); return true; } return false; };
+      (async () => {
+        // 1. la commune elle-même, si des programmes y sont publiés
+        const r = await API.lieux(villeDemandee);
+        const cible = norme(villeDemandee);
+        const commune = r.ok && Array.isArray(r.data) ? r.data.find(x => x.type === 'commune' && norme(x.libelle.replace(/ \(\w+\)$/, '')) === cible) : null;
+        if (appliquer(commune) || !depDemande) return;
+        // 2. sinon, son département
+        const d = await API.lieux(depDemande);
+        appliquer(d.ok && Array.isArray(d.data) ? d.data.find(x => x.type === 'departement' && x.code === depDemande) : null);
+      })();
+    }
+  } catch { /* paramètre illisible : recherche partout en France */ }
+
   /* ---------- Offre disponible et réglages ---------- */
   let meta = null;
   API.meta().then(r => {
@@ -117,6 +139,15 @@
     }
     const o = meta.offre || {};
     if (o.lots) {
+      const bandeau = $('#chiffres');
+      if (bandeau) {
+        bandeau.querySelectorAll('[data-chiffre]').forEach(d => {
+          const v = o[d.dataset.chiffre];
+          d.textContent = typeof v === 'number' ? NF.format(v) : '–';
+          if (typeof v !== 'number') d.parentElement.hidden = true;
+        });
+        bandeau.hidden = false;
+      }
       const maj = o.maj ? new Date(o.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null;
       $('#offre').textContent = `Sélection parmi ${NF.format(o.lots)} appartements neufs de ${o.promoteurs} promoteurs${maj ? `, mis à jour le ${maj}` : ''}.`;
     }
@@ -198,7 +229,7 @@
       </div>
       <div class="prix-c">
         <span class="montant">${c.typePrix === 'a_partir_de' ? 'dès ' : ''}${eur(c.prixCible)}<span class="badge-tva">TVA 10 %</span></span>
-        <span class="detail"><span class="insec"><s>${eur(c.prixTTC20)}</s> à TVA 20 %</span>${c.grilleDu ? `<br><span class="grille">Prix de la grille du ${esc(new Date(c.grilleDu + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}</span>` : ''}</span>
+        <span class="detail"><span class="insec"><s>${eur(c.prixTTC20)}</s> à TVA 20 %</span></span>
       </div>
       <div class="effort-c">
         <span class="montant">${eur(c.effortMensuel)} par mois</span>

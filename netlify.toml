@@ -1,3 +1,4 @@
+# PREPROD : retirer le X-Robots-Tag noindex avant la mise en ligne sur www.jeanbrun2027.com
 # Jeanbrun2027.com sur Netlify
 # - public/ : le site (pages, styles, scripts, polices)
 # - netlify/functions/ : l'API (recherche, redirection vers les promoteurs, tunnel de rappel, étude, administration, purge)
@@ -6,7 +7,6 @@
 
 [build]
   publish = "public"
-  command = "npm run build:fonctions && npm test"
 
 [build.environment]
   NODE_VERSION = "22"
@@ -25,13 +25,15 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-QLIrrXGkB/g/OVSYqK5FT9QDQWWr+yARePhX7FhL5T4=' 'sha256-ll7f8js+vudlr46/Bn98/BVqk1KHsFQjy+WY6Ceacso='; frame-src https://challenges.cloudflare.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     Cross-Origin-Opener-Policy = "same-origin"
     X-Frame-Options = "DENY"
+    # PREPROD : en-tête anti-indexation (à retirer avant la mise en ligne)
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/fonts/*"

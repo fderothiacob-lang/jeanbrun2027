@@ -1,0 +1,128 @@
+/* Jeanbrun 2027 : pages de contenu (menu à sous-menus, articles, rubriques, calculateur).
+   À placer dans /assets/contenu.css et à charger après /assets/style.css. */
+:root { --c-marine: var(--marine, #0A2540); --c-or: var(--or, #FFC12E); --c-texte: var(--texte, #1a2433); --c-texte-2: var(--texte-2, #4a5568); --c-trait: var(--trait, #e2e8f0); --c-ciel: var(--ciel-2, #f4f7fb); --c-bleu: var(--bleu-pale, #EAF1FE); }
+
+/* ---- Menu principal ---- */
+.menu-principal { display: flex; align-items: center; gap: 8px; }
+.mp-liste { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; }
+.mp-item { position: relative; display: flex; align-items: center; }
+.mp-lien { display: block; padding: 10px 6px 10px 10px; font-weight: 700; font-size: 15px; color: inherit; text-decoration: none; white-space: nowrap; }
+.mp-lien:hover, .mp-lien:focus-visible { text-decoration: underline; }
+.mp-ouvrir { width: 22px; height: 32px; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; }
+.mp-ouvrir::before { content: ""; display: inline-block; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); }
+.mp-sous { display: none; position: absolute; top: 100%; left: 0; z-index: 50; min-width: 270px; margin: 0; padding: 8px; list-style: none; background: #fff; border: 1px solid var(--c-trait); border-radius: 10px; box-shadow: 0 18px 40px rgba(10, 37, 64, .16); }
+.mp-sous a { display: block; padding: 9px 12px; border-radius: 6px; color: var(--c-marine); font-size: 14.5px; font-weight: 600; text-decoration: none; }
+.mp-sous a:hover, .mp-sous a:focus-visible { background: var(--c-ciel); }
+.mp-item:hover > .mp-sous, .mp-item:focus-within > .mp-sous, .mp-item.ouvert > .mp-sous { display: block; }
+.mp-burger { display: none; align-items: center; gap: 8px; border: 1px solid currentColor; border-radius: 8px; background: none; color: inherit; font: 700 15px var(--police, inherit); padding: 8px 12px; cursor: pointer; }
+.mp-burger span, .mp-burger span::before, .mp-burger span::after { display: block; width: 16px; height: 2px; background: currentColor; position: relative; }
+.mp-burger span::before, .mp-burger span::after { content: ""; position: absolute; left: 0; }
+.mp-burger span::before { top: -5px; } .mp-burger span::after { top: 5px; }
+@media (max-width: 1080px) {
+  .menu-principal { position: static; }
+  .mp-burger { display: inline-flex; }
+  .mp-liste { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 60; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 20px 18px; background: var(--c-marine); max-height: 80vh; overflow: auto; }
+  .mp-liste.ouvert { display: flex; }
+  .entete-in { position: relative; }
+  .mp-item { flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .mp-lien { flex: 1; color: #fff; padding: 14px 0; }
+  .mp-ouvrir { color: #fff; width: 44px; height: 44px; }
+  .mp-sous { position: static; width: 100%; box-shadow: none; border: 0; background: rgba(255,255,255,.06); margin-bottom: 10px; }
+  .mp-sous a { color: #fff; }
+  .mp-sous a:hover { background: rgba(255,255,255,.1); }
+  .mp-item:hover > .mp-sous, .mp-item:focus-within > .mp-sous { display: none; }
+  .mp-item.ouvert > .mp-sous { display: block; }
+}
+@media (max-width: 620px) { .mp-simuler .long { display: none; } }
+
+/* ---- Pages de contenu ---- */
+.contenu { padding: 28px 0 72px; background: #fff; }
+.contenu-in { max-width: 860px; }
+.ariane ol { list-style: none; margin: 0 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; color: var(--c-texte-2); }
+.ariane li + li::before { content: "›"; margin-right: 8px; color: var(--c-texte-2); }
+.ariane a { color: var(--c-texte-2); }
+.texte { color: var(--c-texte); font-size: 17px; line-height: 1.7; }
+.texte h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; color: var(--c-marine); }
+.texte h2 { margin: 44px 0 12px; font-size: 26px; line-height: 1.25; color: var(--c-marine); }
+.texte h3 { margin: 28px 0 8px; font-size: 19px; color: var(--c-marine); }
+.texte p, .texte ul, .texte ol { margin: 0 0 16px; }
+.texte li { margin-bottom: 6px; }
+.texte a { color: #1D4ED8; }
+.maj { margin: 0 0 20px; font-size: 14px; color: var(--c-texte-2); }
+.reponse { margin: 0 0 28px; padding: 18px 22px; border-left: 4px solid var(--c-or); background: var(--c-ciel); border-radius: 0 10px 10px 0; font-size: 18px; }
+.reponse p:last-child { margin-bottom: 0; }
+.tableau { overflow-x: auto; margin: 0 0 20px; }
+.texte table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; }
+.texte th, .texte td { padding: 10px 12px; border-bottom: 1px solid var(--c-trait); text-align: left; vertical-align: top; }
+.texte thead th { background: var(--c-marine); color: #fff; font-weight: 700; }
+.texte td.n, .texte th.n { text-align: right; white-space: nowrap; }
+.texte tfoot td { font-weight: 700; background: var(--c-ciel); }
+.note { font-size: 14.5px; color: var(--c-texte-2); }
+.encadre { margin: 0 0 20px; padding: 16px 20px; border: 1px solid #C9DAFB; background: var(--c-bleu); border-radius: 10px; }
+.encadre.alerte { border-color: #F5D27A; background: #FFF8E6; }
+.encadre p:last-child { margin-bottom: 0; }
+.cta-simu { margin: 36px 0; padding: 24px 26px; border-radius: 12px; background: var(--c-marine); color: #fff; }
+.cta-simu .cta-titre { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: #fff; }
+.cta-simu p { color: #DCE6F2; }
+.cta-simu .bouton { margin-top: 4px; }
+.cta-simu .cta-note { margin: 10px 0 0; font-size: 14px; color: #B9C8DE; }
+.cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin: 0 0 24px; padding: 0; list-style: none; }
+.cartes li { margin: 0; }
+.cartes a { display: block; height: 100%; padding: 18px 20px; border: 1px solid var(--c-trait); border-radius: 12px; background: #fff; text-decoration: none; color: var(--c-texte); transition: box-shadow .15s, border-color .15s; }
+.cartes a:hover, .cartes a:focus-visible { border-color: var(--c-marine); box-shadow: 0 10px 24px rgba(10, 37, 64, .1); }
+.cartes strong { display: block; margin-bottom: 6px; font-size: 17px; color: var(--c-marine); }
+.cartes span { font-size: 15px; line-height: 1.5; color: var(--c-texte-2); }
+.faq h3 { margin-top: 22px; }
+.sources { margin-top: 40px; font-size: 15px; }
+.sources h2 { font-size: 20px; }
+/* Calculateur de plafond de loyer */
+.calcul { margin: 0 0 28px; padding: 22px; border: 1px solid var(--c-trait); border-radius: 12px; background: var(--c-ciel); }
+.calcul .champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.calcul label { display: block; margin-bottom: 4px; font-size: 14.5px; font-weight: 700; color: var(--c-marine); }
+.calcul select, .calcul input { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #B8C4D4; border-radius: 8px; font: 16px var(--police, inherit); background: #fff; }
+.calcul .resultat { margin: 18px 0 0; padding: 16px 18px; border-radius: 10px; background: #fff; border: 1px solid var(--c-trait); }
+.calcul .resultat strong { font-size: 24px; color: var(--c-marine); }
+/* Pied de page : colonnes des rubriques */
+.pied-rubriques { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; padding: 28px 0; border-top: 1px solid rgba(255,255,255,.14); }
+.pied-rubriques ul { list-style: none; margin: 0; padding: 0; }
+.pied-rubriques li { margin: 0 0 6px; font-size: 14px; }
+
+/* ---- Tableaux sans défilement horizontal ---- */
+.tableau { overflow: visible; }
+.texte table { table-layout: auto; font-size: 15px; }
+.texte th, .texte td { padding: 9px 10px; overflow-wrap: anywhere; hyphens: auto; }
+.texte td.n, .texte th.n { white-space: normal; overflow-wrap: normal; }
+.texte thead th { font-size: 14px; line-height: 1.3; }
+.texte tbody tr:nth-child(even) td { background: #FAFBFD; }
+.texte td:empty { padding: 0; }
+@media (max-width: 760px) {
+  /* Chaque ligne devient une carte : libellé de colonne à gauche, valeur à droite */
+  .texte table, .texte tbody, .texte tfoot, .texte tr, .texte td { display: block; width: 100%; box-sizing: border-box; }
+  .texte thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .texte tr { margin: 0 0 12px; border: 1px solid var(--c-trait); border-radius: 10px; overflow: hidden; background: #fff; }
+  .texte tbody tr:nth-child(even) td { background: #fff; }
+  .texte td { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--c-trait); text-align: left; }
+  .texte td.n { text-align: left; }
+  .texte td:last-child { border-bottom: 0; }
+  .texte td::before { content: attr(data-label); font-weight: 700; color: var(--c-texte-2); font-size: 13.5px; }
+  .texte td:first-child { display: block; background: var(--c-ciel) !important; font-weight: 800; color: var(--c-marine); }
+  .texte td:first-child::before { content: none; }
+  .texte td:empty { display: none; }
+  .texte tfoot tr { background: var(--c-ciel); }
+}
+
+/* ---- Fiches des dispositifs (remplacent le grand tableau) ---- */
+.fiches-dispo { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.fiche-dispo { margin: 0; padding: 18px 20px; border: 1px solid var(--c-trait); border-radius: 12px; background: #fff; }
+.fiche-dispo:first-child { border: 2px solid var(--c-or); }
+.fiche-dispo h3 { margin: 0 0 10px; font-size: 18px; }
+.fiche-dispo dl { margin: 0; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+.fiche-dispo dl > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
+.fiche-dispo dt { font-weight: 700; color: var(--c-texte-2); font-size: 14px; }
+.fiche-dispo dd { margin: 0; }
+.fiche-dispo .pour-qui { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--c-trait); }
+
+/* Les règles .tableau de style.css (white-space: nowrap) empêchaient le retour à la ligne dans les tableaux des pages de contenu */
+.texte .tableau th, .texte .tableau td { white-space: normal; }
+.texte .tableau th { font-size: 14px; color: #fff; border-bottom: 0; }
+@media (min-width: 761px) { .texte .tableau td:first-child { hyphens: manual; overflow-wrap: normal; min-width: 7.5em; } }
