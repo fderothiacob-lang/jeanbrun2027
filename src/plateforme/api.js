@@ -17,7 +17,10 @@ const { NOMS } = require('../lib/promoteurs');
 const { PROMOTEURS } = require('../../config/promoteurs');
 const DEPARTEMENTS = require('../lib/departements');
 const ADMIN = require('./admin-ui');
+const ADMIN_CLICS = require('./admin-clics');
 const { analyser } = require('../scraper/flux-lecture');
+const CLICS = require('./clics');
+const { estRobot, cleClic } = CLICS;
 
 /* ---------- Outils ---------- */
 const json = (data, status = 200, entetes = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...entetes } });
@@ -91,8 +94,22 @@ const go = protege(async (req, ctx) => {
   const o = await chargerOffre();
   const l = o.parId.get(String(p.lotId || ''));
   if (!l) return Response.redirect(new URL('/', req.url), 302);
-  await magasin('clics').ecrire(`${jour()}-${crypto.randomUUID().slice(0, 12)}_${l.promoteur_id}`, { rechercheId: String(p.rid || '').slice(0, 60), lotId: l.id, ip: await hacher(ipDe(req, ctx)) });
   const cible = new URL(l.lot_url || l.programme_url);
+  // clic compté pour l'administration (page « Clics vers les promoteurs ») : détail du lot au moment du clic,
+  // origine (recherche, lot du jour de l'accueil, étude détaillée), visiteur anonymisé, robots repérés
+  const rid = String(p.rid || '').slice(0, 60);
+  const recherche = rid ? await magasin('recherches').lire(rid).catch(() => null) : null;
+  const origine = new URL(req.url).searchParams.get('o') === 'etude' ? 'etude' : recherche?.utm?.utm_campaign === 'lot-du-jour' ? 'lot-du-jour' : 'recherche';
+  const ip = await hacher(ipDe(req, ctx));
+  const robot = estRobot(req);
+  await Promise.all([
+    magasin('clics').ecrire(cleClic({ promoteurId: l.promoteur_id, programmeId: l.programme_id, visiteur: ip.slice(0, 12), robot }), {
+      t: new Date().toISOString(), rechercheId: rid, lotId: l.id, programmeId: l.programme_id, promoteurId: l.promoteur_id, ip, robot, origine,
+      programme: l.programme, ville: l.ville, codePostal: l.code_postal, ref: l.ref, typologie: l.typologie, surface: l.surface,
+      prix: l.prix_affiche, tva: l.tva_affichee, cible: cible.origin + cible.pathname
+    }),
+    magasin('clics-programmes').ecrireSiNouveau(l.programme_id, { promoteur: l.promoteur_id, nom: l.programme, ville: l.ville, codePostal: l.code_postal, url: l.programme_url }).catch(() => false)
+  ]);
   if (process.env.UTM_REDIRECTION !== '0') {
     cible.searchParams.set('utm_source', 'jeanbrun2027'); cible.searchParams.set('utm_medium', 'comparateur'); cible.searchParams.set('utm_campaign', 'selection-jeanbrun-2027');
   }
@@ -248,17 +265,76 @@ async function lister(nom, depuis) {
   return depuis ? cles.filter(k => { const d = dateDeId(k); return d && d >= depuis; }) : cles;
 }
 
+/* Clics vers les promoteurs sur une période (?du=AAAA-MM-JJ&au=AAAA-MM-JJ&promoteur=id&robots=1) */
+const NOMS_PROMOTEURS = () => ({ ...NOMS, ...Object.fromEntries(PROMOTEURS.map(p => [p.id, p.nom])) });
+async function clicsDeLaPeriode(u) {
+  const { du, au } = CLICS.periode(u.searchParams.get('du'), u.searchParams.get('au'));
+  const promoteur = /^[a-z0-9-]{2,60}$/.test(u.searchParams.get('promoteur') || '') ? u.searchParams.get('promoteur') : null;
+  const robots = u.searchParams.get('robots') === '1';
+  const magasinClics = magasin('clics');
+  const [jDu, jAu] = [du.replace(/-/g, ''), au.replace(/-/g, '')];
+  const cles = (await magasinClics.lister('')).filter(k => k.slice(0, 8) >= jDu && k.slice(0, 8) <= jAu);
+  const o = await chargerOffre();
+  const progs = new Map(o.programmes.map(p => [p.id, p]));
+  const programmeDeLot = id => (o.parId.get(String(id)) || {}).programme_id || null;
+  const registre = magasin('clics-programmes'), dejaLus = new Map();
+  const stats = await CLICS.compter(cles, { du, au, promoteur, robots }, {
+    lireClic: k => magasinClics.lire(k),
+    programmeDeLot,
+    infosProgramme: async id => {
+      const p = progs.get(id);
+      if (p) return { nom: p.programme, ville: p.ville, codePostal: p.code_postal };
+      if (!dejaLus.has(id)) dejaLus.set(id, await registre.lire(id).catch(() => null));
+      return dejaLus.get(id);
+    },
+    nomsPromoteurs: NOMS_PROMOTEURS()
+  });
+  const lignes = cles.map(CLICS.lireCle).filter(c => c.jour >= du && c.jour <= au && (robots || !c.robot));
+  return { stats, lignes, magasinClics, programmeDeLot, progs };
+}
+
 const admin = protege(async req => {
   if (!autorise(req)) return new Response('Authentification requise', { status: 401, headers: { 'www-authenticate': 'Basic realm="Jeanbrun Relance admin", charset="UTF-8"' } });
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, '');
   if (chemin === '/admin') return new Response(ADMIN.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/admin.js') return new Response(ADMIN.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/clics') return new Response(ADMIN_CLICS.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/clics.js') return new Response(ADMIN_CLICS.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/api/clics') {
+    const { stats } = await clicsDeLaPeriode(u);
+    // liste du filtre : promoteurs suivis, et ceux qui ont reçu des clics (même s'ils ne sont plus suivis)
+    const liste = new Map(PROMOTEURS.filter(p => p.actif).map(p => [p.id, p.nom]));
+    for (const p of stats.parPromoteur) if (!liste.has(p.promoteur)) liste.set(p.promoteur, p.nom);
+    return json({ ...stats, promoteurs: [...liste].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')) });
+  }
+  if (chemin === '/admin/clics.csv') {
+    const { stats, lignes, magasinClics, programmeDeLot, progs } = await clicsDeLaPeriode(u);
+    const fichier = `clics-promoteurs-${stats.du}-au-${stats.au}${stats.promoteur ? '-' + stats.promoteur : ''}`;
+    let corps;
+    if (u.searchParams.get('type') === 'detail') {
+      const choisis = lignes.filter(c => !stats.promoteur || c.promoteur === stats.promoteur).slice(0, 20000);
+      for (let i = 0; i < choisis.length; i += 50) {
+        await Promise.all(choisis.slice(i, i + 50).map(async c => {
+          c.contenu = await magasinClics.lire(c.cle).catch(() => null);
+          if (c.ancien && c.contenu) {
+            c.programme = c.contenu.programmeId || programmeDeLot(c.contenu.lotId);
+            c.visiteur = (c.contenu.ip || '').slice(0, 12);
+            const p = progs.get(c.programme);
+            if (p) { c.nomProgramme = p.programme; c.ville = p.ville; }
+          }
+        }));
+      }
+      corps = CLICS.csvDetail(choisis, NOMS_PROMOTEURS());
+    } else corps = CLICS.csvRecapitulatif(stats);
+    return new Response(corps, { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': `attachment; filename="${fichier}${u.searchParams.get('type') === 'detail' ? '-detail' : ''}.csv"` } });
+  }
   if (chemin === '/admin/modele-grille-prix.xlsx' && ADMIN.modeleGrille) return new Response(Buffer.from(ADMIN.modeleGrille, 'base64'), { headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': 'attachment; filename="Modele grille de prix Jeanbrun2027.xlsx"', 'cache-control': 'no-store' } });
 
   if (chemin === '/admin/api/stats') {
     const depuis = new Date(Date.now() - (+u.searchParams.get('jours') || 30) * 864e5);
     depuis.setUTCHours(0, 0, 0, 0);
-    const [recherches, clics, leadsCles] = await Promise.all([lister('recherches', depuis), lister('clics', depuis), lister('leads', depuis)]);
+    const [recherches, clicsBruts, leadsCles] = await Promise.all([lister('recherches', depuis), lister('clics', depuis), lister('leads', depuis)]);
+    const clics = clicsBruts.map(CLICS.lireCle).filter(c => !c.robot);
     const leads = await lireTous('leads', leadsCles);
     const tunnel = {
       recherches: recherches.length, clics: clics.length, demandes: leads.length,
@@ -273,7 +349,7 @@ const admin = protege(async req => {
       const r = rapport.promoteurs.find(x => x.promoteur === p.id);
       const progs = o.programmes.filter(x => x.promoteur_id === p.id);
       return { id: p.id, nom: p.nom, actif: p.actif, calibre: p.calibre, derniere: r && r.statut !== 'jamais' ? { debut: r.debut || rapport.date, statut: r.statut, pages: r.pages, message: r.message } : null,
-        programmes: progs.length, lots: o.lots.filter(l => l.promoteur_id === p.id).length, clics: clics.filter(k => k.endsWith(`_${p.id}`)).length };
+        programmes: progs.length, lots: o.lots.filter(l => l.promoteur_id === p.id).length, clics: clics.filter(c => c.promoteur === p.id).length };
     });
     return json({ tunnel, parJour: [...parJourMap.values()].sort((a, b) => a.jour.localeCompare(b.jour)), collectes, offreMaj: o.maj });
   }

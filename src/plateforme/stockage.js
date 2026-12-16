@@ -4,7 +4,8 @@
  *  - En ligne (fonctions Netlify) : Netlify Blobs, contexte fourni automatiquement.
  *  - Depuis GitHub Actions : Netlify Blobs avec NETLIFY_SITE_ID et NETLIFY_AUTH_TOKEN.
  *  - En local (STOCKAGE=fichiers, tests, serveur de développement) : fichiers JSON dans data/blobs/.
- * Magasins utilisés : offre, recherches, leads, codes, compteurs, clics.
+ * Magasins utilisés : offre, recherches, leads, codes, compteurs, clics (redirections vers les promoteurs),
+ * clics-programmes (nom et ville des programmes cliqués), flux (grilles de prix déposées), config.
  */
 const fs = require('fs');
 const path = require('path');

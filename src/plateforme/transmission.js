@@ -27,7 +27,8 @@ function lotsDeLaDemande(lead, { detail = false } = {}) {
   const saisie = lead.saisie, profil = J.profilFiscal(saisie);
   return (lead.lots || []).map(lot => {
     const sim = J.simulerLot(lot, saisie, profil, J.H, { detail });
-    return { lot, sim, carte: carte({ lot, sim }, lead.rechercheId, NOMS) };
+    const c = carte({ lot, sim }, lead.rechercheId, NOMS);
+    return { lot, sim, carte: { ...c, lien: `${c.lien}?o=etude` } }; // clic compté comme venant de l'étude détaillée
   });
 }
 
