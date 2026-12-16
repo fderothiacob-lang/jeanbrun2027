@@ -129,10 +129,43 @@ test('TVA, tous promoteurs : prix à TVA 20 % préféré, prix à TVA réduite r
   assert.deepStrictEqual([r.lots[0].prixAffiche, r.lots[0].tvaAffichee, r.bilan.reduits], [111500, 0.055, 1]);
   r = verifierTVA(page('<p>Prix LLI : 143 642 € TVA 10 %</p>'), [lot(143642)]);
   assert.strictEqual(r.lots[0].tvaAffichee, 0.1, 'page à TVA 10 % seulement');
+  // phrases commerciales : le prix reste un prix à TVA 20 %
+  for (const phrase of ['Si ce logement est destiné à votre résidence principale, vous pouvez bénéficier d’une TVA à 5,5% (au lieu de 20%).',
+    'En contrepartie, éligibilité à une TVA au taux réduit de 10%, un crédit d’impôt sur la taxe foncière.',
+    'L’investisseur bénéficie d’une TVA réduite à 10% ainsi que d’une créance d’impôt.']) {
+    r = verifierTVA(page(`<p>T2 à partir de 215 000 €</p><p>${phrase}</p>`), [lot(215000)]);
+    assert.deepStrictEqual([r.lots[0].tvaAffichee, r.bilan.reduits], [0.2, 0], phrase);
+  }
+  // renvoi vers une note de TVA réduite
+  r = verifierTVA(page('<p>T2 45 m² 215 000 €(3)</p><p>T3 62 m² 289 000 €(1)</p><p>(1) Prix TTC. (3) Taux de TVA réduit à 5,5% applicable sous conditions.</p>'), [lot(215000), lot(289000)]);
+  assert.deepStrictEqual(r.lots.map(l => l.tvaAffichee), [0.055, 0.2]);
+  // colonne « Prix TVA réduite » seule
+  r = verifierTVA(page('<table><tr><th>Lot</th><th>Prix TVA réduite</th></tr><tr><td>A12</td><td>176 000 €</td></tr></table>'), [lot(176000)]);
+  assert.strictEqual(r.lots[0].tvaAffichee, 0.055);
+  // deux prix « à partir de » voisins sans taux écrit (T1 puis T2) : pas pris pour une paire
+  r = verifierTVA(page('<p>T1 à partir de 139 417 €</p><p>T2 à partir de 158 667 €</p><p>Profitez de la TVA réduite à 5,5 %*</p>'), [lot(139417), lot(158667)]);
+  assert.deepStrictEqual(r.lots.map(l => [l.prixAffiche, l.tvaAffichee]), [[139417, 0.2], [158667, 0.2]]);
   // page sans mention de TVA réduite : rien ne change (et « BRS » du menu ne compte pas)
   r = verifierTVA(page('<p>Prix : 199 000 €</p>'), [lot(199000)]);
   assert.deepStrictEqual([r.lots.length, r.lots[0].tvaAffichee], [1, 0.2]);
   // 3. programme en bail réel solidaire : lot à TVA 5,5 % seule écarté, lot à TVA 20 % gardé
   r = verifierTVA(page('<p>Vendu en Bail Réel Solidaire (BRS), TVA 5,5 %.</p><p>149 500 €</p><p>TVA 20 % : 230 000 €</p>'), [lot(149500, 0.055), lot(230000)]);
   assert.deepStrictEqual([r.lots.map(l => l.prixAffiche), r.bilan.occupant], [[230000], 1]);
+});
+
+test('Pichet et tableaux : la colonne de prix à TVA 20 % est retenue', () => {
+  const cheerio = require('cheerio');
+  const { LECTEURS } = require('../src/scraper/lecteurs');
+  const { extrairePage } = require('../src/scraper/extraction');
+  const colonne = (titre, prix, renvoi) => `<div class="lots-details-item"><span class="title-price">${titre}</span><div class="price-column"><span class="lots-text">À partir de</span><span class="lots-price"> ${prix} €${renvoi ? `<span class="index">${renvoi}</span>` : ''}</span></div></div>`;
+  const html = `<div class="lots" data-nature="Appartements" data-typology="T2"><div class="header-lots"><div class="lots-prices-container">${colonne('PRIX TVA 5.5%', '128 358', 3)}${colonne('PRIX TVA 10%', '134 834', 2)}${colonne('PRIX TVA 20%', '146 000')}</div></div>
+    <div class="item-lots"><span class="value">A101</span><span class="value">42 m²</span><span class="value">1</span></div></div>
+    <div class="lots" data-nature="Appartements" data-typology="T3"><div class="header-lots"><div class="lots-prices-container">${colonne('PRIX TVA 5.5%', '160 000', 3)}</div></div>
+    <div class="item-lots"><span class="value">A103</span><span class="value">61 m²</span><span class="value">1</span></div></div>`;
+  const lots = LECTEURS.pichet({ $: cheerio.load(html), html });
+  assert.deepStrictEqual(lots.map(l => [l.typologie, l.prixAffiche, l.tvaAffichee]), [['T2', 146000, 0.2], ['T3', 160000, 0.055]]);
+  // tableau générique dont la première colonne de prix est à TVA réduite
+  const tableau = '<table><tr><th>N° de lot</th><th>Surface</th><th>Prix TVA 5,5%</th><th>Prix TVA 20%</th></tr><tr><td>A93</td><td>63.16 m²</td><td>294 169 €</td><td>334 600 €</td></tr><tr><td>A94</td><td>45 m²</td><td>210 000 €</td><td></td></tr></table>';
+  const r = extrairePage(`<html><body><main><h1>Next Step</h1>${tableau}</main></body></html>`, 'https://exemple.fr/programme', { promoteur: { id: 'generique-test' } });
+  assert.deepStrictEqual(r.lots.map(l => [l.ref, l.prixAffiche, l.tvaAffichee]), [['A93', 334600, 0.2], ['A94', 210000, 0.055]]);
 });

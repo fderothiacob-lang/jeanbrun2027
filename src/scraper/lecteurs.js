@@ -98,14 +98,20 @@ function emerige({ $ }) {
 /* Pichet : un bloc par typologie <div class="lots" data-nature="Appartements" data-typology="T3">,
    avec en tête « À partir de 155 805 € » (et « Jusqu'à … »), puis une ligne par lot (Lot, Surface, Etage, Extérieur)
    SANS prix : on retient pour chaque typologie le prix « à partir de » avec la plus petite surface disponible. */
-function pichet({ $, html }) {
-  const tvaReduite = /tva\s*(?:réduite|à\s*5[,.]5|5[,.]5\s*%)/i.test(html) && !/tva\s*(?:à\s*)?20\s*%/i.test(html);
+function pichet({ $ }) {
   const lots = [];
   $('.lots[data-typology]').each((_, bloc) => {
     const b = $(bloc);
     if (!/appartement/i.test(b.attr('data-nature') || 'appartement')) return;
     const ty = parseTypologie(b.attr('data-typology'), null);
-    const prix = b.find('.header-lots .lots-price').map((_, p) => { const c = $(p).clone(); c.find('.index').remove(); return nombre(c.text()); }).get().filter(Boolean);
+    // une colonne par taux (« PRIX TVA 5.5% », « PRIX TVA 10% », « PRIX TVA 20% ») : prix « à partir de » à TVA 20 %
+    // s'il est publié, sinon le prix à TVA réduite avec son taux
+    const colonnes = b.find('.header-lots .lots-details-item').map((_, it) => {
+      const p = $(it).find('.lots-price').first().clone(); p.find('.index').remove();
+      return { prix: nombre(p.text()), tva: tvaDe($(it).find('.title-price').text()) };
+    }).get().filter(c => c.prix);
+    const choix = colonnes.find(c => c.tva === 0.2) || colonnes.filter(c => c.tva).sort((a, c) => c.tva - a.tva)[0] || null;
+    const prix = choix ? [choix.prix] : b.find('.header-lots .lots-price').map((_, p) => { const c = $(p).clone(); c.find('.index').remove(); return nombre(c.text()); }).get().filter(Boolean);
     if (!prix.length) return;
     const lignes = b.find('.item-lots').map((_, el) => {
       const v = $(el).find('.value').map((_, x) => $(x).text().trim()).get();
@@ -114,7 +120,7 @@ function pichet({ $, html }) {
     if (!lignes.length) return;
     const unique = lignes.length === 1 && prix.length === 1;
     lots.push(lot({ ref: unique ? lignes[0].ref : null, typologie: ty.typologie, pieces: ty.pieces, surface: lignes[0].surface, etage: unique ? lignes[0].etage : null,
-      prixAffiche: Math.min(...prix), tvaAffichee: tvaReduite ? 0.055 : 0.2, typePrix: 'a_partir_de' }));
+      prixAffiche: Math.min(...prix), tvaAffichee: choix?.tva || 0.2, tvaSure: !!choix?.tva, typePrix: 'a_partir_de' }));
   });
   return lots;
 }
