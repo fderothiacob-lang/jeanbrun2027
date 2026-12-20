@@ -305,6 +305,7 @@ fieldset.choix legend { font-size: 14.5px; font-weight: 700; color: var(--texte)
 .pied ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .pied-legal { padding-top: 22px; font-size: 12.5px; color: #8296B0; }
 .pied-legal p { margin: 0 0 8px; max-width: 120ch; }
+.pied-legal a { text-decoration: underline; }
 
 /* ---------- Étude détaillée ---------- */
 .etude-lot { background: var(--blanc); border: 1px solid var(--trait); border-radius: 12px; padding: 26px 28px; margin-top: 24px; break-inside: avoid-page; overflow: hidden; }
