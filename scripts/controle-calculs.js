@@ -45,7 +45,7 @@ const quantiles = (t, qs = [0, 0.1, 0.5, 0.9, 1]) => { const s = [...t].sort((a,
     const grouper = f => Object.entries(res.reduce((m, x) => { const k = f(x); m[k] = m[k] || [0, 0]; m[k][0]++; if (x.s.effortMensuel < 0) m[k][1]++; return m; }, {})).map(([k, [n, neg]]) => `${k}: ${neg}/${n}`).join(' · ');
     console.log(`\n===== Profil ${nom} (TMI ${profil.tmi * 100} %) =====`);
     console.log(`Efforts mensuels (min, 10 %, médiane, 90 %, max) : ${quantiles(res.map(x => x.s.effortMensuel)).join(' / ')} €`);
-    console.log(`Lots à effort négatif : ${negatifs.length} sur ${res.length}`);
+    console.log(`Lots à effort négatif (non proposés sur le site) : ${negatifs.length} sur ${res.length}`);
     console.log(`Par zone : ${grouper(x => x.l.zone)}`);
     console.log(`Par promoteur : ${grouper(x => x.l.promoteur_id)}`);
     console.log(`Par TVA affichée : ${grouper(x => x.l.tva_affichee)}`);

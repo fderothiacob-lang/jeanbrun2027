@@ -13846,7 +13846,7 @@ var require_selection = __commonJS({
       const S = hyp.selection;
       const profil = J2.profilFiscal(saisie, hyp);
       const plafond = Math.min(Math.max(0, +saisie.effortMensuel || 0), S.effortMax);
-      const diag = { candidats: candidats2.length, horsCapacite: 0, simules: 0, horsEffort: 0 };
+      const diag = { candidats: candidats2.length, horsCapacite: 0, simules: 0, horsEffort: 0, effortNegatif: 0 };
       let liste = [];
       for (const lot of candidats2) {
         const pf = J2.prefiltreBancaire(lot, saisie, profil, hyp);
@@ -13872,6 +13872,10 @@ var require_selection = __commonJS({
         }
         if (sim.effortMensuel > plafond + 0.5) {
           diag.horsEffort++;
+          continue;
+        }
+        if (sim.effortMensuel < 0) {
+          diag.effortNegatif++;
           continue;
         }
         retenus.push({ lot, sim });

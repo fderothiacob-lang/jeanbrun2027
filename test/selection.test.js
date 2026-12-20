@@ -59,3 +59,17 @@ test('saisie invalide refusée', () => {
   const { erreurs } = validerSaisie({ revenusNetsAnnuels: 3000, couple: true, enfants: 0, apport: 0, effortMensuel: -5 });
   assert.ok(erreurs.includes('revenusNetsAnnuels') && erreurs.includes('effortMensuel'));
 });
+
+test('simulation à effort mensuel moyen négatif jamais proposée', () => {
+  const J = require('../src/engine/jeanbrun2027');
+  const { saisie } = validerSaisie({ revenusNetsAnnuels: 85000, couple: true, enfants: 2, apport: 20000, effortMensuel: 490 });
+  const base = chargerCandidats(saisie.localisation);
+  // copies à prix très bas (loyer au plafond supérieur aux charges) : effort négatif
+  const bradés = base.slice(0, 8).map((l, i) => ({ ...l, id: `brade-${i}`, programme_id: `brade-${i}`, prix_affiche: Math.round(+l.prix_affiche * 0.35), prixAffiche: undefined }));
+  const profil = J.profilFiscal(saisie);
+  assert.ok(bradés.some(l => J.simulerLot(l, saisie, profil).effortMensuel < 0), 'le jeu de test contient des efforts négatifs');
+  const sel = selectionner(saisie, [...bradés, ...base]);
+  assert.ok(sel.diagnostic.effortNegatif > 0);
+  assert.ok(sel.lots.length > 0);
+  assert.ok(sel.lots.every(x => x.sim.effortMensuel >= 0), 'aucun effort négatif dans la liste');
+});

@@ -4,6 +4,8 @@
  * 1. Candidats : lots actifs, zone éligible, secteur demandé.
  * 2. Pré-filtre bancaire rapide (taux d'endettement HCSF), puis simulation Jeanbrun 2027 complète (moteur v10.7).
  * 3. Retenus : endettement ≤ 35 % et effort d'épargne ≤ effort indiqué, lui-même plafonné (490 €/mois par défaut).
+ *    Une simulation dont l'effort mensuel moyen ressort négatif (loyers et économie d'impôt supérieurs aux charges)
+ *    n'est pas proposée : elle tient à un loyer au plafond qui peut dépasser le loyer réel du marché.
  * 4. Classement : du plus petit au plus grand effort ; à effort égal, le meilleur enrichissement net d'abord.
  * 5. Au plus 3 lots par programme, pour varier la liste.
  */
@@ -37,7 +39,7 @@ function selectionner(saisie, candidats, hyp = J.H) {
   const S = hyp.selection;
   const profil = J.profilFiscal(saisie, hyp);
   const plafond = Math.min(Math.max(0, +saisie.effortMensuel || 0), S.effortMax);
-  const diag = { candidats: candidats.length, horsCapacite: 0, simules: 0, horsEffort: 0 };
+  const diag = { candidats: candidats.length, horsCapacite: 0, simules: 0, horsEffort: 0, effortNegatif: 0 };
 
   // 1. pré-filtre bancaire ; s'il reste trop de lots, on simule d'abord les moins exigeants
   let liste = [];
@@ -56,6 +58,7 @@ function selectionner(saisie, candidats, hyp = J.H) {
     diag.simules++;
     if (!sim.endettementOk) { diag.horsCapacite++; continue; }
     if (sim.effortMensuel > plafond + 0.5) { diag.horsEffort++; continue; }
+    if (sim.effortMensuel < 0) { diag.effortNegatif++; continue; }
     retenus.push({ lot, sim });
   }
 
