@@ -17,6 +17,29 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# /api/lots-ville lit les pages ville (ville, département), l'exemple de profil de l'accueil et l'illustration de façade
+[functions."lots-ville"]
+  included_files = ["public/investir-jeanbrun/*.html", "public/assets/lot-du-jour.js", "public/assets/facade.js"]
+
+# Pages ville : lots réels insérés dans le HTML à chaque visite (mis en cache 1 heure)
+[[edge_functions]]
+  function = "pages-ville"
+  path = "/investir-jeanbrun/*"
+  cache = "manual"
+
+# sitemap.xml : seules les villes ayant au moins un programme
+[[edge_functions]]
+  function = "sitemap"
+  path = "/sitemap.xml"
+  cache = "manual"
+
+# Page Gex supprimée : redirection permanente vers la liste des villes
+[[redirects]]
+  from = "/investir-jeanbrun/gex"
+  to = "/investir-jeanbrun/"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/robot"
   to = "/robot.html"

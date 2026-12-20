@@ -455,3 +455,6 @@ async function purge({ budgetMs = 24000 } = {}) {
 }
 
 module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge };
+// Accès en lecture au moteur de /api/recherche (même offre, même sélection, même simulation),
+// utilisé par netlify/functions/lots-ville.mjs pour les pages ville.
+module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS };

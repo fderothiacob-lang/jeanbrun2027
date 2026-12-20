@@ -10,6 +10,7 @@
  */
 const { magasin } = require('./stockage');
 const J = require('../engine/jeanbrun2027');
+const { codePostalProgramme } = require('./corrections-offre');
 
 const DUREE_CACHE_MS = 5 * 60 * 1000;
 let enCache = null, chargeLe = 0;
@@ -20,6 +21,8 @@ function deplier(brut) {
     departement: p[7], zone: p[8], lat: p[9], lng: p[10], images: p[11] || [], image: (p[11] || [])[0] || null, livraison: p[12],
     grille: p[14] || null
   }));
+  // corrections de la collecte (code postal du siège du promoteur au lieu de celui du programme)
+  for (const p of programmes) p.code_postal = codePostalProgramme(p);
   const lots = (brut.lots || []).map(l => {
     const p = programmes[l[1]];
     const prix = J.normaliserPrix(l[8], l[9]);

@@ -14,6 +14,12 @@
 .mp-sous a { display: block; padding: 9px 12px; border-radius: 6px; color: var(--c-marine); font-size: 14.5px; font-weight: 600; text-decoration: none; }
 .mp-sous a:hover, .mp-sous a:focus-visible { background: var(--c-ciel); }
 .mp-item:hover > .mp-sous, .mp-item:focus-within > .mp-sous, .mp-item.ouvert > .mp-sous { display: block; }
+.mp-sous { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; }
+/* Sous-menu Villes : plusieurs colonnes pour rester au-dessus de la ligne de flottaison */
+#mp-s3 { left: auto; right: 0; width: min(640px, calc(100vw - 40px)); }
+.mp-item:hover > #mp-s3, .mp-item:focus-within > #mp-s3, .mp-item.ouvert > #mp-s3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 4px; }
+#mp-s3 > li:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--c-trait); margin-bottom: 4px; padding-bottom: 4px; }
+#mp-s3 a { padding: 7px 12px; }
 .mp-burger { display: none; align-items: center; gap: 8px; border: 1px solid currentColor; border-radius: 8px; background: none; color: inherit; font: 700 15px var(--police, inherit); padding: 8px 12px; cursor: pointer; }
 .mp-burger span, .mp-burger span::before, .mp-burger span::after { display: block; width: 16px; height: 2px; background: currentColor; position: relative; }
 .mp-burger span::before, .mp-burger span::after { content: ""; position: absolute; left: 0; }
@@ -32,6 +38,11 @@
   .mp-sous a:hover { background: rgba(255,255,255,.1); }
   .mp-item:hover > .mp-sous, .mp-item:focus-within > .mp-sous { display: none; }
   .mp-item.ouvert > .mp-sous { display: block; }
+  .mp-sous { max-height: none; overflow: visible; }
+  #mp-s3 { width: 100%; }
+  .mp-item:hover > #mp-s3, .mp-item:focus-within > #mp-s3 { display: none; }
+  .mp-item.ouvert > #mp-s3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  #mp-s3 > li:first-child { border-bottom-color: rgba(255,255,255,.12); }
 }
 @media (max-width: 620px) { .mp-simuler .long { display: none; } }
 
