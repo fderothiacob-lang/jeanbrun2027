@@ -293,6 +293,46 @@ async function clicsDeLaPeriode(u) {
   return { stats, lignes, magasinClics, programmeDeLot, progs };
 }
 
+/* Trafic du site pour le widget de suivi : chiffres agrégés et anonymes, par jour (heure de Paris), sur 14 jours.
+   Lecture publique, sans mot de passe : aucune donnée personnelle, seulement des nombres.
+   - visiteurs : visiteurs de l'accueil (le lot du jour lance une recherche par jour et par navigateur) ;
+   - simulations : recherches lancées depuis le simulateur ;
+   - clics : clics vers les sites des promoteurs, robots écartés ;
+   - demandes : demandes de rappel confirmées.
+   Les jours passés sont gardés une fois comptés (magasin « trafic ») ; aujourd'hui et hier sont recomptés. */
+const JOURS_TRAFIC = 14;
+const jourParis = d => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const dateDeCle = k => { const m = String(k).match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/); return m ? new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`) : dateDeId(k); };
+const trafic = protege(async () => {
+  const maintenant = new Date();
+  const jours = [];
+  for (let i = JOURS_TRAFIC - 1; i >= 0; i--) jours.push(jourParis(new Date(maintenant.getTime() - i * 864e5)));
+  const definitifs = new Set(jours.slice(0, -2)); // avant-hier et plus anciens : ne bougent plus
+  const garde = magasin('trafic');
+  const comptes = new Map();
+  await Promise.all(jours.filter(j => definitifs.has(j)).map(async j => { const c = await garde.lire(j).catch(() => null); if (c) comptes.set(j, c); }));
+  const aCompter = new Set(jours.filter(j => !comptes.has(j)));
+  if (aCompter.size) {
+    const vide = () => ({ visiteurs: 0, simulations: 0, clics: 0, demandes: 0 });
+    for (const j of aCompter) comptes.set(j, vide());
+    // marge d'un jour : les clés sont datées en temps universel
+    const depuis = new Date(maintenant.getTime() - (JOURS_TRAFIC + 1) * 864e5); depuis.setUTCHours(0, 0, 0, 0);
+    const garder = (k, d) => { const j = d && !isNaN(d) && jourParis(d); return j && aCompter.has(j) ? j : null; };
+    const [clesRech, clesClics, clesLeads] = await Promise.all([lister('recherches', depuis), lister('clics', depuis), lister('leads', depuis)]);
+    // une clé datée d'un jour UTC peut tomber le jour de Paris même ou le suivant
+    const utile = k => { const d = dateDeId(k); return !!d && !!(garder(k, d) || garder(k, new Date(d.getTime() + 864e5 - 1))); };
+    for (const r of await lireTous('recherches', clesRech.filter(utile))) {
+      const j = garder(r.id, new Date(r.creeLe)); if (!j) continue;
+      comptes.get(j)[r.utm?.utm_campaign === 'lot-du-jour' ? 'visiteurs' : 'simulations']++;
+    }
+    for (const k of clesClics) { const c = CLICS.lireCle(k); const j = !c.robot && garder(k, dateDeCle(k)); if (j) comptes.get(j).clics++; }
+    for (const l of await lireTous('leads', clesLeads)) { const j = l.statut !== 'a_verifier' && garder(l.id, new Date(l.creeLe)); if (j) comptes.get(j).demandes++; }
+    await Promise.all([...aCompter].filter(j => definitifs.has(j)).map(j => garde.ecrire(j, comptes.get(j)).catch(() => null)));
+  }
+  return json({ maj: maintenant.toISOString(), jours: jours.map(j => ({ jour: j, ...comptes.get(j) })) }, 200,
+    { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=600' });
+});
+
 const admin = protege(async req => {
   if (!autorise(req)) return new Response('Authentification requise', { status: 401, headers: { 'www-authenticate': 'Basic realm="Jeanbrun Relance admin", charset="UTF-8"' } });
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, '');
@@ -454,7 +494,7 @@ async function purge({ budgetMs = 24000 } = {}) {
   return n;
 }
 
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic };
 // Accès en lecture au moteur de /api/recherche (même offre, même sélection, même simulation),
 // utilisé par netlify/functions/lots-ville.mjs pour les pages ville.
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS };

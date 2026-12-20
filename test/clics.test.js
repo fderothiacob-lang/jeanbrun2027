@@ -98,3 +98,23 @@ test('comptage : contacts uniques, robots écartés, origine, anciens clics, exp
   assert.strictEqual(tableau.tunnel.clics, 6, 'tableau de bord : robots non comptés');
   assert.strictEqual((await api.admin(new Request(B + '/admin/api/clics'))).status, 401);
 });
+
+test('trafic : chiffres agrégés par jour, sans donnée personnelle, robots écartés', async () => {
+  const B2 = 'https://www.jeanbrun2027.com';
+  const lire = async r => r.json();
+  const profil = { revenusNetsAnnuels: 75000, couple: true, enfants: 1, apport: 5000, effortMensuel: 490 };
+  const chercher = utm => api.recherche(new Request(B2 + '/api/recherche', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...profil, utm }) }));
+  const avant = await lire(await api.trafic(new Request(B2 + '/api/trafic')));
+  const r1 = await lire(await chercher({ utm_campaign: 'lot-du-jour' }));
+  await chercher(null); await chercher(null);
+  await clic(`/go/${r1.rechercheId}/${r1.lots[0].id}`, '203.0.113.50');
+  await clic(`/go/${r1.rechercheId}/${r1.lots[0].id}`, '203.0.113.51', 'Googlebot/2.1 (+http://www.google.com/bot.html)');
+  const rep = await api.trafic(new Request(B2 + '/api/trafic'));
+  assert.match(rep.headers.get('cache-control'), /public/);
+  const t = await lire(rep);
+  assert.strictEqual(t.jours.length, 14);
+  const [a, b] = [avant.jours.at(-1), t.jours.at(-1)];
+  assert.deepStrictEqual([b.visiteurs - a.visiteurs, b.simulations - a.simulations, b.clics - a.clics], [1, 2, 1]);
+  assert.deepStrictEqual(Object.keys(b).sort(), ['clics', 'demandes', 'jour', 'simulations', 'visiteurs']);
+  assert.ok(!JSON.stringify(t).includes('203.0.113'), 'aucune adresse ni identifiant');
+});

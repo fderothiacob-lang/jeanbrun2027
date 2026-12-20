@@ -22402,6 +22402,60 @@ async function clicsDeLaPeriode(u) {
   const lignes = cles.map(CLICS.lireCle).filter((c) => c.jour >= du && c.jour <= au && (robots || !c.robot));
   return { stats, lignes, magasinClics, programmeDeLot, progs };
 }
+var JOURS_TRAFIC = 14;
+var jourParis = (d) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+var dateDeCle = (k) => {
+  const m = String(k).match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+  return m ? /* @__PURE__ */ new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`) : dateDeId(k);
+};
+var trafic = protege(async () => {
+  const maintenant = /* @__PURE__ */ new Date();
+  const jours = [];
+  for (let i = JOURS_TRAFIC - 1; i >= 0; i--) jours.push(jourParis(new Date(maintenant.getTime() - i * 864e5)));
+  const definitifs = new Set(jours.slice(0, -2));
+  const garde = magasin("trafic");
+  const comptes = /* @__PURE__ */ new Map();
+  await Promise.all(jours.filter((j) => definitifs.has(j)).map(async (j) => {
+    const c = await garde.lire(j).catch(() => null);
+    if (c) comptes.set(j, c);
+  }));
+  const aCompter = new Set(jours.filter((j) => !comptes.has(j)));
+  if (aCompter.size) {
+    const vide = () => ({ visiteurs: 0, simulations: 0, clics: 0, demandes: 0 });
+    for (const j of aCompter) comptes.set(j, vide());
+    const depuis = new Date(maintenant.getTime() - (JOURS_TRAFIC + 1) * 864e5);
+    depuis.setUTCHours(0, 0, 0, 0);
+    const garder = (k, d) => {
+      const j = d && !isNaN(d) && jourParis(d);
+      return j && aCompter.has(j) ? j : null;
+    };
+    const [clesRech, clesClics, clesLeads] = await Promise.all([lister("recherches", depuis), lister("clics", depuis), lister("leads", depuis)]);
+    const utile = (k) => {
+      const d = dateDeId(k);
+      return !!d && !!(garder(k, d) || garder(k, new Date(d.getTime() + 864e5 - 1)));
+    };
+    for (const r of await lireTous("recherches", clesRech.filter(utile))) {
+      const j = garder(r.id, new Date(r.creeLe));
+      if (!j) continue;
+      comptes.get(j)[r.utm?.utm_campaign === "lot-du-jour" ? "visiteurs" : "simulations"]++;
+    }
+    for (const k of clesClics) {
+      const c = CLICS.lireCle(k);
+      const j = !c.robot && garder(k, dateDeCle(k));
+      if (j) comptes.get(j).clics++;
+    }
+    for (const l of await lireTous("leads", clesLeads)) {
+      const j = l.statut !== "a_verifier" && garder(l.id, new Date(l.creeLe));
+      if (j) comptes.get(j).demandes++;
+    }
+    await Promise.all([...aCompter].filter((j) => definitifs.has(j)).map((j) => garde.ecrire(j, comptes.get(j)).catch(() => null)));
+  }
+  return json(
+    { maj: maintenant.toISOString(), jours: jours.map((j) => ({ jour: j, ...comptes.get(j) })) },
+    200,
+    { "cache-control": "public, max-age=60", "netlify-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=600" }
+  );
+});
 var admin = protege(async (req) => {
   if (!autorise(req)) return new Response("Authentification requise", { status: 401, headers: { "www-authenticate": 'Basic realm="Jeanbrun Relance admin", charset="UTF-8"' } });
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, "");
@@ -22618,5 +22672,5 @@ async function purge({ budgetMs = 24e3 } = {}) {
   console.log(`Purge : ${n} \xE9l\xE9ments supprim\xE9s${Date.now() - debut >= budgetMs ? " (\xE0 poursuivre la nuit prochaine)" : ""}`);
   return n;
 }
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic };
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS };
