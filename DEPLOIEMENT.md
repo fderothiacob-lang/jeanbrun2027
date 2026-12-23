@@ -78,6 +78,10 @@ Si votre bureau d'enregistrement propose un enregistrement ALIAS ou ANAME pour l
 
 La collecte tourne ensuite chaque nuit à 3 h 30 UTC et publie l'offre sans redéployer le site. Si l'offre baisse de plus de 60 % d'un jour à l'autre, la publication est bloquée et l'offre de la veille reste en ligne : relancez à la main avec la case *Publier même si l'offre baisse* une fois la cause vérifiée.
 
+Chaque grand promoteur a son propre passage (une ligne par promoteur dans l'onglet Actions). Les autres promoteurs, marqués `reseau: true` dans `config/promoteurs.js`, sont répartis en 16 passages groupés `reseau-01` à `reseau-16`, de quelques sites chacun, pour que la nuit suffise. Pour ajouter un promoteur, ajoutez une ligne `{ id: 'mon-id', nom: 'Nom affiché', site: 'https://…', reseau: true }` ; pour le collecter aussitôt, envoyez le code avec un message contenant `collecte: mon-id`. Un promoteur listé avec `actif: false` n'est pas collecté (le motif est indiqué sur sa ligne).
+
+Si le journal de l'étape *Publication de l'offre* affiche `401` ou `Access Denied`, le jeton Netlify n'est plus accepté : créez-en un nouveau (étape 1) et remplacez la valeur du secret `NETLIFY_AUTH_TOKEN` (étape 2).
+
 ### Grilles de prix des promoteurs (sites illisibles par la collecte)
 
 Un promoteur marqué `flux` dans `config/promoteurs.js` (Les Nouveaux Constructeurs) est alimenté par la grille de prix ou le fichier de stock qu'il vous transmet, et non par la lecture de son site :

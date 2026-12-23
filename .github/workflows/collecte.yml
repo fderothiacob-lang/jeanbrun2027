@@ -1,4 +1,4 @@
-# Collecte de l'offre : un passage par promoteur, en parallèle, puis une étape qui rassemble et publie
+# Collecte de l'offre : un passage par grand promoteur, les autres regroupés par passages de quelques sites, en parallèle, puis une étape qui rassemble et publie
 # dans Netlify Blobs. Le site n'est pas redéployé : les fonctions lisent la nouvelle offre dans les cinq minutes.
 #
 # Déclenchement :
@@ -44,7 +44,8 @@ jobs:
   liste:
     runs-on: ubuntu-latest
     outputs:
-      promoteurs: ${{ steps.liste.outputs.promoteurs }}
+      matrice: ${{ steps.liste.outputs.matrice }}
+      vide: ${{ steps.liste.outputs.vide }}
     steps:
       - uses: actions/checkout@v4
       - id: liste
@@ -64,23 +65,29 @@ jobs:
               ids = m ? m[1].split(/[ ,]+/).filter(Boolean) : [];
             } else if (process.env.SAISIE) ids = process.env.SAISIE.split(/[ ,]+/).filter(Boolean);
             ids = ids.filter(id => PROMOTEURS.some(p => p.id === id));
+            // un passage par grand promoteur ; les autres sont regroupés par passages de quelques sites (champ « passage »)
+            const passages = new Map();
+            for (const id of ids) { const k = PROMOTEURS.find(p => p.id === id).passage; passages.set(k, [...(passages.get(k) || []), id]); }
+            const include = [...passages].map(([passage, liste]) => ({ passage, ids: liste.join(" ") }));
             console.log("Promoteurs :", ids.join(" ") || "aucun");
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "promoteurs=" + JSON.stringify(ids) + "\n");
+            console.log("Passages :", include.map(x => x.passage + " (" + x.ids.split(" ").length + ")").join(", ") || "aucun");
+            const fs = require("fs");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "matrice=" + JSON.stringify({ include }) + "\n");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "vide=" + (include.length ? "non" : "oui") + "\n");
           '
 
   collecte:
     needs: liste
-    if: needs.liste.outputs.promoteurs != '[]'
-    name: ${{ matrix.promoteur }}
+    if: needs.liste.outputs.vide == 'non'
+    name: ${{ matrix.passage }}
     runs-on: ubuntu-latest
     timeout-minutes: 175
     strategy:
       fail-fast: false
       max-parallel: 8
-      matrix:
-        promoteur: ${{ fromJSON(needs.liste.outputs.promoteurs) }}
+      matrix: ${{ fromJSON(needs.liste.outputs.matrice) }}
     env:
-      DB_PATH: ${{ github.workspace }}/data/${{ matrix.promoteur }}.db
+      DB_PATH: ${{ github.workspace }}/data/${{ matrix.passage }}.db
       # grilles de prix déposées dans l'administration (Netlify Blobs) et adresses de flux fournies par les promoteurs
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       FLUX_URLS: ${{ secrets.FLUX_URLS }}
@@ -97,13 +104,13 @@ jobs:
       - name: Navigateur Chromium (sites rendus en JavaScript)
         run: npx playwright install --with-deps chromium
 
-      # chaque promoteur garde sa base d'une nuit à l'autre (historique des prix, dates de mise en vente)
+      # chaque passage garde sa base d'une nuit à l'autre (historique des prix, dates de mise en vente)
       - name: Récupérer la base de la veille
         uses: actions/cache/restore@v4
         with:
-          path: data/${{ matrix.promoteur }}.db
-          key: base-${{ matrix.promoteur }}-${{ github.run_id }}
-          restore-keys: base-${{ matrix.promoteur }}-
+          path: data/${{ matrix.passage }}.db
+          key: base-${{ matrix.passage }}-${{ github.run_id }}
+          restore-keys: base-${{ matrix.passage }}-
 
       - name: Référentiels (communes et zonage ABC) au premier passage, puis chaque lundi
         run: |
@@ -112,31 +119,31 @@ jobs:
 
       # au-delà de 2 h 30, la collecte s'arrête et l'offre déjà collectée est tout de même publiée
       - name: Collecte
-        run: npm run scrape -- ${{ matrix.promoteur }}
+        run: npm run scrape -- ${{ matrix.ids }}
         timeout-minutes: 150
         continue-on-error: true
 
       - name: Fragment de l'offre
-        if: always() && hashFiles(format('data/{0}.db', matrix.promoteur)) != ''
-        run: node --no-warnings scripts/exporter-offre.js --fragment fragments/${{ matrix.promoteur }}.json
+        if: always() && hashFiles(format('data/{0}.db', matrix.passage)) != ''
+        run: node --no-warnings scripts/exporter-offre.js --fragment fragments/${{ matrix.passage }}.json
 
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles(format('fragments/{0}.json', matrix.promoteur)) != ''
+        if: always() && hashFiles(format('fragments/{0}.json', matrix.passage)) != ''
         with:
-          name: fragment-${{ matrix.promoteur }}
-          path: fragments/${{ matrix.promoteur }}.json
+          name: fragment-${{ matrix.passage }}
+          path: fragments/${{ matrix.passage }}.json
           retention-days: 3
 
       - name: Sauvegarder la base
-        if: always() && hashFiles(format('data/{0}.db', matrix.promoteur)) != ''
+        if: always() && hashFiles(format('data/{0}.db', matrix.passage)) != ''
         uses: actions/cache/save@v4
         with:
-          path: data/${{ matrix.promoteur }}.db
-          key: base-${{ matrix.promoteur }}-${{ github.run_id }}
+          path: data/${{ matrix.passage }}.db
+          key: base-${{ matrix.passage }}-${{ github.run_id }}
 
   publication:
     needs: [liste, collecte]
-    if: always() && needs.liste.outputs.promoteurs != '[]'
+    if: always() && needs.liste.outputs.vide == 'non'
     runs-on: ubuntu-latest
     env:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
