@@ -1,0 +1,25 @@
+# Repérage du site public de promoteurs connus par leur seul nom, avant leur ajout à la collecte.
+# Lecture seule : une résolution DNS par adresse plausible, puis la seule page d'accueil des adresses qui existent.
+# Résultat dans le journal : tableau lisible, puis lignes REPERAGE_B64 (JSON compressé).
+name: Repérage des sites des promoteurs
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reperage.yml', 'scripts/reperer-sites.js', 'scripts/reperage-noms.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reperage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Repérage
+        run: node --no-warnings scripts/reperer-sites.js scripts/reperage-noms.json
