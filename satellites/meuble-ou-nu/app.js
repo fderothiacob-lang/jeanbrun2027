@@ -171,7 +171,7 @@
     const q = new URLSearchParams({ revenus: Math.round(s.revenus), couple: s.couple ? '1' : '0', enfants: s.enfants, apport: Math.round(s.apport), effort, lancer: '1', utm_source: 'meuble-ou-nu', utm_medium: 'satellite', utm_campaign: 'comparateur-lmnp', utm_content: 'projection-jeanbrun' });
     if (s.imposable > 0) q.set('imposable', Math.round(s.imposable));
     $('cta').href = `https://www.jeanbrun-relance.fr/?${q}#recherche`;
-    $('cta').textContent = `Voir les appartements neufs jusqu'à ${nb(effort)} € d'effort par mois`;
+    $('cta').textContent = 'Voir nos propositions d\'appartements neufs à partir de 50\u00a0€ par mois';
     // bas de page : toute la sélection, du plus petit au plus grand effort, avec le profil saisi
     const qb = new URLSearchParams(q); qb.set('effort', '490'); qb.set('utm_content', 'bas-de-page');
     $('cta-bas').href = `https://www.jeanbrun-relance.fr/?${qb}#recherche`;
