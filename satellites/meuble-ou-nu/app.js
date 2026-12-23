@@ -172,6 +172,9 @@
     if (s.imposable > 0) q.set('imposable', Math.round(s.imposable));
     $('cta').href = `https://www.jeanbrun-relance.fr/?${q}#recherche`;
     $('cta').textContent = `Voir les appartements neufs jusqu'à ${nb(effort)} € d'effort par mois`;
+    // bas de page : toute la sélection, du plus petit au plus grand effort, avec le profil saisi
+    const qb = new URLSearchParams(q); qb.set('effort', '490'); qb.set('utm_content', 'bas-de-page');
+    $('cta-bas').href = `https://www.jeanbrun-relance.fr/?${qb}#recherche`;
     $('jb-conditions').innerHTML = `Recherche lancée sur jeanbrun-relance.fr avec vos revenus, votre foyer et votre apport, parmi les appartements neufs collectés chaque nuit chez les promoteurs. Conditions : loyer plafonné, locataire sous plafond de ressources, 9 ans de location.`;
     $('mini').innerHTML = `<span>À ${c.n} ans :</span><b class="nu">Nu ${eur(c.nu.enrichissement)}</b><b class="meu">Meublé ${eur(c.lmnp.enrichissement)}</b><b class="jb">Jeanbrun ${eur(j.enrichissement)}</b>`;
   }
