@@ -95,7 +95,7 @@
     ];
     const max = Math.max(1, ...items.map(x => Math.abs(x[3])));
     $('barres').innerHTML = items.map(([k, nom, sous, v]) => `<div class="barre ${k}"><span class="nom">${nom}<small>${sous}</small></span><span class="val">${eur(v)}</span><span class="piste"><i style="${v >= 0 ? 'left:0' : 'right:0'};width:${Math.max(0.5, Math.abs(v) / max * 100).toFixed(1)}%"></i></span></div>`).join('')
-      + `<p class="exemple-note">Enrichissement net : ce qui vous reste à la revente, moins votre apport et tous vos efforts d'épargne.</p>`;
+      + `<p class="note-ex">Enrichissement net : ce qui vous reste à la revente, moins votre apport et tous vos efforts d'épargne.</p>`;
   }
 
   function rendreSynthese(c) {
@@ -146,7 +146,7 @@
     }
     fins.sort((a, b) => a.y - b.y);
     for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 16) fins[i].y = fins[i - 1].y + 16;
-    for (const e of fins) h += `<text class="lab" x="${W - g.r + 8}" y="${e.y + 4}" style="fill:var(--${e.k})">${e.nom}</text>`;
+    for (const e of fins) h += `<text class="lab" x="${W - g.r + 8}" y="${e.y + 4}" style="fill:${e.k === 'jb' ? 'var(--marine)' : `var(--${e.k})`}">${e.nom}</text>`;
     svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
     svg.innerHTML = h;
     svg.setAttribute('aria-label', `Enrichissement net si l'on revend après 1 à 30 ans. À ${c.n} ans : nu ${eur(c.courbes.nu[c.n - 1])}, meublé ${eur(c.courbes.lmnp[c.n - 1])}, Jeanbrun ${c.n >= 9 ? eur(c.courbes.jeanbrun[c.n - 1]) : 'non applicable avant 9 ans'}.`);

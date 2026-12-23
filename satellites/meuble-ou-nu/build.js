@@ -3,7 +3,7 @@
  * Construit le site « Meublé ou nu » en une seule page autonome :
  *   node satellites/meuble-ou-nu/build.js  →  dist/meuble-ou-nu/index.html
  * La page embarque le moteur du site (copie conforme du simulateur v10.7), les hypothèses Jeanbrun Relance,
- * le comparateur et les deux polices (Spectral, Inter), sans aucun appel extérieur.
+ * le comparateur et la police du site (Plus Jakarta Sans), sans aucun appel extérieur.
  */
 const fs = require('fs');
 const path = require('path');
@@ -12,13 +12,10 @@ const R = p => fs.readFileSync(path.join(racine, p), 'utf8');
 const Q = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
 const { AJOUT } = require('./moteur');
 
-const POLICES = process.env.POLICES || '/home/claude/polices/node_modules';
+const POLICES = path.join(racine, 'public', 'fonts');
 const b64 = f => fs.readFileSync(path.join(POLICES, f)).toString('base64');
-const polices = [
-  `@font-face{font-family:Spectral;font-style:normal;font-weight:500;font-display:swap;src:url(data:font/woff2;base64,${b64('@fontsource/spectral/files/spectral-latin-500-normal.woff2')}) format('woff2')}`,
-  `@font-face{font-family:Spectral;font-style:normal;font-weight:600;font-display:swap;src:url(data:font/woff2;base64,${b64('@fontsource/spectral/files/spectral-latin-600-normal.woff2')}) format('woff2')}`,
-  `@font-face{font-family:'Inter Variable';font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,${b64('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')}) format('woff2-variations')}`
-].join('\n');
+// Plus Jakarta Sans, la police du site Jeanbrun Relance (licence OFL), en latin
+const polices = [400, 600, 700, 800].map(w => `@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${b64(`plus-jakarta-sans-latin-${w}-normal.woff2`)}) format('woff2')}`).join('\n');
 
 const modules = {
   hyp: R('config/hypotheses.js'),

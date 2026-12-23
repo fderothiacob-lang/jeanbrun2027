@@ -4,206 +4,257 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Comparateur meublé ou nu</title>
-<meta name="claude:search" content="Comparateur en ligne entre location meublée (LMNP) et location nue, avec les règles de la loi de finances 2027. On saisit son foyer, le logement, les loyers et le crédit ; la page affiche l'enrichissement net, l'effort d'épargne, les impôts et une courbe selon l'année de revente, puis une projection du même budget en Jeanbrun Relance. Simulateur fiscal immobilier sur fond blanc, bleu outremer et vermillon.">
+<meta name="claude:search" content="Comparateur en ligne entre location meublée (LMNP) et location nue, avec les règles de la loi de finances 2027, aux couleurs du site Jeanbrun Relance. On saisit son foyer, le logement, les loyers et le crédit ; la page affiche l'enrichissement net, l'effort d'épargne, les impôts et une courbe selon l'année de revente, puis une projection du même budget en Jeanbrun Relance. Simulateur fiscal immobilier en bleu marine et jaune.">
 <meta name="description" content="LMNP ou location nue ? Comparez gratuitement les deux avec les règles de la loi de finances 2027 (amortissement LMNP plafonné, prélèvements sociaux à 18,6 %) : effort d'épargne, impôts, plus-value et enrichissement net, puis la projection en Jeanbrun Relance.">
 <style>
 /*@POLICES@*/
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--ink2:light-dark(#4d5262,#a9adbd);--rule:light-dark(#d9dbe3,#2b2e40);--panel:light-dark(#f3f4f8,#161828);--nu:light-dark(#1d2bd8,#9098ff);--meu:light-dark(#d1381c,#ff8a6b);--jb:light-dark(#0a2540,#ffc12e);--or:#ffc12e;--marine:light-dark(#0a2540,#081d33)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--marine:#0A2540;--marine-2:#14365C;--marine-3:#1F4E85;--nuit:#061A2F;--ciel:#E9EFF7;--ciel-2:#F5F8FC;--blanc:#fff;--texte:#0B1B2E;--texte-2:#3E4E64;--gris:#66768C;--trait:#D7DFEA;--champ:#BFCADA;--or:#FFC12E;--or-fonce:#F2AE00;--or-pale:#FFF4D2;--bleu-vif:#2F6FE4;--bleu-pale:#EAF1FF;--vert:#0E8A5F;--vert-pale:#E5F6EE;--nu:#2F6FE4;--meu:#0E8A5F;--jb:#F2AE00;--police:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Inter Variable',Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-h1,h2,h3{font-family:Spectral,Georgia,'Times New Roman',serif;font-weight:500;line-height:1.08;margin:0}
-h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.01em}h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:21px}
-a{color:var(--nu)}p{margin:0}
-.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin-inline:auto}
-.scroll{overflow-x:auto}
-:focus-visible{outline:3px solid var(--nu);outline-offset:2px}
+html{scroll-padding-top:90px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--blanc);color:var(--texte);font:16px/1.6 var(--police);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--marine-3);text-underline-offset:3px}a:hover{color:var(--marine)}
+:focus-visible{outline:2.5px solid var(--marine-3);outline-offset:3px;border-radius:3px}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--marine)}
+p{margin:0}
+.conteneur{width:min(1200px,100% - 40px);margin-inline:auto}
+.cache{display:none!important}.vc{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bouton{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:6px;background:var(--or);color:var(--marine);font:800 16px/1.2 var(--police);padding:16px 26px;cursor:pointer;text-decoration:none;text-align:center}
+.bouton:hover{background:var(--or-fonce);color:var(--marine)}.bouton.petit{font-size:14.5px;padding:11px 16px}
+.lien-discret{background:none;border:0;padding:0;color:var(--marine-3);font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:13px}}
 </style>
 </head>
 <body>
 
 <style>
-.tete{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-block:14px;border-bottom:1px solid var(--rule)}
-.marque{font-family:Spectral,Georgia,serif;font-size:24px;font-weight:600;text-decoration:none;color:var(--ink)}
-.marque b{font-weight:600;color:var(--nu)}.marque i{font-style:normal;color:var(--meu)}
-.tete nav{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px}.tete nav a{color:var(--ink2);text-decoration:none}.tete nav a:hover{color:var(--ink);text-decoration:underline}
+.hypothese{background:var(--nuit);color:#C9D6E8;font-size:13px;padding:7px 0}
+.hypothese a{color:#fff}
+.entete{position:sticky;top:0;z-index:40;background:var(--blanc);border-bottom:1px solid var(--trait)}
+.entete-in{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;min-height:74px;padding-block:8px}
+.marque{display:inline-flex;align-items:center;gap:11px;color:var(--marine);text-decoration:none}
+.marque:hover{color:var(--marine)}
+.logo{display:inline-flex;align-items:flex-start;justify-content:center;width:42px;height:42px;padding-top:6px;border-radius:8px;background:var(--marine);color:#fff;font:800 23px/1 var(--police);letter-spacing:-.03em;flex:none}
+.logo sup{font-size:10.5px;font-weight:800;margin:1px 0 0 1px;line-height:1;color:var(--or)}
+.mot{display:flex;flex-direction:column;font:800 19px/1.1 var(--police);letter-spacing:-.015em}
+.mot small{font-size:12px;font-weight:600;color:var(--gris);letter-spacing:0;margin-top:2px}
+.entete nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 24px;font-size:15px;font-weight:600}
+.entete nav a:not(.bouton){color:var(--texte-2);text-decoration:none}
+.entete nav a:not(.bouton):hover{color:var(--marine)}
+@media(max-width:980px){.entete nav a:not(.bouton){display:none}}
+@media(max-width:480px){.entete .bouton.petit{padding:10px 12px;font-size:13.5px}.mot{font-size:17px}.mot small{font-size:11.5px}}
 </style>
-<header class="band tete">
-  <a class="marque" href="#outil"><b>Meublé</b> ou <i>nu</i></a>
-  <nav aria-label="Sections"><a href="#outil">Comparateur</a><a href="#jeanbrun">Jeanbrun Relance</a><a href="#detail">Année par année</a><a href="#regles">Les règles 2027</a><a href="#methode">Méthode</a></nav>
+<div class="hypothese"><div class="conteneur"><p>Comparaison selon la loi de finances pour 2027, adoptée le 18 décembre 2026 et en attente de promulgation. <a href="#methode">Voir la méthode</a></p></div></div>
+<header class="entete">
+  <div class="conteneur entete-in">
+    <a class="marque" href="#outil" aria-label="Meublé ou nu, comparateur"><span class="logo" aria-hidden="true">M<sup>N</sup></span><span class="mot">Meublé ou nu<small>Comparateur LMNP et location nue</small></span></a>
+    <nav aria-label="Sections">
+      <a href="#outil">Comparateur</a><a href="#detail">Année par année</a><a href="#regles">Les règles 2027</a><a href="#methode">Méthode</a>
+      <a class="bouton petit" href="#jeanbrun">Projection Jeanbrun</a>
+    </nav>
+  </div>
 </header>
 
 <style>
-.intro{padding-bottom:12px}
-.intro .in{display:grid;gap:14px;max-width:1240px}
-.lede{font-size:18px;max-width:70ch;color:var(--ink2)}
-.statut{font-size:14px;color:var(--ink2);max-width:80ch}
-.statut strong{color:var(--ink);font-weight:600}
+.heros{color:#fff;padding:52px 0 124px;background:radial-gradient(760px 380px at 88% 0%,rgba(47,111,228,.55),transparent 65%),radial-gradient(520px 260px at 0% 100%,rgba(255,193,46,.16),transparent 70%),linear-gradient(160deg,#0A2540 0%,#0E3361 100%)}
+.heros-grille{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:48px;align-items:center}
+@media(max-width:900px){.heros-grille{grid-template-columns:minmax(0,1fr);gap:28px}}
+.heros h1{color:#fff;margin:0 0 16px;max-width:22ch;font-size:clamp(32px,4.2vw,50px);line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+.chapeau{max-width:62ch;font-size:18px;color:#D3DEEE}
+.atouts{display:flex;flex-direction:column;gap:10px;margin:24px 0 0;padding:0;list-style:none;font-size:15px;font-weight:600}
+.atouts li{display:flex;align-items:center;gap:9px}
+.atouts li::before{content:'';flex:none;width:18px;height:18px;border-radius:50%;background:var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%230A2540' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.parcours{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:24px 26px}
+.parcours-titre{margin:0 0 18px;font-size:17px;font-weight:800;color:#fff}
+.parcours ol{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.parcours li{display:flex;gap:14px;align-items:flex-start}
+.parcours .num{flex:0 0 32px;height:32px;border-radius:50%;background:var(--or);color:var(--marine);font:800 15px/32px var(--police);text-align:center}
+.parcours li div{display:flex;flex-direction:column;gap:3px}
+.parcours li strong{font-size:16px;color:#fff}
+.parcours li div span{font-size:14.5px;line-height:1.5;color:#C9D6E8}
 </style>
-<section class="band intro">
-  <div class="in">
-    <h1>LMNP ou location nue : comparez avec les règles de 2027</h1>
-    <p class="lede">Saisissez votre foyer, le logement, les deux loyers et le crédit. Le comparateur calcule ce que chaque formule vous laisse vraiment après impôts, crédit et revente, puis ce que donnerait le même budget en Jeanbrun Relance.</p>
-    <p class="statut"><strong>Loi de finances 2027 :</strong> adoptée le 18 décembre 2026, elle n'est pas encore promulguée (saisine du Conseil constitutionnel annoncée). Le comparateur applique le texte adopté.</p>
+<section class="heros">
+  <div class="conteneur heros-grille">
+    <div>
+      <h1>Location meublée ou location nue : laquelle vous rapporte le plus en 2027 ?</h1>
+      <p class="chapeau">Comparez le LMNP et la location nue avec vos chiffres et les règles de la loi de finances 2027 : effort d'épargne, impôts, plus-value et enrichissement net à la revente. Puis voyez ce que donnerait le même budget en Jeanbrun Relance.</p>
+      <ul class="atouts"><li>Barème complet de l'impôt, selon votre foyer</li><li>Le régime fiscal le plus avantageux choisi pour vous</li><li>Sans inscription, résultat immédiat</li></ul>
+    </div>
+    <aside class="parcours" aria-labelledby="parcours-titre">
+      <p class="parcours-titre" id="parcours-titre">Ce que change la loi de finances 2027</p>
+      <ol>
+        <li><span class="num" aria-hidden="true">1</span><div><strong>Amortissement LMNP plafonné</strong><span>2,5&nbsp;% par an de la valeur des locaux, dans la limite de 10&nbsp;000&nbsp;€ par foyer.</span></div></li>
+        <li><span class="num" aria-hidden="true">2</span><div><strong>Fin du report</strong><span>L'amortissement que les loyers ne permettent pas de déduire est perdu.</span></div></li>
+        <li><span class="num" aria-hidden="true">3</span><div><strong>Jeanbrun renforcé</strong><span>Amortissement de la location nue jusqu'à 10&nbsp;000&nbsp;€ par an dans le neuf.</span></div></li>
+      </ol>
+    </aside>
   </div>
 </section>
 
 <style>
-.outil{padding-top:20px}
-.grille{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,3.5vw,48px);align-items:start}
-@media(max-width:900px){.grille{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
-.params{display:grid;gap:6px;background:var(--panel);padding:18px 18px 22px;border-radius:14px}
-.params fieldset{border:0;margin:0;padding:10px 0 6px;display:grid;gap:12px;border-top:1px solid var(--rule)}
-.params fieldset:first-of-type{border-top:0;padding-top:0}
-.params legend,.params summary{font-family:Spectral,Georgia,serif;font-size:20px;font-weight:600;padding:0;margin-bottom:4px}
-.params summary{cursor:pointer;padding-block:10px 4px;border-top:1px solid var(--rule);list-style-position:inside}
-.params details[open] summary{margin-bottom:10px}
-.params details > div{display:grid;gap:12px;padding-bottom:6px}
-.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.champ{display:grid;gap:4px}
-.champ label,.champ .lib{font-size:14px;font-weight:550;color:var(--ink)}
-.champ small{font-size:13px;color:var(--ink2)}
-.saisie{display:flex;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding-inline:10px;min-height:44px}
-.saisie:focus-within{border-color:var(--nu);box-shadow:0 0 0 2px color-mix(in srgb,var(--nu) 30%,transparent)}
-.saisie input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:9px 0;outline:0;width:100%;font-variant-numeric:tabular-nums}
-.saisie span{color:var(--ink2);font-size:14px;padding-left:6px;white-space:nowrap}
-select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg label{position:relative}
-.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.seg span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:99px;background:var(--bg);font-size:15px}
-.seg input:checked + span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.seg input:focus-visible + span{outline:3px solid var(--nu);outline-offset:2px}
-.compteur{display:flex;align-items:center;gap:6px}
-.compteur button,.btn-sec{min-width:44px;min-height:44px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;font:inherit;font-size:18px;cursor:pointer}
-.compteur input{width:56px;text-align:center;min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
-input[type=range]{width:100%;accent-color:var(--nu);min-height:32px}
-.btn-sec{font-size:15px;padding:0 14px;justify-self:start;margin-top:8px}
-.cache{display:none!important}
+.zone-form{margin-top:-88px;position:relative;z-index:2;padding-bottom:40px}
+.carte{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);background:var(--blanc);border:1px solid var(--trait);border-radius:12px;box-shadow:0 24px 48px -28px rgba(10,37,64,.35);overflow:hidden}
+@media(max-width:980px){.carte{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.params{display:grid;gap:18px;align-content:start;padding:26px 26px 28px;background:var(--ciel-2);border-right:1px solid var(--trait)}
+@media(max-width:980px){.params{border-right:0;border-top:1px solid var(--trait)}}
+.params fieldset{border:0;margin:0;padding:0;display:grid;gap:14px}
+.params legend{font-size:17px;font-weight:800;color:var(--marine);padding:0;margin-bottom:12px}
+.params fieldset + fieldset,.params details{border-top:1px solid var(--trait);padding-top:18px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.champ{display:flex;flex-direction:column;gap:7px}
+.champ>label,.champ .libelle{font-size:14.5px;font-weight:700;color:var(--texte)}
+.champ .aide{font-size:13px;color:var(--gris);line-height:1.45}
+.saisie{display:flex;align-items:center;height:52px;border:1.5px solid var(--champ);border-radius:6px;background:var(--blanc);transition:border-color .15s,box-shadow .15s}
+.saisie:hover{border-color:var(--marine-3)}
+.saisie:focus-within{border-color:var(--marine);box-shadow:0 0 0 3px rgba(10,37,64,.14)}
+.saisie input{flex:1;width:100%;height:100%;border:0;border-radius:6px;background:transparent;padding:0 12px;font:700 18px/1 var(--police);color:var(--texte)}
+.saisie input::placeholder{font-weight:400;font-size:15px;color:var(--gris)}
+.saisie input:focus{outline:none}
+.saisie .unite{flex:none;padding-right:12px;font-size:14px;font-weight:600;color:var(--gris);white-space:nowrap}
+select{height:52px;border:1.5px solid var(--champ);border-radius:6px;background:var(--blanc);padding:0 10px;font:700 16px var(--police);color:var(--texte);width:100%}
+select:focus{outline:none;border-color:var(--marine);box-shadow:0 0 0 3px rgba(10,37,64,.14)}
+.segments{display:grid;grid-template-columns:1fr 1fr;height:52px;border:1.5px solid var(--champ);border-radius:6px;overflow:hidden;background:var(--blanc)}
+.segments label{position:relative;display:flex}
+.segments input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.segments span{flex:1;display:flex;align-items:center;justify-content:center;padding:0 8px;text-align:center;line-height:1.2;font-size:15px;font-weight:700;color:var(--texte-2);cursor:pointer}
+.segments label+label span{border-left:1.5px solid var(--champ)}
+.segments input:checked+span{background:var(--marine);color:#fff}
+.segments input:focus-visible+span{outline:3px solid var(--marine-3);outline-offset:-5px}
+.compteur{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;height:52px;border:1.5px solid var(--champ);border-radius:6px;overflow:hidden;background:var(--blanc)}
+.compteur button{border:0;background:var(--bleu-pale);color:var(--bleu-vif);font:700 22px/1 var(--police);cursor:pointer}
+.compteur button:hover{background:#DCE5F1}
+.compteur input{width:100%;border:0;border-inline:1.5px solid var(--champ);text-align:center;font:700 18px/1 var(--police);background:transparent}
+.compteur input:focus{outline:none;background:var(--ciel-2)}
+.curseur{display:grid;gap:6px}
+.curseur .libelle output{color:var(--marine-3)}
+input[type=range]{width:100%;accent-color:var(--bleu-vif);height:28px}
+.params summary{cursor:pointer;color:var(--marine-3);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;list-style-position:inside}
+.params details[open] summary{margin-bottom:14px}
+.params details>div{display:grid;gap:14px}
+.params .actions{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 </style>
-<section class="band outil" id="outil">
-<div class="in grille">
+<section class="zone-form" id="outil">
+<div class="conteneur carte">
 <form class="params" id="f" novalidate>
   <fieldset>
     <legend>Votre foyer</legend>
-    <div class="champ"><label for="revenus">Revenus nets annuels du foyer</label><div class="saisie"><input id="revenus" inputmode="numeric" autocomplete="off"><span>€ par an</span></div><small>Salaires et revenus nets, avant impôt.</small></div>
-    <div class="champ"><span class="lib" id="lib-couple">Situation</span><div class="seg" role="radiogroup" aria-labelledby="lib-couple"><label><input type="radio" name="couple" id="couple-oui" value="1"><span>Marié ou pacsé</span></label><label><input type="radio" name="couple" id="couple-non" value="0"><span>Seul</span></label></div></div>
+    <div class="champ"><label for="revenus">Revenus nets annuels du foyer</label><div class="saisie"><input id="revenus" inputmode="numeric" autocomplete="off"><span class="unite">€ par an</span></div><span class="aide">Salaires et revenus nets, avant impôt.</span></div>
+    <div class="champ"><span class="libelle" id="lib-couple">Situation familiale</span><div class="segments" role="radiogroup" aria-labelledby="lib-couple"><label><input type="radio" name="couple" id="couple-oui" value="1"><span>Marié ou pacsé</span></label><label><input type="radio" name="couple" id="couple-non" value="0"><span>Seul</span></label></div></div>
     <div class="duo">
       <div class="champ"><label for="enfants">Enfants à charge</label><div class="compteur"><button type="button" data-pas="-1" aria-label="Un enfant de moins">−</button><input id="enfants" inputmode="numeric" maxlength="2"><button type="button" data-pas="1" aria-label="Un enfant de plus">+</button></div></div>
-      <div class="champ"><label for="imposable">Revenu imposable</label><div class="saisie"><input id="imposable" inputmode="numeric" autocomplete="off" placeholder="Estimé"><span>€</span></div></div>
+      <div class="champ"><label for="imposable">Revenu imposable</label><div class="saisie"><input id="imposable" inputmode="numeric" autocomplete="off" placeholder="Estimé"><span class="unite">€</span></div></div>
     </div>
   </fieldset>
   <fieldset>
     <legend>Le logement</legend>
-    <div class="champ"><label for="prix">Prix d'achat</label><div class="saisie"><input id="prix" inputmode="numeric" autocomplete="off"><span>€</span></div><small>Hors frais de notaire, calculés selon neuf ou ancien.</small></div>
-    <div class="champ"><span class="lib" id="lib-type">Type de bien</span><div class="seg" role="radiogroup" aria-labelledby="lib-type"><label><input type="radio" name="typeBien" id="type-neuf" value="neuf"><span>Neuf</span></label><label><input type="radio" name="typeBien" id="type-ancien" value="ancien"><span>Ancien</span></label></div></div>
+    <div class="champ"><label for="prix">Prix d'achat</label><div class="saisie"><input id="prix" inputmode="numeric" autocomplete="off"><span class="unite">€</span></div><span class="aide">Hors frais de notaire, calculés selon neuf ou ancien.</span></div>
+    <div class="champ"><span class="libelle" id="lib-type">Type de bien</span><div class="segments" role="radiogroup" aria-labelledby="lib-type"><label><input type="radio" name="typeBien" id="type-neuf" value="neuf"><span>Neuf</span></label><label><input type="radio" name="typeBien" id="type-ancien" value="ancien"><span>Ancien</span></label></div></div>
     <div class="duo">
-      <div class="champ"><label for="surface">Surface</label><div class="saisie"><input id="surface" inputmode="numeric" autocomplete="off"><span>m²</span></div></div>
+      <div class="champ"><label for="surface">Surface</label><div class="saisie"><input id="surface" inputmode="numeric" autocomplete="off"><span class="unite">m²</span></div></div>
       <div class="champ"><label for="zone">Zone</label><select id="zone"><option value="Abis">A bis</option><option value="A">A</option><option value="B1">B1</option><option value="B2">B2</option><option value="C">C</option></select></div>
     </div>
     <div class="duo">
-      <div class="champ" id="champ-travaux"><label for="travaux">Travaux</label><div class="saisie"><input id="travaux" inputmode="numeric" autocomplete="off"><span>€</span></div></div>
-      <div class="champ"><label for="mobilier">Mobilier (meublé)</label><div class="saisie"><input id="mobilier" inputmode="numeric" autocomplete="off"><span>€</span></div></div>
+      <div class="champ" id="champ-travaux"><label for="travaux">Travaux</label><div class="saisie"><input id="travaux" inputmode="numeric" autocomplete="off"><span class="unite">€</span></div></div>
+      <div class="champ"><label for="mobilier">Mobilier</label><div class="saisie"><input id="mobilier" inputmode="numeric" autocomplete="off"><span class="unite">€</span></div></div>
     </div>
   </fieldset>
   <fieldset>
     <legend>Les loyers, hors charges</legend>
     <div class="duo">
-      <div class="champ"><label for="loyerNu">Loué nu</label><div class="saisie"><input id="loyerNu" inputmode="numeric" autocomplete="off"><span>€/mois</span></div></div>
-      <div class="champ"><label for="loyerMeuble">Loué meublé</label><div class="saisie"><input id="loyerMeuble" inputmode="numeric" autocomplete="off"><span>€/mois</span></div></div>
+      <div class="champ"><label for="loyerNu">Loué nu</label><div class="saisie"><input id="loyerNu" inputmode="numeric" autocomplete="off"><span class="unite">€/mois</span></div></div>
+      <div class="champ"><label for="loyerMeuble">Loué meublé</label><div class="saisie"><input id="loyerMeuble" inputmode="numeric" autocomplete="off"><span class="unite">€/mois</span></div></div>
     </div>
     <div class="duo">
-      <div class="champ"><label for="vacanceNu">Vacance, nu</label><div class="saisie"><input id="vacanceNu" inputmode="decimal" autocomplete="off"><span>sem./an</span></div></div>
-      <div class="champ"><label for="vacanceMeuble">Vacance, meublé</label><div class="saisie"><input id="vacanceMeuble" inputmode="decimal" autocomplete="off"><span>sem./an</span></div></div>
+      <div class="champ"><label for="vacanceNu">Vacance, nu</label><div class="saisie"><input id="vacanceNu" inputmode="decimal" autocomplete="off"><span class="unite">sem./an</span></div></div>
+      <div class="champ"><label for="vacanceMeuble">Vacance, meublé</label><div class="saisie"><input id="vacanceMeuble" inputmode="decimal" autocomplete="off"><span class="unite">sem./an</span></div></div>
     </div>
   </fieldset>
   <fieldset>
     <legend>Le financement</legend>
     <div class="duo">
-      <div class="champ"><label for="apport">Apport</label><div class="saisie"><input id="apport" inputmode="numeric" autocomplete="off"><span>€</span></div></div>
-      <div class="champ"><label for="taux">Taux du crédit</label><div class="saisie"><input id="taux" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+      <div class="champ"><label for="apport">Apport personnel</label><div class="saisie"><input id="apport" inputmode="numeric" autocomplete="off"><span class="unite">€</span></div></div>
+      <div class="champ"><label for="taux">Taux du crédit</label><div class="saisie"><input id="taux" inputmode="decimal" autocomplete="off"><span class="unite">%</span></div></div>
     </div>
     <div class="duo">
-      <div class="champ"><label for="duree">Durée</label><div class="saisie"><input id="duree" inputmode="numeric" autocomplete="off"><span>ans</span></div></div>
-      <div class="champ"><label for="assurance">Assurance</label><div class="saisie"><input id="assurance" inputmode="decimal" autocomplete="off"><span>%/an</span></div></div>
+      <div class="champ"><label for="duree">Durée</label><div class="saisie"><input id="duree" inputmode="numeric" autocomplete="off"><span class="unite">ans</span></div></div>
+      <div class="champ"><label for="assurance">Assurance</label><div class="saisie"><input id="assurance" inputmode="decimal" autocomplete="off"><span class="unite">%/an</span></div></div>
     </div>
+    <div class="champ curseur"><label class="libelle" for="detention">Revente après <output id="detention-v" for="detention"></output> ans</label><input type="range" id="detention" min="1" max="30" step="1"></div>
   </fieldset>
   <details>
-    <summary>Charges</summary>
+    <summary>Préciser les charges</summary>
     <div>
       <div class="duo">
-        <div class="champ"><label for="taxeFonciere">Taxe foncière</label><div class="saisie"><input id="taxeFonciere" inputmode="numeric" autocomplete="off"><span>€/an</span></div></div>
-        <div class="champ"><label for="charges">Copropriété et assurance</label><div class="saisie"><input id="charges" inputmode="numeric" autocomplete="off"><span>€/an</span></div></div>
+        <div class="champ"><label for="taxeFonciere">Taxe foncière</label><div class="saisie"><input id="taxeFonciere" inputmode="numeric" autocomplete="off"><span class="unite">€/an</span></div></div>
+        <div class="champ"><label for="charges">Copro. et assurance</label><div class="saisie"><input id="charges" inputmode="numeric" autocomplete="off"><span class="unite">€/an</span></div></div>
       </div>
       <div class="duo">
-        <div class="champ"><label for="gestionNu">Gestion, nu</label><div class="saisie"><input id="gestionNu" inputmode="decimal" autocomplete="off"><span>% loyers</span></div></div>
-        <div class="champ"><label for="gestionMeuble">Gestion, meublé</label><div class="saisie"><input id="gestionMeuble" inputmode="decimal" autocomplete="off"><span>% loyers</span></div></div>
+        <div class="champ"><label for="gestionNu">Gestion, nu</label><div class="saisie"><input id="gestionNu" inputmode="decimal" autocomplete="off"><span class="unite">%</span></div></div>
+        <div class="champ"><label for="gestionMeuble">Gestion, meublé</label><div class="saisie"><input id="gestionMeuble" inputmode="decimal" autocomplete="off"><span class="unite">%</span></div></div>
       </div>
       <div class="duo">
-        <div class="champ"><label for="compta">Comptable LMNP</label><div class="saisie"><input id="compta" inputmode="numeric" autocomplete="off"><span>€/an</span></div></div>
-        <div class="champ"><label for="cfe">CFE (meublé)</label><div class="saisie"><input id="cfe" inputmode="numeric" autocomplete="off"><span>€/an</span></div></div>
+        <div class="champ"><label for="compta">Comptable LMNP</label><div class="saisie"><input id="compta" inputmode="numeric" autocomplete="off"><span class="unite">€/an</span></div></div>
+        <div class="champ"><label for="cfe">CFE (meublé)</label><div class="saisie"><input id="cfe" inputmode="numeric" autocomplete="off"><span class="unite">€/an</span></div></div>
       </div>
       <div class="duo">
-        <div class="champ"><label for="entretienMobilier">Entretien du mobilier</label><div class="saisie"><input id="entretienMobilier" inputmode="numeric" autocomplete="off"><span>€/an</span></div></div>
-        <div class="champ"><label for="terrain">Part du terrain</label><div class="saisie"><input id="terrain" inputmode="decimal" autocomplete="off"><span>% du prix</span></div></div>
+        <div class="champ"><label for="entretienMobilier">Entretien mobilier</label><div class="saisie"><input id="entretienMobilier" inputmode="numeric" autocomplete="off"><span class="unite">€/an</span></div></div>
+        <div class="champ"><label for="terrain">Part du terrain</label><div class="saisie"><input id="terrain" inputmode="decimal" autocomplete="off"><span class="unite">%</span></div></div>
       </div>
-      <small>Charges de copropriété non récupérables sur le locataire et assurance du propriétaire. La part du terrain ne s'amortit pas en LMNP.</small>
+      <span class="aide">Gestion en % des loyers. Copropriété non récupérable sur le locataire et assurance du propriétaire. La part du terrain ne s'amortit pas en LMNP.</span>
     </div>
   </details>
-  <details open>
-    <summary>Durée et régimes fiscaux</summary>
+  <details>
+    <summary>Préciser les régimes fiscaux et l'évolution des prix</summary>
     <div>
-      <div class="champ"><label for="detention">Revente après <output id="detention-v" for="detention"></output> ans</label><input type="range" id="detention" min="1" max="30" step="1"></div>
-      <div class="duo">
-        <div class="champ"><label for="indexation">Hausse des loyers</label><div class="saisie"><input id="indexation" inputmode="decimal" autocomplete="off"><span>%/an</span></div></div>
-        <div class="champ"><label for="valorisation">Hausse du prix</label><div class="saisie"><input id="valorisation" inputmode="decimal" autocomplete="off"><span>%/an</span></div></div>
-      </div>
       <div class="duo">
         <div class="champ"><label for="regimeNu">Régime, nu</label><select id="regimeNu"><option value="auto">Le plus avantageux</option><option value="micro">Micro-foncier</option><option value="reel">Réel</option></select></div>
         <div class="champ"><label for="regimeMeuble">Régime, meublé</label><select id="regimeMeuble"><option value="auto">Le plus avantageux</option><option value="micro">Micro-BIC</option><option value="reel">Réel</option></select></div>
       </div>
+      <div class="duo">
+        <div class="champ"><label for="indexation">Hausse des loyers</label><div class="saisie"><input id="indexation" inputmode="decimal" autocomplete="off"><span class="unite">%/an</span></div></div>
+        <div class="champ"><label for="valorisation">Hausse du prix</label><div class="saisie"><input id="valorisation" inputmode="decimal" autocomplete="off"><span class="unite">%/an</span></div></div>
+      </div>
     </div>
   </details>
-  <button type="button" class="btn-sec" id="exemple">Revenir à l'exemple</button>
+  <div class="actions"><button type="button" class="lien-discret" id="exemple">Revenir à l'exemple</button></div>
 </form>
 
 <style>
-.res{display:grid;gap:22px}
-.verdict{font-family:Spectral,Georgia,serif;font-size:clamp(26px,3vw,36px);line-height:1.12;font-weight:500}
+.res{display:grid;gap:24px;align-content:start;padding:28px 30px 30px}
+@media(max-width:600px){.res{padding:22px 18px}}
+.verdict{font-size:clamp(24px,2.6vw,31px);font-weight:800;line-height:1.18;letter-spacing:-.02em;color:var(--marine)}
 .verdict .nu{color:var(--nu)}.verdict .meu{color:var(--meu)}
-.sous{color:var(--ink2);font-size:15px;margin-top:8px}
-.exemple-note{font-size:13px;color:var(--ink2)}
-.barres{display:grid;gap:14px}
+.sous{color:var(--texte-2);font-size:15px;margin-top:8px}
+.note-ex{font-size:13px;color:var(--gris)}
+.barres{display:grid;gap:16px}
 .barre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:end}
-.barre .nom{font-weight:600;font-size:15px}.barre .nom small{display:block;font-weight:400;color:var(--ink2);font-size:13px}
-.barre .val{font-size:clamp(22px,2.6vw,30px);font-weight:650;letter-spacing:-.01em;text-align:right;white-space:nowrap}
-.barre .piste{grid-column:1/-1;height:14px;background:var(--panel);border-radius:3px;position:relative;overflow:hidden}
-.barre .piste i{position:absolute;inset-block:0;border-radius:3px}
+.barre .nom{font-weight:800;font-size:15.5px;color:var(--marine)}.barre .nom small{display:block;font-weight:600;color:var(--gris);font-size:13px}
+.barre .val{font:800 clamp(22px,2.6vw,30px)/1.1 var(--police);letter-spacing:-.01em;text-align:right;white-space:nowrap}
+.barre .piste{grid-column:1/-1;height:12px;background:var(--ciel);border-radius:99px;position:relative;overflow:hidden}
+.barre .piste i{position:absolute;inset-block:0;border-radius:99px}
 .barre.nu .val{color:var(--nu)}.barre.nu i{background:var(--nu)}
 .barre.meu .val{color:var(--meu)}.barre.meu i{background:var(--meu)}
-.barre.jb .val{color:var(--jb)}.barre.jb i{background:var(--jb)}
-.barre.jb .piste i{background:repeating-linear-gradient(135deg,var(--jb) 0 8px,color-mix(in srgb,var(--jb) 70%,transparent) 8px 12px)}
+.barre.jb .val{color:var(--marine)}.barre.jb i{background:var(--or)}
 .synthese{width:100%;border-collapse:collapse;font-size:15px}
-.synthese th,.synthese td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
-.synthese th:first-child,.synthese td:first-child{text-align:left;padding-left:0;font-weight:500;color:var(--ink2)}
-.synthese thead th{font-weight:600;color:var(--ink);font-size:14px;border-bottom:2px solid var(--ink)}
-.synthese thead th.nu{color:var(--nu)}.synthese thead th.meu{color:var(--meu)}.synthese thead th.jb{color:var(--jb)}
-.synthese td small{display:block;color:var(--ink2);font-size:12.5px;font-weight:400}
-@media(max-width:600px){.synthese td small:not(.garder){display:none}.synthese th,.synthese td{padding-inline:4px}}
-.note{font-size:15px;border-left:3px solid var(--meu);padding:2px 0 2px 12px}
+.synthese th,.synthese td{padding:9px 8px;border-bottom:1px solid var(--trait);text-align:right;vertical-align:top}
+.synthese th:first-child,.synthese td:first-child{text-align:left;padding-left:0;font-weight:600;color:var(--texte-2)}
+.synthese td{font-weight:700}
+.synthese thead th{font-size:13px;font-weight:800;border-bottom:2px solid var(--marine);white-space:nowrap}
+.synthese thead th.nu{color:var(--nu)}.synthese thead th.meu{color:var(--meu)}.synthese thead th.jb{color:var(--marine)}
+.synthese td small{display:block;color:var(--gris);font-size:12.5px;font-weight:600}
+@media(max-width:600px){.synthese{font-size:13.5px}.synthese td small:not(.garder){display:none}.synthese th,.synthese td{padding-inline:4px}}
+.note{font-size:15px;background:var(--or-pale);border-radius:8px;padding:12px 14px;color:var(--texte)}
 .note:empty{display:none}
 figure{margin:0}
 .fig-titre{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline;margin-bottom:6px}
-.fig-titre span{font-size:13px;color:var(--ink2)}
+.fig-titre h3{font-size:17px}
+.fig-titre span{font-size:13px;color:var(--gris)}
 #courbe{width:100%;height:280px;display:block}
-#courbe text{font:13px 'Inter Variable',Inter,system-ui,sans-serif;fill:var(--ink2)}
-#courbe .lab{font-weight:650}
-@media(max-width:900px){.mini{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--rule);padding:8px max(5vw,16px);display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin-inline:calc(-1 * max(5vw,16px))}}
-@media(min-width:901px){.mini{display:none}}
-.mini b{font-weight:650}.mini .nu{color:var(--nu)}.mini .meu{color:var(--meu)}.mini .jb{color:var(--jb)}
+#courbe text{font:600 12.5px var(--police);fill:var(--gris)}
+#courbe .lab{font-weight:800}
+.mini{display:none}
+@media(max-width:980px){.mini:not(.cache){position:sticky;bottom:0;z-index:30;display:flex;flex-wrap:wrap;gap:2px 16px;background:var(--marine);color:#fff;padding:10px 20px;font-size:14px}}
+.mini b{font-weight:800}.mini .nu{color:#9CBCFF}.mini .meu{color:#7DDCB3}.mini .jb{color:var(--or)}
 </style>
 <div class="res" aria-live="polite">
   <div>
@@ -211,9 +262,9 @@ figure{margin:0}
     <p class="sous" id="sous"></p>
   </div>
   <div class="barres" id="barres" aria-label="Enrichissement net à la revente"></div>
-  <div class="scroll">
+  <div style="overflow-x:auto">
     <table class="synthese" id="synthese">
-      <thead><tr><th scope="col"><span class="cache">Indicateur</span></th><th scope="col" class="nu">Nu</th><th scope="col" class="meu">Meublé</th><th scope="col" class="jb">Jeanbrun</th></tr></thead>
+      <thead><tr><th scope="col"><span class="vc">Indicateur</span></th><th scope="col" class="nu">Nu</th><th scope="col" class="meu">Meublé</th><th scope="col" class="jb">Jeanbrun</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
@@ -222,36 +273,35 @@ figure{margin:0}
     <div class="fig-titre"><h3>Enrichissement net selon l'année de revente</h3><span>Jeanbrun : à partir de 9 ans d'engagement</span></div>
     <svg id="courbe" role="img" aria-label="Courbes d'enrichissement net selon l'année de revente"></svg>
   </figure>
-  <p class="exemple-note" id="exemple-note">Chiffres d'exemple : remplacez-les par les vôtres.</p>
+  <p class="note-ex" id="exemple-note">Chiffres d'exemple : remplacez-les par les vôtres.</p>
 </div>
 </div>
-<div class="mini in" id="mini" aria-hidden="true"></div>
+<div class="mini cache" id="mini" aria-hidden="true"></div>
 </section>
 
 <style>
-.jb-band{background:var(--marine);color:#fff}
-.jb-band h2{color:#fff}
-.jb-band .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
-@media(max-width:900px){.jb-band .in{grid-template-columns:minmax(0,1fr)}}
-.jb-band p{color:#d5deea;max-width:62ch}
-.jb-chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:0}
-.jb-chiffres div{border-top:1px solid #34506f;padding-top:10px}
-.jb-chiffres dt{font-size:14px;color:#b9c7d8}
-.jb-chiffres dd{margin:2px 0 0;font-size:clamp(24px,2.6vw,32px);font-weight:650;color:#fff}
+.jb-band{color:#fff;padding:56px 0;background:radial-gradient(640px 320px at 90% 100%,rgba(255,193,46,.18),transparent 70%),linear-gradient(160deg,#0A2540 0%,#0E3361 100%)}
+.jb-band h2{color:#fff;font-size:clamp(26px,3vw,34px)}
+.jb-in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){.jb-in{grid-template-columns:minmax(0,1fr)}}
+.jb-band p{color:#D3DEEE;max-width:62ch}
+.jb-chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.06)}
+.jb-chiffres div{padding:16px 20px;border-top:1px solid rgba(255,255,255,.14)}
+.jb-chiffres div:nth-child(-n+2){border-top:0}
+.jb-chiffres div:nth-child(2n){border-left:1px solid rgba(255,255,255,.14)}
+.jb-chiffres dt{font-size:13px;font-weight:600;color:#B9C8DE}
+.jb-chiffres dd{margin:2px 0 0;font:800 clamp(22px,2.4vw,28px)/1.15 var(--police);color:#fff;letter-spacing:-.01em}
 .jb-chiffres dd.or{color:var(--or)}
-.jb-chiffres dd small{display:block;font-size:13px;font-weight:400;color:#b9c7d8}
-.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--or);color:#0a2540;font-weight:650;text-decoration:none;margin-top:20px}
-.cta:hover{background:#f2ae00}
-.cta:focus-visible{outline:3px solid #fff}
-.jb-band .petit{font-size:14px;color:#b9c7d8;margin-top:12px}
-.jb-band .petit a{color:#fff}
+.jb-chiffres dd small{display:block;font-size:12.5px;font-weight:600;color:#B9C8DE;letter-spacing:0;margin-top:3px}
+.jb-band .bouton{margin-top:24px}
+.jb-band .petit{font-size:14px;color:#B9C8DE;margin-top:14px;max-width:56ch}
 </style>
-<section class="band jb-band" id="jeanbrun">
-  <div class="in">
+<section class="jb-band" id="jeanbrun">
+  <div class="conteneur jb-in">
     <div>
       <h2>Le même budget en Jeanbrun Relance</h2>
       <p style="margin-top:14px" id="jb-texte">Un logement neuf de même prix, loué nu à un loyer plafonné, avec l'amortissement du dispositif Jeanbrun.</p>
-      <a class="cta" id="cta" href="https://www.jeanbrun-relance.fr/#recherche">Voir les appartements neufs pour cet effort</a>
+      <a class="bouton" id="cta" href="https://www.jeanbrun-relance.fr/#recherche">Voir les appartements neufs pour cet effort</a>
       <p class="petit" id="jb-conditions"></p>
     </div>
     <dl class="jb-chiffres" id="jb-chiffres"></dl>
@@ -259,94 +309,140 @@ figure{margin:0}
 </section>
 
 <style>
-.detail .tete-sec{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:end;margin-bottom:14px}
-.onglets{display:flex;flex-wrap:wrap;gap:6px}
-.onglets button{min-height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:99px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-.onglets button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.annees{width:100%;border-collapse:collapse;font-size:14.5px;min-width:640px}
-.annees th,.annees td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.detail{padding:60px 0}
+.tete-sec{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:end;margin-bottom:18px}
+.tete-sec h2{font-size:clamp(26px,3vw,32px)}
+.onglets{display:grid;grid-template-columns:repeat(3,auto);height:46px;border:1.5px solid var(--champ);border-radius:6px;overflow:hidden}
+.onglets button{border:0;background:var(--blanc);padding:0 18px;font-size:15px;font-weight:700;color:var(--texte-2);cursor:pointer}
+.onglets button+button{border-left:1.5px solid var(--champ)}
+.onglets button[aria-selected=true]{background:var(--marine);color:#fff}
+.tableau{overflow-x:auto}
+.annees{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.annees th{text-align:right;font-weight:700;color:var(--gris);font-size:12.5px;padding:7px 8px;border-bottom:2px solid var(--marine);white-space:nowrap}
+.annees td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--trait);white-space:nowrap}
 .annees th:first-child,.annees td:first-child{text-align:left;padding-left:0}
-.annees thead th{font-weight:600;border-bottom:2px solid var(--ink)}
-.annees tfoot td{font-weight:650;border-top:2px solid var(--ink)}
-.neg{color:var(--meu)}
+.annees tfoot td{font-weight:800;color:var(--marine);border-top:2px solid var(--marine)}
+.neg{color:#B42318}
 </style>
-<section class="band detail" id="detail">
-  <div class="in">
+<section class="detail" id="detail">
+  <div class="conteneur">
     <div class="tete-sec"><h2>Année par année</h2><div class="onglets" role="tablist" id="onglets"><button type="button" role="tab" data-k="nu" aria-selected="true">Nu</button><button type="button" role="tab" data-k="lmnp" aria-selected="false">Meublé</button><button type="button" role="tab" data-k="jeanbrun" aria-selected="false">Jeanbrun</button></div></div>
-    <div class="scroll"><table class="annees" id="annees"></table></div>
+    <div class="tableau"><table class="annees" id="annees"></table></div>
   </div>
 </section>
 
 <style>
-.regles{background:var(--panel)}
-.regles .grid{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px;min-width:720px}
-.regles th,.regles td{padding:11px 10px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-.regles thead th{font-family:Spectral,Georgia,serif;font-size:19px;font-weight:600;border-bottom:2px solid var(--ink)}
-.regles thead th.nu{color:var(--nu)}.regles thead th.meu{color:var(--meu)}.regles thead th.jb{color:var(--jb)}
-.regles tbody th{font-weight:600;width:16%;padding-left:0}
-.regles td em{font-style:normal;font-weight:600;color:var(--meu)}
+.regles{padding:60px 0 70px;background:var(--ciel-2);border-top:1px solid var(--trait)}
+.regles h2,.methode h2{margin:0 0 26px;font-size:clamp(26px,3vw,32px)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols>div{background:var(--blanc);border:1px solid var(--trait);border-radius:10px;padding:22px 22px 24px}
+.ico{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;margin-bottom:14px;font:800 15px/1 var(--police)}
+.ico.nu{background:var(--bleu-pale);color:var(--bleu-vif)}.ico.meu{background:var(--vert-pale);color:var(--vert)}.ico.jb{background:var(--or-pale);color:#9A6A00}
+.cols h3{margin:0 0 10px;font-size:17px;line-height:1.3}
+.cols dl{margin:0;display:grid;gap:10px;font-size:14.5px}
+.cols dt{font-weight:700;color:var(--texte)}
+.cols dd{margin:0;color:var(--texte-2)}
+.cols dd strong{color:var(--marine)}
 </style>
-<section class="band regles" id="regles">
-  <div class="in">
+<section class="regles" id="regles">
+  <div class="conteneur">
     <h2>Les règles appliquées</h2>
-    <div class="scroll">
-      <table class="grid">
-        <thead><tr><th scope="col"><span class="cache">Règle</span></th><th scope="col" class="nu">Location nue</th><th scope="col" class="meu">Location meublée (LMNP)</th><th scope="col" class="jb">Jeanbrun Relance</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Régime simplifié</th><td>Micro-foncier : 30 % d'abattement, jusqu'à 15 000 € de loyers par an</td><td>Micro-BIC : 50 % d'abattement, jusqu'à 83 600 € de recettes par an</td><td>Réel obligatoire</td></tr>
-          <tr><th scope="row">Régime réel</th><td>Charges et intérêts déduits ; pas d'amortissement</td><td>Charges, intérêts et amortissement déduits</td><td>Charges, intérêts et amortissement déduits</td></tr>
-          <tr><th scope="row">Amortissement</th><td>Aucun</td><td><em>Loi de finances 2027 :</em> locaux plafonnés à 2,5 % par an et 10 000 € par foyer ; mobilier sur 7 ans</td><td>3,5 % de 80 % du prix par an, jusqu'à 10 000 €</td></tr>
-          <tr><th scope="row">Excédent de charges</th><td>Déficit imputable sur le revenu global jusqu'à 10 700 € par an (hors intérêts), le reste reporté</td><td>Déficit reporté sur les seuls revenus meublés ; <em>amortissement non déduit perdu</em> (plus de report à partir de 2027)</td><td>Déficit imputable sur le revenu global jusqu'à 10 700 € par an, le reste reporté</td></tr>
-          <tr><th scope="row">Prélèvements sociaux</th><td>17,2 %</td><td>18,6 % depuis 2026</td><td>17,2 %</td></tr>
-          <tr><th scope="row">Plus-value à la revente</th><td>Régime des particuliers : abattements pour durée de détention, exonération d'impôt après 22 ans et de prélèvements sociaux après 30 ans</td><td>Même régime, mais les amortissements des locaux déduits sont réintégrés (depuis 2025)</td><td>Même régime, amortissements non réintégrés</td></tr>
-          <tr><th scope="row">Conditions</th><td>Aucune</td><td>Bail meublé ; recettes sous les seuils du statut non professionnel</td><td>Logement neuf, loyer plafonné, locataire sous plafond de ressources, 9 ans de location ; TVA à 10 % sur le neuf</td></tr>
-        </tbody>
-      </table>
+    <div class="cols">
+      <div>
+        <span class="ico nu" aria-hidden="true">Nu</span>
+        <h3>Location nue</h3>
+        <dl>
+          <dt>Micro-foncier</dt><dd>30&nbsp;% d'abattement, jusqu'à 15&nbsp;000&nbsp;€ de loyers par an.</dd>
+          <dt>Régime réel</dt><dd>Charges et intérêts déduits, sans amortissement. Déficit imputable sur le revenu global jusqu'à 10&nbsp;700&nbsp;€ par an (hors intérêts), le reste reporté.</dd>
+          <dt>Prélèvements sociaux</dt><dd>17,2&nbsp;%.</dd>
+          <dt>Revente</dt><dd>Plus-value des particuliers : exonération d'impôt après 22 ans, de prélèvements sociaux après 30 ans.</dd>
+        </dl>
+      </div>
+      <div>
+        <span class="ico meu" aria-hidden="true">LM</span>
+        <h3>Location meublée (LMNP)</h3>
+        <dl>
+          <dt>Micro-BIC</dt><dd>50&nbsp;% d'abattement, jusqu'à 83&nbsp;600&nbsp;€ de recettes par an.</dd>
+          <dt>Régime réel, loi de finances 2027</dt><dd><strong>Amortissement des locaux plafonné à 2,5&nbsp;% par an et 10&nbsp;000&nbsp;€ par foyer</strong> ; mobilier amorti sur 7 ans. L'amortissement non déduit est perdu ; le déficit ne s'impute que sur les revenus meublés.</dd>
+          <dt>Prélèvements sociaux</dt><dd>18,6&nbsp;% depuis 2026.</dd>
+          <dt>Revente</dt><dd>Même régime, mais les amortissements des locaux déduits sont réintégrés dans la plus-value.</dd>
+        </dl>
+      </div>
+      <div>
+        <span class="ico jb" aria-hidden="true">JR</span>
+        <h3>Jeanbrun Relance</h3>
+        <dl>
+          <dt>Logement</dt><dd>Neuf, TVA à 10&nbsp;%, loué nu 9 ans à un locataire sous plafond de ressources.</dd>
+          <dt>Amortissement</dt><dd>3,5&nbsp;% de 80&nbsp;% du prix par an, jusqu'à 10&nbsp;000&nbsp;€. Déficit imputable sur le revenu global jusqu'à 10&nbsp;700&nbsp;€.</dd>
+          <dt>Loyer</dt><dd>Plafond intermédiaire majoré de 10&nbsp;%, selon la zone et la surface.</dd>
+          <dt>Revente</dt><dd>Amortissements non réintégrés dans la plus-value.</dd>
+        </dl>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-.methode .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
-@media(max-width:900px){.methode .in{grid-template-columns:minmax(0,1fr)}}
-.methode ul{margin:14px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--ink2);font-size:15px}
-.methode li strong{color:var(--ink);font-weight:600}
+.methode{padding:60px 0 70px}
+.methode .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 48px}
+@media(max-width:900px){.methode .cols2{grid-template-columns:minmax(0,1fr)}}
+.methode h3{font-size:17px;margin-bottom:10px}
+.methode ul{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--texte-2);font-size:15px}
+.methode li strong{color:var(--texte)}
+.sources{margin-top:22px;font-size:14px;color:var(--gris)}
 </style>
-<section class="band methode" id="methode">
-  <div class="in">
-    <div>
-      <h2>Méthode</h2>
-      <ul>
-        <li><strong>Impôt :</strong> calculé avec le barème complet (parts, décote, plafonnement du quotient familial), en comparant l'impôt du foyer avec et sans l'investissement, chaque année.</li>
-        <li><strong>Régime :</strong> « le plus avantageux » retient, pour toute la durée, celui qui laisse le plus grand enrichissement net, parmi ceux auxquels les loyers donnent droit.</li>
-        <li><strong>Effort d'épargne :</strong> crédit, assurance et charges, moins les loyers encaissés, plus l'impôt supplémentaire (ou moins l'économie d'impôt), en moyenne par mois.</li>
-        <li><strong>Enrichissement net :</strong> ce qui reste à la revente (prix de vente moins capital restant dû et impôt de plus-value), moins l'apport et la somme des efforts d'épargne.</li>
-        <li><strong>Revente :</strong> prix d'achat revalorisé chaque année ; forfaits de 7,5 % de frais et de 15 % de travaux après 5 ans pour la plus-value ; frais de vente non comptés.</li>
-        <li><strong>Jeanbrun Relance :</strong> mêmes hypothèses que le site jeanbrun-relance.fr. Le logement neuf est acheté au même prix, TVA à 10 % comprise, et se revend sur la base de sa valeur à TVA 20 %. Le loyer retenu est le plus bas du loyer nu saisi et du plafond.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>Limites</h2>
-      <ul>
-        <li>Simulation indicative, qui ne remplace pas l'avis d'un conseiller en gestion de patrimoine ou d'un expert-comptable.</li>
-        <li>Le texte de la loi de finances 2027 peut encore changer après la décision du Conseil constitutionnel.</li>
-        <li>Les autres revenus fonciers ou meublés du foyer ne sont pas pris en compte. La CSG déductible et la fin des déficits reportés après 10 ans non plus.</li>
-        <li>Le LMNP suppose des recettes inférieures à 23 000 € par an ou aux autres revenus d'activité du foyer (sinon, statut professionnel).</li>
-      </ul>
-      <p style="margin-top:16px;font-size:14px;color:var(--ink2)">Sources : <a href="https://www.francetransactions.com/actus/actualites-fiscales/lmnp-2027.html">LMNP 2027, texte définitif</a> · <a href="https://www.pap.fr/actualites/proprietaires-vous-echapperez-a-la-hausse-de-la-csg-en-2026-sauf-si/a29229">prélèvements sociaux 2026</a> · <a href="https://www.moneyvox.fr/immobilier/actualites/111705/budget-2027-trois-changements-pour-le-dispositif-investissement-locatif-jeanbrun">Jeanbrun dans le budget 2027</a></p>
+<section class="methode" id="methode">
+  <div class="conteneur">
+    <h2>Méthode et limites</h2>
+    <div class="cols2">
+      <div>
+        <h3>Comment c'est calculé</h3>
+        <ul>
+          <li><strong>Impôt :</strong> barème complet (parts, décote, plafonnement du quotient familial), en comparant chaque année l'impôt du foyer avec et sans l'investissement.</li>
+          <li><strong>Régime :</strong> « le plus avantageux » retient, pour toute la durée, celui qui laisse le plus grand enrichissement net parmi ceux auxquels les loyers donnent droit.</li>
+          <li><strong>Effort d'épargne :</strong> crédit, assurance et charges, moins les loyers, plus l'impôt supplémentaire ou moins l'économie d'impôt, en moyenne par mois.</li>
+          <li><strong>Enrichissement net :</strong> prix de revente moins capital restant dû et impôt de plus-value, moins l'apport et la somme des efforts d'épargne.</li>
+          <li><strong>Revente :</strong> prix revalorisé chaque année ; forfaits de 7,5&nbsp;% de frais et de 15&nbsp;% de travaux après 5 ans ; frais de vente non comptés.</li>
+          <li><strong>Jeanbrun Relance :</strong> hypothèses du site jeanbrun-relance.fr. Logement neuf acheté au même prix, TVA à 10&nbsp;% comprise, revendu sur la base de sa valeur à TVA 20&nbsp;% ; loyer au plus bas du loyer nu saisi et du plafond.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Limites</h3>
+        <ul>
+          <li>Simulation indicative, qui ne remplace pas l'avis d'un conseiller en gestion de patrimoine ou d'un expert-comptable.</li>
+          <li>La loi de finances 2027 n'est pas encore promulguée : son texte peut changer après la décision du Conseil constitutionnel.</li>
+          <li>Les autres revenus fonciers ou meublés du foyer ne sont pas pris en compte, ni la CSG déductible, ni la fin des déficits reportés après 10 ans.</li>
+          <li>Le LMNP suppose des recettes inférieures à 23&nbsp;000&nbsp;€ par an ou aux revenus d'activité du foyer ; au-delà, le statut devient professionnel.</li>
+        </ul>
+        <p class="sources">Sources : <a href="https://www.francetransactions.com/actus/actualites-fiscales/lmnp-2027.html">LMNP 2027, texte définitif</a> · <a href="https://www.pap.fr/actualites/proprietaires-vous-echapperez-a-la-hausse-de-la-csg-en-2026-sauf-si/a29229">prélèvements sociaux 2026</a> · <a href="https://www.moneyvox.fr/immobilier/actualites/111705/budget-2027-trois-changements-pour-le-dispositif-investissement-locatif-jeanbrun">Jeanbrun dans le budget 2027</a></p>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-.pied{border-top:1px solid var(--rule);font-size:14px;color:var(--ink2)}
-.pied .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
-.pied a{color:var(--ink2)}
+.pied{background:var(--nuit);color:#A9BBD2;padding:48px 0 30px;font-size:14px}
+.pied a{color:#DCE6F2;text-decoration:none}.pied a:hover{color:var(--or);text-decoration:underline}
+.pied-grille{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:30px;padding-bottom:28px;border-bottom:1px solid rgba(255,255,255,.12)}
+@media(max-width:800px){.pied-grille{grid-template-columns:minmax(0,1fr)}}
+.pied .marque{color:#fff}.pied .logo{background:#fff;color:var(--marine)}.pied .logo sup{color:var(--or-fonce)}.pied .mot small{color:#9FB3CC}
+.pied-marque p{margin:14px 0 0;max-width:42ch}
+.pied-titre{margin:0 0 12px;color:#fff;font-weight:800;font-size:15px}
+.pied ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.pied-legal{padding-top:22px;font-size:12.5px;color:#8296B0}
 </style>
-<footer class="band pied">
-  <div class="in">
-    <span>Meublé ou nu, un outil de la galaxie <a href="https://www.jeanbrun-relance.fr/?utm_source=meuble-ou-nu&amp;utm_medium=satellite&amp;utm_campaign=comparateur-lmnp">Jeanbrun Relance</a>. Simulation indicative.</span>
-    <span><a href="https://www.jeanbrun-relance.fr/dispositifs/lmnp?utm_source=meuble-ou-nu&amp;utm_medium=satellite&amp;utm_campaign=comparateur-lmnp">Jeanbrun ou LMNP : le guide</a> · <a href="https://www.jeanbrun-relance.fr/mentions-legales.html">Mentions légales</a></span>
+<footer class="pied">
+  <div class="conteneur">
+    <div class="pied-grille">
+      <div class="pied-marque">
+        <a class="marque" href="#outil"><span class="logo" aria-hidden="true">M<sup>N</sup></span><span class="mot">Meublé ou nu<small>Comparateur LMNP et location nue</small></span></a>
+        <p>Un outil de la galaxie Jeanbrun Relance : comparez meublé et location nue, puis découvrez les appartements neufs éligibles au Jeanbrun.</p>
+      </div>
+      <div><p class="pied-titre">Le comparateur</p><ul><li><a href="#outil">Comparer meublé et nu</a></li><li><a href="#detail">Année par année</a></li><li><a href="#regles">Les règles 2027</a></li><li><a href="#methode">Méthode et limites</a></li></ul></div>
+      <div><p class="pied-titre">Jeanbrun Relance</p><ul><li><a href="https://www.jeanbrun-relance.fr/?utm_source=meuble-ou-nu&amp;utm_medium=satellite&amp;utm_campaign=comparateur-lmnp">Simuler un investissement Jeanbrun</a></li><li><a href="https://www.jeanbrun-relance.fr/dispositifs/lmnp?utm_source=meuble-ou-nu&amp;utm_medium=satellite&amp;utm_campaign=comparateur-lmnp">Jeanbrun ou LMNP : le guide</a></li><li><a href="https://www.jeanbrun-relance.fr/jeanbrun/budget-2027?utm_source=meuble-ou-nu&amp;utm_medium=satellite&amp;utm_campaign=comparateur-lmnp">Jeanbrun 2027 : ce qui change</a></li><li><a href="https://www.jeanbrun-relance.fr/mentions-legales">Mentions légales</a></li></ul></div>
+    </div>
+    <div class="pied-legal"><p>Simulation indicative, non contractuelle, qui ne constitue pas un conseil fiscal. Règles de la loi de finances pour 2027 adoptée le 18 décembre 2026, sous réserve de sa promulgation.</p></div>
   </div>
 </footer>
 
