@@ -104,6 +104,24 @@
   liste.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choisir(+li.dataset.i); } });
   lieu.addEventListener('blur', () => setTimeout(() => { suggestions = []; afficherSuggestions(); }, 120));
 
+  /* Critères pré-remplis depuis un outil de la galaxie (comparateur meublé ou nu) :
+     /?revenus=75000&couple=1&enfants=1&apport=10000&effort=300&imposable=…&lancer=1 */
+  try {
+    const q = new URLSearchParams(location.search);
+    const entier = (k, max) => { const n = parseInt(String(q.get(k) || '').replace(/[^\d]/g, ''), 10); return Number.isFinite(n) ? Math.min(n, max) : null; };
+    const poser = (id, n) => { const el = $('#' + id); if (el && n != null) { el.value = NF.format(n); el.dispatchEvent(new Event('input', { bubbles: true })); } };
+    poser('revenus', entier('revenus', 99999999));
+    poser('apport', entier('apport', 99999999));
+    const eff = entier('effort', EFFORT_MAX);
+    if (eff != null) { poser('effort', Math.max(50, eff)); curseur.value = Math.max(50, eff); }
+    const imp = entier('imposable', 99999999);
+    if (imp) { poser('imposable', imp); $('#affiner').hidden = false; $('#ouvrir-affiner').setAttribute('aria-expanded', 'true'); }
+    const enf = entier('enfants', 10);
+    if (enf != null) enfants.value = String(enf);
+    if (q.get('couple') === '0' || q.get('couple') === '1') { const r = document.querySelector(`input[name="couple"][value="${q.get('couple')}"]`); if (r) r.checked = true; }
+    if (q.get('lancer') === '1' && q.get('revenus')) setTimeout(() => $('#recherche').requestSubmit(), 0);
+  } catch { /* paramètres illisibles : formulaire par défaut */ }
+
   /* Ville pré-remplie depuis une page ville : /?ville=Lyon */
   try {
     const params = new URLSearchParams(location.search);
