@@ -14055,7 +14055,8 @@ var require_promoteurs = __commonJS({
       { id: "ga-smart-building", nom: "GA Smart Building", site: "https://www.ga-smartbuilding.com", collecte: false, motif: "connexion refus\xE9e par le site, activit\xE9 surtout tertiaire", candidats: ["https://www.ga-smartbuilding.com", "https://www.groupe-ga.com"] },
       // ajoutés à la collecte le 23/12/2026, un passage chacun
       { id: "ogic", nom: "Ogic", site: "https://www.ogic.fr" },
-      { id: "quartus", nom: "Quartus", site: "https://www.quartus-residentiel.fr" },
+      // Quartus : 38 pages programme dans le plan du site ; lots lus dans le HTML par un lecteur dédié (src/scraper/lecteurs.js)
+      { id: "quartus", nom: "Quartus", site: "https://quartus-residentiel.fr", motifProgramme: "^/programme-immobilier-neuf/[^/]+/?$", rendu: false, calibre: true },
       // hors de la liste
       { id: "promogim", nom: "Promogim", site: "https://www.promogim.fr", actif: false },
       // Promoteurs ajoutés le 23/12/2026 : collectés chaque nuit par passages groupés (reseau: true, voir NB_PASSAGES), avec les réglages
