@@ -9,7 +9,7 @@
   const nombre = v => { const n = Number(String(v || '').replace(/[^\d,.]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bst\b/g, 'saint').replace(/[^a-z0-9]+/g, ' ').trim();
   const ZONES = [['A', 'Zone A et A bis', 'grandes agglomérations'], ['B1', 'Zone B1', 'grandes villes'], ['B2', 'Zone B2', 'villes moyennes'], ['C', 'Zone C', 'reste du territoire']];
-  const TYPOS = [['tous', 'Tous'], ['T1', 'Studio, T1'], ['T2', 'T2'], ['T3', 'T3'], ['T4', 'T4'], ['T5', 'T5 et +'], ['maison', 'Maison']];
+  const TYPOS = [['tous', 'Tous'], ['T1', 'Studio, T1'], ['T2', 'T2'], ['T3', 'T3'], ['T4', 'T4'], ['T5', 'T5 et +']];
   const PAR_PAGE = 24;
 
   let offre = null, params = F.normaliserParametres({}), bareme = F.BAREME_PTZ, lieux = new Map();
@@ -18,7 +18,6 @@
   /* ---------- offre ---------- */
   function typoDe(l) {
     const t = String(l.typologie || '').toUpperCase();
-    if (/MAISON|VILLA/.test(t)) return 'maison';
     const p = l.pieces != null ? +l.pieces : /STUDIO/.test(t) ? 1 : +((t.match(/T\s*(\d)/) || [])[1]) || null;
     if (!p) return null;
     return p <= 1 ? 'T1' : p >= 5 ? 'T5' : 'T' + p;
@@ -27,8 +26,9 @@
     const progs = (o.programmes || []).map(p => ({ nom: p[0], promoteur: (o.promoteurs || {})[p[1]] || '', ville: p[2], cp: p[3], dep: p[4], zone: p[5], lat: p[6], lng: p[7], image: p[8], livraison: p[9], accession: !!p[10], url: p[11] }));
     const lots = (o.lots || []).map(l => {
       const p = progs[l[1]];
-      const lot = { id: l[0], p, typologie: l[2], pieces: l[3], surface: l[4], etage: l[5], prix: l[6], tva: l[7], prixReduit: l[8], tvaReduite: l[9], occupant: !!l[10], url: l[11] };
+      const lot = { id: l[0], p, typologie: l[2], pieces: l[3], surface: l[4], etage: l[5], prix: l[6], tva: l[7], prixReduit: l[8], tvaReduite: l[9], occupant: !!l[10], url: l[11], annexes: l[12] || null, maison: !!l[13] };
       lot.typo = typoDe(lot);
+      lot.nbPieces = lot.pieces != null ? +lot.pieces : lot.typo ? (lot.typo === 'T5' ? 5 : +lot.typo.slice(1)) : null;
       return lot;
     }).filter(l => l.p && l.prix > 0);
     return { maj: o.maj, source: o.source, progs, lots };
@@ -71,6 +71,19 @@
     return norm(l.p.ville) === norm(lieu.ville) && l.p.dep === lieu.dep;
   }
 
+  /* ---------- critères du projet ---------- */
+  function criteres() {
+    const type = (document.querySelector('input[name="type"]:checked') || {}).value || 'tous';
+    return { type, pieces: +$('#pieces').value || 0, surface: nombre($('#surface').value), prixMax: nombre($('#prixmax').value) };
+  }
+  function correspond(l, c) {
+    if (c.type === 'maison' && !l.maison) return false;
+    if (c.type === 'appartement' && l.maison) return false;
+    if (c.pieces && !(l.nbPieces >= c.pieces)) return false;
+    if (c.surface && !(+l.surface >= c.surface)) return false;
+    return true;
+  }
+
   /* ---------- saisie ---------- */
   function saisie() {
     const net = nombre($('#net').value);
@@ -89,10 +102,11 @@
     for (const l of lots) { const z = F.zonePTZ(l.p.zone); if (z) n[z] = (n[z] || 0) + 1; }
     return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || null;
   }
-  function afficherBudget(s, zoneLieu, lieuTexte, lieuDep) {
+  function afficherBudget(s, zoneLieu, lieuTexte, lieuDep, maison) {
+    const typ = maison ? 'Maison' : 'T3';
     const caps = ZONES.map(([z]) => {
-      const cap = F.capacite(s, params, z);
-      return { z, cap, plan: cap ? F.planFinancement({ prix: cap, zone: z, typologie: 'T3' }, s, params) : null };
+      const cap = F.capacite(s, params, z, typ);
+      return { z, cap, plan: cap ? F.planFinancement({ prix: cap, zone: z, typologie: typ }, s, params) : null };
     });
     $('#zones').innerHTML = caps.map((c, i) => `<div class="zone${c.z === zoneLieu ? ' active' : ''}"><span class="z">${ZONES[i][1]}</span><span class="d">${ZONES[i][2]}</span><span class="v">${c.cap ? eur(c.cap) : '—'}</span><span class="p">${!c.plan ? 'Budget non finançable' : c.plan.ptz ? `dont PTZ ${eur(c.plan.ptz)}` : params.ptz ? 'sans PTZ' : 'PTZ non intégré'}</span></div>`).join('');
     const ref = caps.find(c => c.z === (zoneLieu || 'B1'));
@@ -102,7 +116,7 @@
     texte += zoneLieu && lieuTexte ? (lieuDep ? `, pour un logement dans le secteur choisi (surtout en zone ${zoneLieu}).` : `, pour un logement à ${esc(lieuTexte)} (zone ${zoneLieu}).`) : '.';
     if (p && p.ptzInfo) texte += p.ptz ? ` Vous êtes en tranche ${p.ptzInfo.tranche} du PTZ : ${Math.round(p.ptzInfo.quotite * 100)}\u00a0% du coût de l'opération, différé de ${p.ptzDiffere} ans.` : p.ptzInfo.motif ? ` PTZ : ${p.ptzInfo.motif.charAt(0).toLowerCase() + p.ptzInfo.motif.slice(1)}.` : '';
     $('#budget-texte').innerHTML = texte;
-    $('#zones-note').textContent = `Budget maximal pour un appartement neuf, frais de notaire (${String(params.fraisNotaire).replace('.', ',')} %), frais de dossier et caution compris, prêt principal sur ${params.duree} ans à ${String(params.taux).replace('.', ',')} %.`;
+    $('#zones-note').textContent = `Budget maximal pour ${maison ? 'une maison neuve' : 'un appartement neuf'}, frais de notaire (${String(params.fraisNotaire).replace('.', ',')} %), frais de dossier et caution compris, prêt principal sur ${params.duree} ans à ${String(params.taux).replace('.', ',')} %.`;
   }
 
   /* ---------- liste ---------- */
@@ -113,12 +127,16 @@
     const lieu = offre ? trouverLieu($('#lieu').value) : null;
     const rayon = +$('#rayon').value;
     const reduit = $('#reduit').checked;
-    const lots = offre ? offre.lots.filter(l => dansLieu(l, lieu, rayon)) : [];
+    const c = criteres();
+    const lots = offre ? offre.lots.filter(l => dansLieu(l, lieu, rayon) && correspond(l, c)) : [];
     const lieuTexte = lieu ? (lieu.type === 'dep' ? `${DEP[lieu.code] || lieu.code}` : lieu.ville) : '';
-    afficherBudget(s, lieu ? zoneDuLieu(lots) : null, lieuTexte, !!lieu && lieu.type === 'dep');
-    const entrees = lots.map(l => ({ prix: reduit && l.prixReduit ? l.prixReduit : l.prix, zone: l.p.zone, typologie: l.typologie, l, reduit: reduit && !!l.prixReduit }));
+    afficherBudget(s, lieu ? zoneDuLieu(lots) : null, lieuTexte, !!lieu && lieu.type === 'dep', c.type === 'maison');
+    const entrees = lots.map(l => {
+      const r = reduit && !!l.prixReduit;
+      return { prix: r ? l.prixReduit : l.prix, zone: l.p.zone, typologie: l.typologie, maison: l.maison, aide: r || l.occupant || l.p.accession || (+l.tva > 0 && +l.tva < 0.1), l, reduit: r };
+    }).filter(e => !c.prixMax || e.prix <= c.prixMax);
     resultats = F.financerLots(entrees, s, params).map(r => ({ e: r.lot, plan: r.plan }));
-    resultats.lieu = lieu; resultats.lieuTexte = $('#lieu').value.trim() && !lieu ? $('#lieu').value.trim() : '';
+    resultats.criteres = c; resultats.lieu = lieu; resultats.lieuTexte = $('#lieu').value.trim() && !lieu ? $('#lieu').value.trim() : '';
     affiches = PAR_PAGE; calcule = true;
     $('#budget').classList.remove('cache'); $('#logements').classList.remove('cache');
     afficherListe();
@@ -129,6 +147,13 @@
     surface: (a, b) => (b.e.l.surface || 0) - (a.e.l.surface || 0),
     effort: (a, b) => (a.plan.tauxEffort ?? 999) - (b.plan.tauxEffort ?? 999)
   };
+  // « 153 logements neufs (149 appartements, 4 maisons) », « 4 maisons neuves », « 24 appartements neufs »
+  function libelleNature() {
+    const n = resultats.length, m = resultats.filter(r => r.e.l.maison).length, a = n - m, s = k => (k > 1 ? 's' : '');
+    if (m && !a) return `${nb(m)} maison${s(m)} neuve${s(m)}`;
+    if (a && !m) return `${nb(a)} appartement${s(a)} neuf${s(a)}`;
+    return `${nb(n)} logement${s(n)} neuf${s(n)}${m && a ? ` (${nb(a)} appartement${s(a)}, ${nb(m)} maison${s(m)})` : ''}`;
+  }
   function afficherListe() {
     if (!calcule) return;
     const seulement = $('#financables').checked;
@@ -139,13 +164,13 @@
     const nFin = resultats.filter(r => r.plan.finançable).length;
     const ou = resultats.lieu ? (resultats.lieu.type === 'dep' ? `dans le département ${esc(resultats.lieu.code)}${DEP[resultats.lieu.code] ? ` (${esc(DEP[resultats.lieu.code])})` : ''}` : `à ${esc(resultats.lieu.ville)} et dans un rayon de ${$('#rayon').value}\u00a0km`) : 'en France';
     $('#compte').innerHTML = !offre ? 'Les logements ne sont pas disponibles pour le moment.' : resultats.lieuTexte ? `Aucun lieu ne correspond à « ${esc(resultats.lieuTexte)} » : logements de toute la France.` :
-      `${nb(resultats.length)} logement${resultats.length > 1 ? 's' : ''} neuf${resultats.length > 1 ? 's' : ''} ${ou}, dont <b>${nb(nFin)}</b> finançable${nFin > 1 ? 's' : ''} avec votre plan.`;
+      `${libelleNature()} ${ou}, dont <b>${nb(nFin)}</b> finançable${nFin > 1 ? 's' : ''} avec votre plan.`;
     const compte = t => resultats.filter(r => t === 'tous' || r.e.l.typo === t).filter(r => !seulement || r.plan.finançable).length;
     $('#typos').innerHTML = TYPOS.map(([k, lib]) => { const n = compte(k); return k !== 'tous' && !n && typo !== k ? '' : `<button type="button" data-typo="${k}" aria-pressed="${typo === k}">${lib} · ${nb(n)}</button>`; }).join('');
     $('#opt-reduit').classList.toggle('cache', !resultats.some(r => r.e.l.prixReduit));
     const zone = $('#lots');
     if (!visibles.length) {
-      zone.innerHTML = `<div class="vide" style="grid-column:1/-1">${!offre ? 'Les logements n\u2019ont pas pu être chargés. Votre budget ci-dessus reste valable ; réessayez dans un instant.' : seulement && parTypo.length ? 'Aucun logement de ce secteur n\u2019entre dans votre budget. Élargissez le rayon, ajoutez de l\u2019apport ou décochez « Seulement ceux que je peux financer » pour voir l\u2019effort nécessaire.' : 'Aucun logement neuf relevé dans ce secteur pour le moment. Élargissez le rayon ou cherchez par département.'}</div>`;
+      zone.innerHTML = `<div class="vide" style="grid-column:1/-1">${!offre ? 'Les logements n\u2019ont pas pu être chargés. Votre budget ci-dessus reste valable ; réessayez dans un instant.' : seulement && parTypo.length ? 'Aucun logement de ce secteur n\u2019entre dans votre budget. Élargissez le rayon, ajoutez de l\u2019apport ou décochez « Seulement ceux que je peux financer » pour voir l\u2019effort nécessaire.' : 'Aucun logement neuf ne correspond à ces critères dans ce secteur pour le moment. Élargissez le rayon, cherchez par département ou assouplissez le type de bien, le nombre de pièces ou la surface.'}</div>`;
       $('#plus').classList.add('cache');
       return;
     }
@@ -168,8 +193,8 @@
   const etage = e => e == null ? '' : +e === 0 ? 'rez-de-chaussée' : `${e}${+e === 1 ? 'er' : 'e'} étage`;
   function carte(r) {
     const { e, plan } = r, l = e.l, p = l.p;
-    const typoTxt = l.typologie ? String(l.typologie).replace(/^T1$/i, 'T1').replace(/^STUDIO$/i, 'Studio') : 'Logement';
-    const carac = [l.pieces ? `${l.pieces} pièce${l.pieces > 1 ? 's' : ''}` : '', l.surface ? `${String(l.surface).replace('.', ',')}\u00a0m²` : '', etage(l.etage), p.livraison ? `livraison ${esc(p.livraison)}` : ''].filter(Boolean).join(' · ');
+    const typoTxt = (l.maison ? 'Maison ' : '') + (l.typo ? (l.typo === 'T5' && l.nbPieces > 5 ? 'T' + l.nbPieces : l.typo) : l.maison ? '' : 'Logement');
+    const carac = [l.nbPieces ? `${l.nbPieces} pièce${l.nbPieces > 1 ? 's' : ''}` : '', l.surface ? `${String(l.surface).replace('.', ',')}\u00a0m²` : '', l.annexes ? `extérieur ${String(l.annexes).replace('.', ',')}\u00a0m²` : '', l.maison ? '' : etage(l.etage), p.livraison ? `livraison ${esc(p.livraison)}` : ''].filter(Boolean).join(' · ');
     const total = plan.apport + plan.ptz + plan.actionLogement + plan.principal || 1;
     const seg = [['var(--ap)', plan.apport, 'Apport'], ['var(--ptz)', plan.ptz, 'PTZ'], ['var(--al)', plan.actionLogement, 'Action Logement'], ['var(--pp)', plan.principal, `Prêt principal ${params.duree} ans`]].filter(s => s[1] > 0);
     const effort = plan.tauxEffort ?? 0, trop = !plan.finançable;
@@ -239,17 +264,23 @@
   $('#typos').addEventListener('click', e => { const b = e.target.closest('button[data-typo]'); if (!b) return; typo = b.dataset.typo; affiches = PAR_PAGE; afficherListe(); });
   for (const id of ['#financables', '#tri']) $(id).addEventListener('change', () => { affiches = PAR_PAGE; afficherListe(); });
   $('#reduit').addEventListener('change', () => calculer());
-  for (const id of ['#lieu', '#rayon', '#personnes', '#primo', '#al']) $(id).addEventListener('change', () => { if (calcule) calculer(); });
+  for (const id of ['#lieu', '#rayon', '#personnes', '#primo', '#al', '#pieces', '#surface', '#prixmax']) $(id).addEventListener('change', () => { if (calcule) calculer(); });
+  document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', () => { if (calcule) calculer(); }));
+  for (const id of ['#surface', '#prixmax']) $(id).addEventListener('blur', e => formater(e.target));
   $('#plus').addEventListener('click', () => { affiches += PAR_PAGE; afficherListe(); });
   document.addEventListener('error', e => { const i = e.target; if (i && i.tagName === 'IMG') { if (i.parentNode) i.parentNode.classList.add('sans-image'); i.remove(); } }, true);
 
-  // lien avec paramètres : ?net=3500&apport=20000&personnes=2&lieu=Caen (14)
+  // lien avec paramètres : ?net=3500&apport=20000&personnes=2&lieu=Caen (14)&type=maison&pieces=3&surface=60&prixmax=280000
   function depuisAdresse() {
     const q = new URLSearchParams(location.search);
     if (q.get('net')) $('#net').value = nb(nombre(q.get('net')));
     if (q.get('apport')) $('#apport').value = nb(nombre(q.get('apport')));
     if (q.get('personnes')) $('#personnes').value = String(Math.min(8, Math.max(1, +q.get('personnes') || 2)));
     if (q.get('lieu')) $('#lieu').value = q.get('lieu');
+    const t = q.get('type'); if (t === 'maison' || t === 'appartement') document.querySelector(`input[name="type"][value="${t}"]`).checked = true;
+    if (q.get('pieces')) $('#pieces').value = String(Math.min(5, Math.max(0, parseInt(q.get('pieces'), 10) || 0)));
+    if (q.get('surface')) $('#surface').value = nb(nombre(q.get('surface')));
+    if (q.get('prixmax')) $('#prixmax').value = nb(nombre(q.get('prixmax')));
     majRFR();
     return !!q.get('net');
   }

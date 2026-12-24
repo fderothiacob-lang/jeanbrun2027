@@ -121,7 +121,8 @@ function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT) {
   const s = saisieBrute && saisieBrute._normalisee ? saisieBrute : normaliserSaisie(saisieBrute);
   const P = parametres._normalises ? parametres : normaliserParametres(parametres);
   const prix = Math.round(+lot.prix || 0);
-  const individuel = /maison|villa|individuel/i.test(String(lot.typologie || ''));
+  // maison individuelle neuve : quotités du PTZ réduites, sauf en accession aidée ou à TVA réduite (barème du collectif)
+  const individuel = (lot.maison === true || /maison|villa|individuel/i.test(String(lot.typologie || ''))) && !lot.aide;
   const fraisNotaire = Math.round(prix * P.fraisNotaire / 100);
   const cout = prix + fraisNotaire;
   const besoin = cout + P.fraisDossier - s.apport; // à financer par les prêts (hors cautionnement)

@@ -90,6 +90,7 @@ function ouvrir(fichier = process.env.DB_PATH || path.join(__dirname, '../../dat
   if (!colLots.includes('tva_reduite')) db.exec('ALTER TABLE lots ADD COLUMN tva_reduite REAL');
   if (!colLots.includes('occupant')) db.exec('ALTER TABLE lots ADD COLUMN occupant INTEGER NOT NULL DEFAULT 0');
   if (!colLots.includes('perimetre')) db.exec('ALTER TABLE lots ADD COLUMN perimetre INTEGER NOT NULL DEFAULT 1');
+  if (!colLots.includes('nature')) db.exec("ALTER TABLE lots ADD COLUMN nature TEXT NOT NULL DEFAULT 'appartement'");
   return db;
 }
 function fermer() { if (db) { db.close(); db = null; } }

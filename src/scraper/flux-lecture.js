@@ -258,7 +258,9 @@ const lien = v => { const s = espaces(v); return /^https?:\/\/\S+$/i.test(s) ? s
 const slug = s => sansAccents(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const INDISPONIBLE = /vendu|r[eé]serv|option|bloqu|indispo|acte|sign[eé]|pr[eé]-?r[eé]serv/i;
-const PAS_APPARTEMENT = /maison|villa|pavillon|parking|stationnement|box|garage|cave|cellier|commerce|local|bureau|terrain/i;
+const PAS_APPARTEMENT = /parking|stationnement|box|garage|cave|cellier|commerce|local|bureau|terrain/i;
+// maisons : gardées avec nature « maison » (site résidence principale), écartées de l'offre Jeanbrun à l'export
+const MAISON = /maison|villa|pavillon/i;
 
 /* ---------- matrice (Excel, CSV) → lignes nommées ---------- */
 function versLignes(matrice) {
@@ -319,7 +321,8 @@ function interpreter(lignes, { site = null, entetes = null } = {}) {
     if (statut && INDISPONIBLE.test(statut)) { ignorer(`lot ${statut.toLowerCase()}`); continue; }
     const nature = espaces(val(l, 'nature'));
     const typoBrute = val(l, 'typologie');
-    if (PAS_APPARTEMENT.test(nature) || (typeof typoBrute === 'string' && PAS_APPARTEMENT.test(typoBrute))) { ignorer(`pas un appartement (${nature || typoBrute})`); continue; }
+    if (PAS_APPARTEMENT.test(nature) || (typeof typoBrute === 'string' && PAS_APPARTEMENT.test(typoBrute))) { ignorer(`pas un logement (${nature || typoBrute})`); continue; }
+    const maison = MAISON.test(nature) || (typeof typoBrute === 'string' && MAISON.test(typoBrute));
     const nom = espaces(val(l, 'programme')) || null;
     const ville = espaces(val(l, 'ville')) || null;
     const cp = codePostal(val(l, 'codePostal'));
@@ -354,7 +357,7 @@ function interpreter(lignes, { site = null, entetes = null } = {}) {
       ref: ref == null || ref === '' ? null : espaces(typeof ref === 'number' ? String(ref) : ref).slice(0, 40),
       typologie: t.typologie, pieces: t.pieces, surface: Math.round(surface * 100) / 100,
       annexes: nombre(val(l, 'annexes')) || null, etage: etage(val(l, 'etage')),
-      prixAffiche: Math.round(p.prix), tvaAffichee: p.tva, typePrix: p.aPartirDe ? 'a_partir_de' : 'lot', url: null, _ligne: l._ligne
+      prixAffiche: Math.round(p.prix), tvaAffichee: p.tva, typePrix: p.aPartirDe ? 'a_partir_de' : 'lot', url: null, _ligne: l._ligne, ...(maison ? { nature: 'maison' } : {})
     });
   }
   return { programmes: [...programmes.values()], ignorees, colonnes, inconnues };

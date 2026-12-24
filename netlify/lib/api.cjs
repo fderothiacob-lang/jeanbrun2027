@@ -21970,7 +21970,7 @@ var require_primo_accession = __commonJS({
       const s = saisieBrute && saisieBrute._normalisee ? saisieBrute : normaliserSaisie(saisieBrute);
       const P = parametres._normalises ? parametres : normaliserParametres(parametres);
       const prix = Math.round(+lot.prix || 0);
-      const individuel = /maison|villa|individuel/i.test(String(lot.typologie || ""));
+      const individuel = (lot.maison === true || /maison|villa|individuel/i.test(String(lot.typologie || ""))) && !lot.aide;
       const fraisNotaire = Math.round(prix * P.fraisNotaire / 100);
       const cout = prix + fraisNotaire;
       const besoin = cout + P.fraisDossier - s.apport;
@@ -22096,7 +22096,7 @@ var require_rp = __commonJS({
       const lots = [];
       for (const l of brut.lots || []) {
         if (!index.has(l[1]) || !(+l[8] > 0)) continue;
-        lots.push([l[0], index.get(l[1]), l[3] || null, l[4] ?? null, l[5], l[7] ?? null, l[8], l[9], l[12] || null, l[13] || null, l[14] ? 1 : 0, l[11] || null]);
+        lots.push([l[0], index.get(l[1]), l[3] || null, l[4] ?? null, l[5], l[7] ?? null, l[8], l[9], l[12] || null, l[13] || null, l[14] ? 1 : 0, l[11] || null, l[6] || null, l[15] ? 1 : 0]);
       }
       return { maj: brut.maj || null, source, promoteurs: brut.promoteurs || {}, programmes, lots };
     }
@@ -22409,7 +22409,8 @@ var require_flux_lecture = __commonJS({
     };
     var slug = (s) => sansAccents(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     var INDISPONIBLE = /vendu|r[eé]serv|option|bloqu|indispo|acte|sign[eé]|pr[eé]-?r[eé]serv/i;
-    var PAS_APPARTEMENT = /maison|villa|pavillon|parking|stationnement|box|garage|cave|cellier|commerce|local|bureau|terrain/i;
+    var PAS_APPARTEMENT = /parking|stationnement|box|garage|cave|cellier|commerce|local|bureau|terrain/i;
+    var MAISON = /maison|villa|pavillon/i;
     function versLignes(matrice) {
       let iEntete = -1, entete = null;
       for (let i = 0; i < Math.min(20, matrice.length); i++) {
@@ -22479,9 +22480,10 @@ var require_flux_lecture = __commonJS({
         const nature = espaces(val(l, "nature"));
         const typoBrute = val(l, "typologie");
         if (PAS_APPARTEMENT.test(nature) || typeof typoBrute === "string" && PAS_APPARTEMENT.test(typoBrute)) {
-          ignorer(`pas un appartement (${nature || typoBrute})`);
+          ignorer(`pas un logement (${nature || typoBrute})`);
           continue;
         }
+        const maison = MAISON.test(nature) || typeof typoBrute === "string" && MAISON.test(typoBrute);
         const nom = espaces(val(l, "programme")) || null;
         const ville = espaces(val(l, "ville")) || null;
         const cp = codePostal(val(l, "codePostal"));
@@ -22538,7 +22540,8 @@ var require_flux_lecture = __commonJS({
           tvaAffichee: p.tva,
           typePrix: p.aPartirDe ? "a_partir_de" : "lot",
           url: null,
-          _ligne: l._ligne
+          _ligne: l._ligne,
+          ...maison ? { nature: "maison" } : {}
         });
       }
       return { programmes: [...programmes.values()], ignorees, colonnes, inconnues };

@@ -10,7 +10,7 @@
  * Jeanbrun (clé « courante ») sert de repli.
  * Format : { maj, source, promoteurs: { id: nom },
  *   programmes: [[nom, promoteurId, ville, cp, departement, zone, lat, lng, image, livraison, accession, url]],
- *   lots: [[id, indexProgramme, typologie, pieces, surface, etage, prix, tva, prixReduit, tvaReduite, occupant, url]] }
+ *   lots: [[id, indexProgramme, typologie, pieces, surface, etage, prix, tva, prixReduit, tvaReduite, occupant, url, annexes, maison]] }
  */
 const F = require('../engine/primo-accession');
 const { magasin } = require('./stockage');
@@ -29,7 +29,7 @@ function compacter(brut, source) {
   const lots = [];
   for (const l of brut.lots || []) {
     if (!index.has(l[1]) || !(+l[8] > 0)) continue;
-    lots.push([l[0], index.get(l[1]), l[3] || null, l[4] ?? null, l[5], l[7] ?? null, l[8], l[9], l[12] || null, l[13] || null, l[14] ? 1 : 0, l[11] || null]);
+    lots.push([l[0], index.get(l[1]), l[3] || null, l[4] ?? null, l[5], l[7] ?? null, l[8], l[9], l[12] || null, l[13] || null, l[14] ? 1 : 0, l[11] || null, l[6] || null, l[15] ? 1 : 0]);
   }
   return { maj: brut.maj || null, source, promoteurs: brut.promoteurs || {}, programmes, lots };
 }

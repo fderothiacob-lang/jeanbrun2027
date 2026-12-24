@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quels appartements neufs avec mon budget ? · Primo Neuf</title>
-<meta name="description" content="Primo-accédant ? Indiquez vos revenus et votre apport : Primo Neuf calcule votre prêt à taux zéro, votre prêt Action Logement et votre prêt principal sur 25 ans, puis affiche les appartements neufs que vous pouvez financer, partout en France.">
+<meta name="description" content="Primo-accédant ? Indiquez vos revenus et votre apport : Primo Neuf calcule votre prêt à taux zéro, votre prêt Action Logement et votre prêt principal sur 25 ans, puis affiche les appartements et maisons neufs que vous pouvez financer, partout en France.">
 <style>
 /*@POLICES@*/
 :root{color-scheme:light;--marine:#0A2540;--marine-2:#14365C;--marine-3:#1F4E85;--nuit:#061A2F;--ciel:#E9EFF7;--ciel-2:#F5F8FC;--blanc:#fff;--texte:#0B1B2E;--texte-2:#3E4E64;--gris:#66768C;--trait:#D7DFEA;--champ:#BFCADA;--or:#FFC12E;--or-fonce:#F2AE00;--or-pale:#FFF4D2;--bleu-vif:#2F6FE4;--bleu-pale:#EAF1FF;--vert:#0E8A5F;--vert-pale:#E5F6EE;--rouge:#B42318;--rouge-pale:#FDECEA;--ptz:#2F6FE4;--al:#0E8A5F;--pp:#0A2540;--ap:#F2AE00;--police:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
@@ -64,6 +64,18 @@ p{margin:0}
 .case input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--marine)}
 .case b{color:var(--texte)}
 .formulaire .bouton{width:100%;margin-top:20px}
+.groupe{margin:20px 0 -6px;font-size:13px;font-weight:800;color:var(--marine-3);letter-spacing:.01em}
+.groupe:first-of-type{margin-top:16px}
+.champ.vide{visibility:hidden}
+fieldset.type-bien{border:0;padding:0;margin:0}
+fieldset.type-bien legend{padding:0;margin-bottom:6px}
+.segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--champ);border-radius:6px;overflow:hidden}
+.segments label{position:relative;cursor:pointer}
+.segments input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.segments span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 8px;font-size:14.5px;font-weight:700;color:var(--texte-2);background:#fff;border-left:1.5px solid var(--champ);line-height:1.2}
+.segments label:first-child span{border-left:0}
+.segments input:checked+span{background:var(--marine);color:#fff}
+.segments input:focus-visible+span{outline:2.5px solid var(--marine-3);outline-offset:-3px}
 .rfr-note{font-size:12.5px;color:var(--gris);font-weight:500}
 
 /* budget */
@@ -163,7 +175,7 @@ details.detail dd{margin:0;text-align:right;font-weight:600;color:var(--texte)}
 
 @media(max-width:1060px){.grille-lots{grid-template-columns:repeat(2,minmax(0,1fr))}.tete-grille{grid-template-columns:1fr}.budget-grille{grid-template-columns:1fr}}
 @media(max-width:760px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}.deux{grid-template-columns:1fr}.methode{columns:1}.pied-grille{grid-template-columns:1fr}}
-@media(max-width:640px){.grille-lots{grid-template-columns:1fr}.champs{grid-template-columns:1fr}.tete{padding-top:28px}.formulaire{padding:20px 16px}.section h2{font-size:25px}}
+@media(max-width:640px){.grille-lots{grid-template-columns:1fr}.champs{grid-template-columns:1fr}.champ.vide{display:none}.tete{padding-top:28px}.formulaire{padding:20px 16px}.section h2{font-size:25px}}
 </style>
 </head>
 <body>
@@ -183,7 +195,7 @@ details.detail dd{margin:0;text-align:right;font-weight:600;color:var(--texte)}
   <div class="conteneur tete-grille">
     <div>
       <h1>Quels appartements neufs avec mon budget ?</h1>
-      <p class="chapo">Indiquez vos revenus et votre apport. Primo Neuf monte votre plan de financement et l'applique à chaque appartement neuf en vente, partout en France.</p>
+      <p class="chapo">Indiquez vos revenus et votre apport. Primo Neuf monte votre plan de financement et l'applique à chaque appartement et maison neufs en vente, partout en France.</p>
       <ul class="atouts">
         <li><span class="puce" style="background:var(--ptz)">0 %</span><span><b>Prêt à taux zéro</b> : jusqu'à 50 % du prix, remboursement différé jusqu'à 10 ans selon vos revenus.</span></li>
         <li><span class="puce" style="background:var(--al)">1 %</span><span><b>Prêt Action Logement</b> : jusqu'à 30 000 € pour les salariés du privé.</span></li>
@@ -193,16 +205,25 @@ details.detail dd{margin:0;text-align:right;font-weight:600;color:var(--texte)}
     <form class="formulaire" id="f" novalidate>
       <h2>Mon plan de financement</h2>
       <p class="aide">Simulation gratuite et anonyme : rien n'est enregistré.</p>
+      <p class="groupe">Mon financement</p>
       <div class="champs">
         <label class="champ">Salaire net mensuel du foyer<span class="saisie"><input id="net" inputmode="numeric" autocomplete="off" placeholder="3 500" required><span>€</span></span><small>Avant impôt, tous les revenus du foyer</small></label>
         <label class="champ">Apport disponible<span class="saisie"><input id="apport" inputmode="numeric" autocomplete="off" placeholder="20 000"><span>€</span></span><small>Épargne mobilisable pour l'achat</small></label>
         <label class="champ">Personnes dans le foyer<select id="personnes"><option value="1">1 personne</option><option value="2" selected>2 personnes</option><option value="3">3 personnes</option><option value="4">4 personnes</option><option value="5">5 personnes</option><option value="6">6 personnes</option><option value="7">7 personnes</option><option value="8">8 et plus</option></select><small>Qui habiteront le logement</small></label>
         <label class="champ">Revenu fiscal de référence N-2<span class="saisie"><input id="rfr" inputmode="numeric" autocomplete="off" placeholder="Automatique"><span>€</span></span><small class="rfr-note" id="rfr-note">Estimé : salaire net × 12 × 0,9. Modifiable.</small></label>
+        <label class="champ">Crédits en cours<span class="saisie"><input id="credits" inputmode="numeric" autocomplete="off" placeholder="0"><span>€</span></span><small>Mensualités, si vous en avez</small></label>
+        <span class="champ vide" aria-hidden="true"></span>
         <label class="case"><input type="checkbox" id="primo" checked><span><b>Primo-accédant</b> : je n'ai pas été propriétaire de ma résidence principale au cours des deux dernières années.</span></label>
         <label class="case" id="case-al"><input type="checkbox" id="al"><span><b>Salarié d'une entreprise privée</b> de 10 salariés et plus (prêt Action Logement).</span></label>
+      </div>
+      <p class="groupe">Mon projet</p>
+      <div class="champs">
+        <fieldset class="champ large type-bien"><legend>Type de bien</legend><div class="segments"><label><input type="radio" name="type" value="tous" checked><span>Les deux</span></label><label><input type="radio" name="type" value="appartement"><span>Appartement</span></label><label><input type="radio" name="type" value="maison"><span>Maison</span></label></div></fieldset>
         <label class="champ large">Ville ou département<span class="saisie"><input id="lieu" list="lieux" autocomplete="off" placeholder="Toute la France"><span aria-hidden="true">⌕</span></span><datalist id="lieux"></datalist></label>
         <label class="champ">Rayon autour de la ville<select id="rayon"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="30">30 km</option><option value="50">50 km</option></select></label>
-        <label class="champ">Crédits en cours<span class="saisie"><input id="credits" inputmode="numeric" autocomplete="off" placeholder="0"><span>€</span></span><small>Mensualités, si vous en avez</small></label>
+        <label class="champ">Nombre de pièces<select id="pieces"><option value="0">Indifférent</option><option value="2">2 pièces et plus</option><option value="3">3 pièces et plus</option><option value="4">4 pièces et plus</option><option value="5">5 pièces et plus</option></select></label>
+        <label class="champ">Surface minimale<span class="saisie"><input id="surface" inputmode="numeric" autocomplete="off" placeholder="Indifférent"><span>m²</span></span></label>
+        <label class="champ">Prix maximum<span class="saisie"><input id="prixmax" inputmode="numeric" autocomplete="off" placeholder="Indifférent"><span>€</span></span><small>Sinon, votre budget</small></label>
       </div>
       <button class="bouton" type="submit">Voir les logements que je peux financer</button>
     </form>

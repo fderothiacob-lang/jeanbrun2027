@@ -22,6 +22,10 @@ test('PTZ : tranche, quotité, plafond de l\'opération, primo-accession et plaf
   p = F.calculerPTZ({ rfr: 10000, personnes: 1, zone: 'A bis', cout: 270000 });
   assert.deepStrictEqual([p.zone, p.ressources, p.tranche, p.montant], ['A', 30000, 2, 60000]);
   assert.strictEqual(F.calculerPTZ({ rfr: 10000, personnes: 1, zone: 'B2', cout: 120000, individuel: true }).quotite, 0.3);
+  // plan d'une maison : quotité du PTZ réduite (20 % au lieu de 40 % en tranche 3), sauf en accession aidée
+  const maison = F.planFinancement({ prix: 200000, zone: 'B2', maison: true }, { netMensuel: 1500, personnes: 1 });
+  const aidee = F.planFinancement({ prix: 200000, zone: 'B2', maison: true, aide: true }, { netMensuel: 1500, personnes: 1 });
+  assert.deepStrictEqual([maison.ptzInfo.tranche, maison.ptzInfo.quotite, aidee.ptzInfo.quotite], [3, 0.2, 0.4]);
   assert.strictEqual(F.calculerPTZ({ rfr: 43200, personnes: 2, zone: 'C', cout: 200000 }).eligible, false, 'au-dessus de 42 750 € en zone C');
   assert.strictEqual(F.calculerPTZ({ rfr: 20000, personnes: 2, zone: 'B1', cout: 200000, primo: false }).montant, 0);
   assert.strictEqual(F.calculerPTZ({ rfr: 20000, personnes: 2, zone: null, cout: 200000 }).zone, 'C', 'zone inconnue : barème le moins favorable');
@@ -70,27 +74,29 @@ test('collecte : lots hors périmètre Jeanbrun, prix occupant et accession aid�
     { ref: 'A01', typologie: 'T2', pieces: 2, surface: 45, prixAffiche: 210000, tvaAffichee: 0.2 },
     { ref: 'A02', typologie: 'T5', pieces: 5, surface: 110, prixAffiche: 520000, tvaAffichee: 0.2 },
     { ref: 'A03', typologie: 'T3', pieces: 3, surface: 65, prixAffiche: 280000, tvaAffichee: 0.2, prixReduit: 254300, tvaReduite: 0.055 },
-    { ref: 'A04', typologie: 'T3', pieces: 3, surface: 64, prixAffiche: 190000, tvaAffichee: 0.055, occupant: true }
+    { ref: 'A04', typologie: 'T3', pieces: 3, surface: 64, prixAffiche: 190000, tvaAffichee: 0.055, occupant: true },
+    { ref: 'M01', typologie: 'T4', pieces: 4, surface: 92, prixAffiche: 289000, tvaAffichee: 0.2, nature: 'maison' }
   ], quand);
-  assert.deepStrictEqual([r.ok, r.tous, r.horsPerimetre], [2, 4, 2]);
+  assert.deepStrictEqual([r.ok, r.tous, r.horsPerimetre], [2, 5, 3]);
   const brs = enregistrerProgramme('quartus', { nom: 'Le Clos BRS', url: 'https://www.groupe-quartus.com/programme/clos-brs', ville: 'Caen', codePostal: '14000', accession: true }, quand);
   assert.strictEqual(enregistrerLots(brs, [{ ref: 'B01', typologie: 'T2', pieces: 2, surface: 44, prixAffiche: 150000, tvaAffichee: 0.055 }], quand).ok, 0);
 
   const jb = ex.construire(), rp = ex.construire({ rp: true });
   assert.deepStrictEqual(jb.lots.map(l => l[2]).sort(), ['A01', 'A03'], 'offre Jeanbrun inchangée');
   assert.ok(jb.programmes.every(p => p.length === 15), 'format Jeanbrun inchangé');
-  assert.deepStrictEqual(rp.lots.map(l => l[2]).sort(), ['A01', 'A02', 'A03', 'A04', 'B01']);
+  assert.deepStrictEqual(rp.lots.map(l => l[2]).sort(), ['A01', 'A02', 'A03', 'A04', 'B01', 'M01']);
   const parRef = Object.fromEntries(rp.lots.map(l => [l[2], l]));
-  assert.deepStrictEqual(parRef.A03.slice(12), [254300, 0.055, 0]);
+  assert.deepStrictEqual(parRef.A03.slice(12), [254300, 0.055, 0, 0]);
+  assert.strictEqual(parRef.M01[15], 1, 'maison : site résidence principale seulement');
   assert.strictEqual(parRef.A04[14], 1, 'prix réservé à l\'occupant');
   assert.strictEqual(rp.programmes[parRef.B01[1]][15], 1, 'programme en accession aidée');
 
   // fusion : un fragment d'avant le site résidence principale (sans offreRP) garde l'offre déjà publiée
   const frag = { promoteurs: ['quartus'], offre: jb, offreRP: rp, rapport: [] };
-  assert.strictEqual(ex.fusionner([frag], null, { champ: 'offreRP' }).offre.lots.length, 5);
+  assert.strictEqual(ex.fusionner([frag], null, { champ: 'offreRP' }).offre.lots.length, 6);
   const ancien = { promoteurs: ['quartus'], offre: jb, rapport: [] };
   const precedente = { ...rp, programmes: rp.programmes.map(p => { const c = [...p]; c[13] = new Date().toISOString(); return c; }) };
-  assert.strictEqual(ex.fusionner([ancien], precedente, { champ: 'offreRP' }).offre.lots.length, 5);
+  assert.strictEqual(ex.fusionner([ancien], precedente, { champ: 'offreRP' }).offre.lots.length, 6);
 });
 
 test('API publique (CORS) et console d\'administration', async () => {
@@ -109,7 +115,8 @@ test('API publique (CORS) et console d\'administration', async () => {
   const rep = await api.rp(new Request(B + '/api/rp/offre', { headers: { origin: 'https://www.primo-neuf.fr' } }));
   assert.strictEqual(rep.headers.get('access-control-allow-origin'), '*');
   o = await rep.json();
-  assert.deepStrictEqual([o.source, o.lots.length, o.programmes[0].length, o.lots[0].length], ['rp', 5, 12, 12]);
+  assert.deepStrictEqual([o.source, o.lots.length, o.programmes[0].length, o.lots[0].length], ['rp', 6, 12, 14]);
+  assert.deepStrictEqual(o.lots.filter(l => l[13] === 1).map(l => [l[2], l[4]]), [['T4', 92]], 'maison repérée');
   process.env.RP_ORIGINES = 'https://www.primo-neuf.fr';
   assert.strictEqual((await api.rp(new Request(B + '/api/rp/parametres', { headers: { origin: 'https://autre.fr' } }))).headers.get('access-control-allow-origin'), null);
   assert.strictEqual((await api.rp(new Request(B + '/api/rp/parametres', { headers: { origin: 'https://www.primo-neuf.fr' } }))).headers.get('access-control-allow-origin'), 'https://www.primo-neuf.fr');
@@ -119,7 +126,7 @@ test('API publique (CORS) et console d\'administration', async () => {
   assert.strictEqual((await api.admin(new Request(B + '/admin/rp'))).status, 401);
   assert.match(await (await api.admin(new Request(B + '/admin/rp', { headers: auth }))).text(), /paramètres de financement/);
   let e = await (await api.admin(new Request(B + '/admin/api/rp', { headers: auth }))).json();
-  assert.deepStrictEqual([e.parametres.taux, e.offre.source, e.offre.lots], [3.9, 'rp', 5]);
+  assert.deepStrictEqual([e.parametres.taux, e.offre.source, e.offre.lots], [3.9, 'rp', 6]);
   e = await (await api.admin(new Request(B + '/admin/api/rp', { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ ...e.parametres, taux: 3.5, actionLogement: { ...e.parametres.actionLogement, actif: false } }) }))).json();
   assert.deepStrictEqual([e.parametres.taux, e.parametres.actionLogement.actif, e.exemple.actionLogement], [3.5, false, 0]);
   const pub = await (await api.rp(new Request(B + '/api/rp/parametres'))).json();

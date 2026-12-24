@@ -70,7 +70,7 @@ const RE = {
   url: /^(url|link|href|permalink|lien|detailurl|urldetail|canonical)$/
 };
 const NON_DISPO = /vendu|sold|reserv|option|indispon|unavailable|bloqu|signe|acte|precommerc/i;
-const MAISON = /maison|villa|individuel/i;
+const MAISON = /maison|villa|individuel|pavillon/i;
 const NESTED = /offer|price|prix|pricing|tarif|surface|area|floorsize|caracteristique|characteristic|detail|attribute|info|data|lot|bien|property|feature/;
 
 function trouverValeur(obj, test, parse, { exclure = null, profondeur = 1 } = {}) {
@@ -125,7 +125,8 @@ function objetVersLot(o) {
   if (statut && ((typeof statut.valeur === 'string' && NON_DISPO.test(statut.valeur)) || statut.valeur === false)) return null;
   if (o.available === false || o.disponible === false || o.isSold === true || o.sold === true) return null;
   const typeTxt = trouverValeur(o, RE.typologie, v => (typeof v === 'string' ? v : null), { profondeur: 1 });
-  if (typeTxt && MAISON.test(typeTxt.valeur)) return null; // Jeanbrun : logement en immeuble collectif
+  // maison individuelle : gardée pour le site résidence principale, écartée de l'offre Jeanbrun (logement collectif)
+  const maison = !!(typeTxt && MAISON.test(typeTxt.valeur));
   const pieces = trouverValeur(o, RE.pieces, v => { const n = parseFloat(v); return n >= 1 && n <= 8 ? n : null; }, { profondeur: 1 });
   const t = parseTypologie(typeTxt?.valeur || (typeof o.name === 'string' ? o.name : ''), pieces?.valeur);
   let annexes = 0;
@@ -139,7 +140,7 @@ function objetVersLot(o) {
   return {
     ref: ref?.valeur ?? null, typologie: t.typologie, pieces: t.pieces, surface: surf.valeur, annexes: annexes || null,
     etage: etage?.valeur ?? null, prixAffiche: prix.prix, tvaAffichee: prix.tva, typePrix: prix.aPartir ? 'a_partir_de' : 'lot',
-    url: url?.valeur ?? null
+    url: url?.valeur ?? null, ...(maison ? { nature: 'maison' } : {})
   };
 }
 
@@ -217,7 +218,8 @@ function lotsDepuisTableaux($) {
       const tvaCellule = /5[,.]5\s*%/.test(choix.texte) ? 0.055 : /10\s*%/.test(choix.texte) ? 0.1 : /20\s*%/.test(choix.texte) ? 0.2 : null;
       const tva = choix.tvaEntete || tvaCellule || 0.2;
       lots.push({ ref: iRef >= 0 ? c[iRef] : null, typologie: t2.typologie, pieces: t2.pieces, surface, annexes: iExt >= 0 ? parseSurface(c[iExt]) : null,
-        etage: iEt >= 0 ? parseEtage(c[iEt]) : null, prixAffiche: prix, tvaAffichee: tva, tvaSure: !!(choix.tvaEntete || tvaCellule), typePrix: 'lot', url: $(tr).find('a[href]').attr('href') || null });
+        etage: iEt >= 0 ? parseEtage(c[iEt]) : null, prixAffiche: prix, tvaAffichee: tva, tvaSure: !!(choix.tvaEntete || tvaCellule), typePrix: 'lot', url: $(tr).find('a[href]').attr('href') || null,
+        ...(MAISON.test(iTyp >= 0 ? c[iTyp] : '') ? { nature: 'maison' } : {}) });
     });
   });
   return lots;
@@ -232,7 +234,7 @@ function lotsDepuisSelecteurs($, s) {
     const prixTxt = q(s.prix), prix = parsePrix(prixTxt), surface = parseSurface(q(s.surface));
     if (!(prix >= 40000 && surface >= 9) || NON_DISPO.test($(el).text())) return;
     const t = parseTypologie(q(s.typologie));
-    lots.push({ ref: q(s.ref) || null, typologie: t.typologie, pieces: t.pieces, surface, annexes: s.annexes ? parseSurface(q(s.annexes)) : null,
+    lots.push({ ...(MAISON.test(q(s.typologie)) ? { nature: 'maison' } : {}), ref: q(s.ref) || null, typologie: t.typologie, pieces: t.pieces, surface, annexes: s.annexes ? parseSurface(q(s.annexes)) : null,
       etage: parseEtage(q(s.etage)), prixAffiche: prix, tvaAffichee: /5[,.]5/.test(prixTxt) ? 0.055 : 0.2,
       typePrix: /partir/i.test(prixTxt) ? 'a_partir_de' : 'lot', url: s.lien ? $(el).find(s.lien).attr('href') || null : null });
   });

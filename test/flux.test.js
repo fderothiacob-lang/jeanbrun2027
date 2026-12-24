@@ -39,11 +39,12 @@ test('modèle Excel rempli : colonnes reconnues, lots indisponibles ou incomplet
   assert.strictEqual(a.programmes[0].livraison, '3e trimestre 2028');
 });
 
-test('CSV Windows-1252 avec ligne de titre : prix à TVA 20 % préféré, maisons et lots optionnés écartés', () => {
+test('CSV Windows-1252 avec ligne de titre : prix à TVA 20 % préféré, maison gardée à part, lots optionnés écartés', () => {
   const a = analyser(F('grille-latin1.csv'), 'grille.csv', SITE);
   assert.strictEqual(a.format, 'csv');
-  assert.deepStrictEqual(resume(a), [['Clos des Érables', '69003', [['E21', 'T2', 45.1, 2, 231000, 0.2], ['E22', 'T1', 24.3, 1, 152000, 0.2]]]]);
-  assert.deepStrictEqual(a.ignorees.map(x => x.motif), ['pas un appartement (Maison 4 pièces)', 'lot optionné']);
+  assert.deepStrictEqual(resume(a), [['Clos des Érables', '69003', [['E21', 'T2', 45.1, 2, 231000, 0.2], ['E22', 'T1', 24.3, 1, 152000, 0.2], ['M1', 'T4', 90, null, 420000, 0.2]]]]);
+  assert.deepStrictEqual(a.programmes[0].lots.map(l => l.nature || 'appartement'), ['appartement', 'appartement', 'maison']);
+  assert.deepStrictEqual(a.ignorees.map(x => x.motif), ['lot optionné']);
   assert.deepStrictEqual(a.inconnues, ['Commentaire']);
 });
 

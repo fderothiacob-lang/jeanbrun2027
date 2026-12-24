@@ -28,7 +28,16 @@ function demo() {
     require(path.join(racine, 'scripts/seed-demo.js'));
     const { construire } = require(path.join(racine, 'scripts/exporter-offre.js'));
     const { compacter } = require(path.join(racine, 'src/plateforme/rp.js'));
-    return compacter(construire({ demo: true, rp: true }), 'demo');
+    const o = compacter(construire({ demo: true, rp: true }), 'demo');
+    // quelques maisons fictives, pour montrer le critère « Maison » dans l'aperçu
+    const ref = o.programmes.find(p => p[5] === 'B2') || o.programmes.find(p => p[5] === 'B1') || o.programmes[0];
+    if (ref) {
+      const i = o.programmes.length;
+      o.programmes.push(['Les Jardins du Verger', ref[1], ref[2], ref[3], ref[4], ref[5], ref[6], ref[7], null, '4e trimestre 2027', 0, ref[11]]);
+      [['T3', 3, 78.5, 249000], ['T4', 4, 92.1, 289000], ['T4', 4, 96.4, 299000], ['T5', 5, 112.3, 349000]].forEach(([t, n, m2, prix], k) =>
+        o.lots.push([`demo-maison-${k + 1}`, i, t, n, m2, null, prix, 0.2, null, null, 0, null, null, 1]));
+    }
+    return o;
   } finally { console.log = journal; }
 }
 

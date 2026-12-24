@@ -6,7 +6,8 @@
  *   tvaSure : taux lu en clair à côté du prix (le contrôle TVA de la page ne le remet pas en cause)
  * Un lecteur peut aussi renvoyer { lots, programme } pour corriger le nom, la ville ou le code postal lus sur la page.
  * Un lecteur qui ne trouve rien renvoie [] : l'extracteur générique prend alors le relais.
- * Les maisons, parkings, commerces et lots à prix maîtrisé ou social sont écartés (Jeanbrun : logement collectif).
+ * Les parkings, commerces et lots à prix maîtrisé ou social sont écartés. Les maisons sont gardées avec nature: 'maison' :
+ * le site résidence principale les propose, l'offre Jeanbrun (logement collectif) les écarte à l'export.
  */
 // chargement différé : extraction.js utilise lui-même ces lecteurs
 const outils = () => require('./extraction');
@@ -16,6 +17,8 @@ const parseEtage = v => outils().parseEtage(v);
 
 const nombre = t => { const v = parseFloat(String(t ?? '').replace(/[\s  ]/g, '').replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(v) ? v : null; };
 const tvaDe = t => { const m = String(t || '').match(/(\d+(?:[.,]\d+)?)\s*%/); return m ? nombre(m[1]) / 100 : null; };
+const MAISON = /maison|villa|pavillon/i;
+const natureDe = t => (MAISON.test(String(t || '')) ? { nature: 'maison' } : {});
 const lot = (o) => ({ ref: null, typologie: null, pieces: null, surface: null, annexes: null, etage: null, prixAffiche: null, tvaAffichee: 0.2, typePrix: 'lot', url: null, ...o });
 
 /* Procivis : chaque page de lot liste les autres lots du programme
@@ -25,10 +28,10 @@ function procivis({ $, html }) {
   const lots = [];
   $('li > a[href*="/acheter/programmes-neuf/"]').each((_, a) => {
     const t = $(a).text().replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-    const m = t.match(/^Appartement\s*(T\d|studio)?\s*de\s*([\d.,]+)\s*m²\s*à\s*([\d\s.,]+)\s*€(?:\s*-\s*Réf\.\s*(\S+))?/i);
+    const m = t.match(/^(?:Appartement|Maison|Villa)\s*(T\d|studio)?\s*de\s*([\d.,]+)\s*m²\s*à\s*([\d\s.,]+)\s*€(?:\s*-\s*Réf\.\s*(\S+))?/i);
     if (!m) return;
     const ty = parseTypologie(m[1] || '', null);
-    lots.push(lot({ ref: m[4] || null, typologie: ty.typologie, pieces: ty.pieces, surface: nombre(m[2]), prixAffiche: nombre(m[3]), tvaAffichee: tva, url: $(a).attr('href') }));
+    lots.push(lot({ ...natureDe(t.split(' ')[0]), ref: m[4] || null, typologie: ty.typologie, pieces: ty.pieces, surface: nombre(m[2]), prixAffiche: nombre(m[3]), tvaAffichee: tva, url: $(a).attr('href') }));
   });
   // nom du programme : bloc « Programme » → « SYLVA (Réf. : A1486) », puis la livraison
   const bloc = $('p').filter((_, x) => $(x).text().trim() === 'Programme').first().nextAll('p');
@@ -47,7 +50,7 @@ function marignan({ $ }) {
   $('tr').filter((_, tr) => $(tr).find('td.lot-type').length).each((_, tr) => {
     const r = $(tr);
     const type = r.find('td.lot-type').text().trim();
-    if (!/appartement|studio/i.test(type)) return;
+    if (!/appartement|studio|maison|villa/i.test(type)) return;
     const prix = {};
     r.find('.lot-prix-ligne').each((_, l) => {
       const titre = $(l).find('.lot-prix-titre').text(), v = nombre($(l).find('.lot-prix-valeur').text());
@@ -62,7 +65,7 @@ function marignan({ $ }) {
     if (!p) return; // « Prix sur demande »
     const ty = parseTypologie(type, null);
     const details = r.find('td.lot-detail').map((_, x) => $(x).text().trim()).get();
-    lots.push(lot({ ref: r.find('[data-lot]').attr('data-lot') || null, typologie: ty.typologie, pieces: ty.pieces,
+    lots.push(lot({ ...natureDe(type), ref: r.find('[data-lot]').attr('data-lot') || null, typologie: ty.typologie, pieces: ty.pieces,
       surface: parseSurface(r.find('td.lot-surface').text()), etage: parseEtage(details[0]), prixAffiche: p.prix, tvaAffichee: p.tva, tvaSure: p.tva === 0.2 && !!prix.t20 }));
   });
   return lots;
@@ -76,7 +79,7 @@ function emerige({ $ }) {
     const r = $(el);
     const groupe = r.closest('.table__content__group');
     const nature = groupe.find('.table__content__resume__datas__type span').first().text().trim();
-    if (nature && !/appartement/i.test(nature)) return;
+    if (nature && !/appartement|maison|villa/i.test(nature)) return;
     const typeTxt = r.find('[class*="part--type"]').first().text().trim() || groupe.find('.table__content__resume__datas__type').text().replace(nature, '').trim();
     // prix de la ligne avec leur taux : on retient le prix à TVA 20 % s'il est affiché
     const prix = [];
@@ -89,7 +92,7 @@ function emerige({ $ }) {
     const lien = r.find('a[href*="lotSlug="]').attr('href') || '';
     const ref = (lien.match(/lotSlug=([^&]+)/) || [])[1] || null;
     const ty = parseTypologie(typeTxt, null);
-    lots.push(lot({ ref: ref ? ref.toUpperCase() : null, typologie: ty.typologie, pieces: ty.pieces, surface: nombre(r.attr('data-surface')) || parseSurface(r.text()),
+    lots.push(lot({ ...natureDe(nature), ref: ref ? ref.toUpperCase() : null, typologie: ty.typologie, pieces: ty.pieces, surface: nombre(r.attr('data-surface')) || parseSurface(r.text()),
       etage: r.attr('data-floor') != null ? nombre(r.attr('data-floor')) : null, prixAffiche: p20.prix, tvaAffichee: p20.tva || 0.2, tvaSure: !!p20.tva }));
   });
   return lots;
@@ -102,7 +105,7 @@ function pichet({ $ }) {
   const lots = [];
   $('.lots[data-typology]').each((_, bloc) => {
     const b = $(bloc);
-    if (!/appartement/i.test(b.attr('data-nature') || 'appartement')) return;
+    if (!/appartement|maison|villa/i.test(b.attr('data-nature') || 'appartement')) return;
     const ty = parseTypologie(b.attr('data-typology'), null);
     // une colonne par taux (« PRIX TVA 5.5% », « PRIX TVA 10% », « PRIX TVA 20% ») : prix « à partir de » à TVA 20 %
     // s'il est publié, sinon le prix à TVA réduite avec son taux
@@ -119,7 +122,7 @@ function pichet({ $ }) {
     }).get().filter(l => l.surface).sort((a, c) => a.surface - c.surface);
     if (!lignes.length) return;
     const unique = lignes.length === 1 && prix.length === 1;
-    lots.push(lot({ ref: unique ? lignes[0].ref : null, typologie: ty.typologie, pieces: ty.pieces, surface: lignes[0].surface, etage: unique ? lignes[0].etage : null,
+    lots.push(lot({ ...natureDe(b.attr('data-nature')), ref: unique ? lignes[0].ref : null, typologie: ty.typologie, pieces: ty.pieces, surface: lignes[0].surface, etage: unique ? lignes[0].etage : null,
       prixAffiche: Math.min(...prix), tvaAffichee: choix?.tva || 0.2, tvaSure: !!choix?.tva, typePrix: 'a_partir_de' }));
   });
   return lots;
@@ -133,13 +136,13 @@ function bnp({ $, url }) {
   $('#gridAccordion > li, .accordion-item').each((_, it) => {
     const g = $(it);
     const titre = g.find('.area_1_title').first().text().trim();
-    if (/maison|villa|parking|commerce/i.test(titre)) return;
+    if (/parking|commerce/i.test(titre)) return;
     const ty = parseTypologie(titre, null);
     g.find('.lot-inner-wrapper').each((_, el) => {
       const r = $(el);
       const prix = nombre(r.find('[class*="views-field-field-prix-ttc"]').first().text());
       if (!prix) return;
-      lots.push(lot({ ref: r.find('.views-field-field-reference-interne-lot').text().trim() || null, typologie: ty.typologie, pieces: ty.pieces,
+      lots.push(lot({ ...natureDe(titre), ref: r.find('.views-field-field-reference-interne-lot').text().trim() || null, typologie: ty.typologie, pieces: ty.pieces,
         surface: parseSurface(r.find('.views-field-field-surface').text()), etage: parseEtage(r.find('.views-field-field-floor').text()),
         prixAffiche: prix, tvaAffichee: tvaDe(r.find('[class*="views-field-field-taux-tva"]').text()) || 0.2, tvaSure: !!tvaDe(r.find('[class*="views-field-field-taux-tva"]').text()) }));
     });
@@ -157,7 +160,7 @@ function demathieu({ $ }) {
   const lots = [];
   $('.accordion.lots h3').each((_, h) => {
     const typo = $(h).find('.typologie').text().trim();
-    if (!typo || /maison|villa|parking|commerce|local/i.test(typo)) return;
+    if (!typo || /parking|commerce|local/i.test(typo)) return;
     const ty = parseTypologie(typo, null);
     const liste = $(h).next().find('ul.lots');
     const entete = liste.find('li.list-header > div').map((_, d) => $(d).text().trim()).get();
@@ -170,7 +173,7 @@ function demathieu({ $ }) {
       const choix = colonnesPrix.map(x => ({ prix: nombre((c[x.i] || '').match(/[\d\s.]+(?=\s*€)/)?.[0]), tva: x.tva })).find(x => x.prix);
       if (!choix) return;
       const prix = choix.prix, tvaEntete = choix.tva;
-      lots.push(lot({ ref: $(li).attr('data-numero') || c[0] || null, typologie: ty.typologie, pieces: ty.pieces, surface: parseSurface(c[iSurf]),
+      lots.push(lot({ ...natureDe(typo), ref: $(li).attr('data-numero') || c[0] || null, typologie: ty.typologie, pieces: ty.pieces, surface: parseSurface(c[iSurf]),
         annexes: iPresta >= 0 ? (parseSurface((c[iPresta].match(/\(([\d.,]+\s*m²)\)/) || [])[1]) || null) : null,
         etage: parseEtage(c[iEt]), prixAffiche: prix, tvaAffichee: tvaEntete || 0.2, tvaSure: !!tvaEntete }));
     });
@@ -188,13 +191,13 @@ function icade({ $ }) {
   $('.block-lot').each((_, el) => {
     const r = $(el);
     const titre = r.find('.title > span').first().text().trim() || r.find('.title').text().trim();
-    if (/maison|villa|parking|commerce|local/i.test(titre)) return;
+    if (/parking|commerce|local/i.test(titre)) return;
     const prix = r.find('.price-container').map((_, p) => ({ prix: nombre($(p).find('.price').text()), tva: tvaDe($(p).find('.tva').text()) })).get().filter(p => p.prix);
     const p = prix.find(x => x.tva === 0.2) || prix[0];
     if (!p) return;
     const ty = parseTypologie(titre, null);
     const infos = r.find('.info li').map((_, x) => $(x).text().trim()).get();
-    lots.push(lot({ ref: (r.find('.ref').first().text().replace(/^\s*n°\s*/i, '').trim()) || null, typologie: ty.typologie, pieces: ty.pieces,
+    lots.push(lot({ ...natureDe(titre), ref: (r.find('.ref').first().text().replace(/^\s*n°\s*/i, '').trim()) || null, typologie: ty.typologie, pieces: ty.pieces,
       surface: parseSurface(r.find('.title .sub').text()), etage: parseEtage(infos.find(x => /rdc|étage|etage|^r\+?\d|^\d/i.test(x)) || null),
       prixAffiche: p.prix, tvaAffichee: p.tva || 0.2, tvaSure: !!p.tva }));
   });
@@ -234,7 +237,7 @@ function vinci({ json, url, html }) {
       // groupes de lots indexés par nature (« Appartement ») ou par typologie (« 2 pièces ») selon les programmes
       for (const [cle, groupe] of Object.entries(prog.lots || {})) {
         const nature = groupe.nature_simplifiee || cle;
-        if (!/appartement/i.test(nature)) continue;
+        if (!/appartement|maison|villa/i.test(nature)) continue;
         for (const l of groupe.lots || []) {
           if (l.field_statut && !/libre|disponible/i.test(l.field_statut)) continue;
           if ((+l.prix_maitrises || 0) > 0 || (+l.prix_social || 0) > 0 || l.is_fictitious) continue;
@@ -244,7 +247,7 @@ function vinci({ json, url, html }) {
           if (!prix) continue;
           const ty = parseTypologie(l.field_typologie_lot || groupe.field_typologie_lot || l.type_de_lot || '', +groupe.nombre_pieces || null);
           const annexes = ['field_surface_terrasse', 'field_surface_loggia', 'field_surface_balcon', 'field_surface_jardin'].reduce((s, k) => s + (+l[k] || 0), 0);
-          lots.push(lot({ ref: l.field_numero_lot || l.nid || null, typologie: ty.typologie, pieces: ty.pieces, surface: +l.field_surface_habitable || null,
+          lots.push(lot({ ...natureDe(nature), ref: l.field_numero_lot || l.nid || null, typologie: ty.typologie, pieces: ty.pieces, surface: +l.field_surface_habitable || null,
             annexes: annexes || null, etage: parseEtage(l.field_etage), prixAffiche: prix, tvaAffichee: prix20 ? (+l.taux_tva_normale || 20) / 100 : (+l.taux_tva_reduite || 5.5) / 100, tvaSure: true }));
         }
       }
@@ -265,7 +268,7 @@ function quartus({ $, html }) {
   const tvaProgramme = /TVA\s*5[.,]5/i.test(etiquette) ? 0.055 : /TVA\s*7\b/i.test(etiquette) ? 0.07 : null;
   $('.content_lot').each((_, g) => {
     const entete = $(g).find('.header_lot .pieces').first().text().replace(/\s+/g, ' ').trim();
-    if (!/^(T\s*\d|studio)/i.test(entete)) return; // parkings, caves, commerces
+    if (!/^(T\s*\d|studio|maison|villa)/i.test(entete)) return; // parkings, caves, commerces
     const ty = parseTypologie(entete, null);
     $(g).find('.item_lot').each((_, el) => {
       const col = c => $(el).find(`.col_lot.${c}`).first();
@@ -276,7 +279,7 @@ function quartus({ $, html }) {
       // annexes : terrasses, balcons et loggias (les jardins ne comptent pas dans la surface utile)
       let annexes = 0;
       col('more').find('p').each((_, x) => { const t = $(x).text().replace(/\s+/g, ' '); if (/terrasse|balcon|loggia/i.test(t)) annexes += parseSurface(t) || 0; });
-      lots.push(lot({
+      lots.push(lot({ ...natureDe(entete),
         ref: col('lot').text().replace(/\s+/g, ' ').trim() || null, typologie: ty.typologie, pieces: ty.pieces, surface,
         annexes: annexes ? Math.round(annexes * 100) / 100 : null, etage: parseEtage(col('floor').text().trim()),
         prixAffiche, tvaAffichee: tvaDe(prixTxt) || tvaProgramme || 0.2, ...(tvaProgramme ? { tvaSure: true } : {}),

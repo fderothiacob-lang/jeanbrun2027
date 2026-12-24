@@ -41,7 +41,7 @@ const estFlux = id => !!(parId(id) && parId(id).flux);
 /* Offre Jeanbrun (par défaut) : lots du périmètre (config/hypotheses.js), hors programmes en accession aidée et hors
    prix réservés à l'occupant. Offre résidence principale (rp: true) : tous les lots collectés, quels que soient la TVA
    et la typologie ; programme [15] = accession aidée (BRS, PSLA…), lot [12] = prix à TVA réduite publié à côté du prix
-   à TVA 20 %, [13] = son taux, [14] = prix réservé à l'acquéreur occupant. */
+   à TVA 20 %, [13] = son taux, [14] = prix réservé à l'acquéreur occupant, [15] = maison. */
 function construire({ demo = false, rp = false } = {}) {
   const d = ouvrir();
   const plusLongue = new Date(Date.now() - Math.max(FRAICHEUR_JOURS, ...PROMOTEURS.map(p => validite(p.id))) * 864e5).toISOString();
@@ -58,9 +58,9 @@ function construire({ demo = false, rp = false } = {}) {
     promoteurs: noms,
     // [14] : date de la grille de prix, pour les promoteurs alimentés par une grille (affichée sous le prix)
     programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen, estFlux(p.promoteur_id) ? p.last_seen.slice(0, 10) : null, ...(rp ? [p.accession ? 1 : 0] : [])]),
-    lots: lots.filter(l => index.has(l.programme_id) && (rp || (!l.occupant && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20))))
+    lots: lots.filter(l => index.has(l.programme_id) && (rp || (!l.occupant && l.nature !== 'maison' && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20))))
       .map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url,
-        ...(rp ? [l.prix_reduit || null, l.tva_reduite || null, l.occupant ? 1 : 0] : [])])
+        ...(rp ? [l.prix_reduit || null, l.tva_reduite || null, l.occupant ? 1 : 0, l.nature === 'maison' ? 1 : 0] : [])])
   };
 }
 
