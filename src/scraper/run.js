@@ -10,7 +10,7 @@ const { PROMOTEURS } = require('../../config/promoteurs');
 const { Fetcher, rendre, fermerNavigateur } = require('./fetcher');
 const { decouvrirProgrammes } = require('./decouverte');
 const { extrairePage } = require('./extraction');
-const { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, programmeAccession, hash } = require('./persistance');
+const { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, programmeAccession } = require('./persistance');
 const { envoyerEmail } = require('../services/email');
 
 let rendusDisponibles = null;
@@ -74,13 +74,9 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
           if (st.sansLot <= 8) journal.log(`[${promoteur.id}] sans lot lisible : ${page.url}${rendre_ ? ' (après rendu navigateur)' : ''}`);
           continue;
         }
-        if (programmeAccession(ex.programme, page.url)) { // BRS, PSLA : résidence principale uniquement
-          st.horsPerimetre += ex.lots.length;
-          // programme enregistré avant que la mention ne soit repérée : retiré de l'offre
-          d.prepare('UPDATE programmes SET actif = 0 WHERE id = ?').run(hash(ex.programme.url || page.url));
-          d.prepare('UPDATE lots SET actif = 0 WHERE programme_id = ?').run(hash(ex.programme.url || page.url));
-          continue;
-        }
+        // BRS, PSLA : résidence principale uniquement. Gardé avec une marque pour le site résidence principale,
+        // écarté de l'offre Jeanbrun à l'export
+        if (programmeAccession(ex.programme, page.url)) ex.programme.accession = true;
         const prog = enregistrerProgramme(promoteur.id, ex.programme, debut, { perspectives: promoteur.perspectives !== false });
         const res = enregistrerLots(prog, ex.lots, debut);
         st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length; st.horsPerimetre += res.horsPerimetre || 0;
@@ -119,7 +115,7 @@ async function collecterTout({ ids = [], journal = console } = {}) {
     const prev = precedent(r.promoteur);
     return r.statut !== 'ok' || (prev && prev.lots > 20 && r.lots < prev.lots * 0.5);
   });
-  const total = ouvrir().prepare('SELECT COUNT(*) n FROM lots WHERE actif = 1').get().n;
+  const total = ouvrir().prepare('SELECT COUNT(*) n FROM lots WHERE actif = 1 AND perimetre = 1').get().n;
   const resume = resultats.map(r => `${r.nom.padEnd(28)} ${r.statut.padEnd(6)} ${String(r.programmes).padStart(4)} programmes ${String(r.lots).padStart(6)} lots ${String(r.erreurs).padStart(4)} erreurs`).join('\n');
   journal.log(`\nCollecte terminée en ${Math.round((Date.now() - debut) / 60000)} min — ${total} lots actifs\n${resume}`);
   if (process.env.ADMIN_EMAIL && (anomalies.length || process.env.RAPPORT_QUOTIDIEN === '1')) {

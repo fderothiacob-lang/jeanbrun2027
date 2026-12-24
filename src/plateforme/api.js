@@ -18,6 +18,9 @@ const { PROMOTEURS } = require('../../config/promoteurs');
 const DEPARTEMENTS = require('../lib/departements');
 const ADMIN = require('./admin-ui');
 const ADMIN_CLICS = require('./admin-clics');
+const ADMIN_RP = require('./admin-rp');
+const RP = require('./rp');
+const FINANCEMENT = require('../engine/primo-accession');
 const { analyser } = require('../scraper/flux-lecture');
 const CLICS = require('./clics');
 const { estRobot, cleClic } = CLICS;
@@ -92,14 +95,16 @@ const recherche = protege(async (req, ctx) => {
 const go = protege(async (req, ctx) => {
   const p = ctx.params || {};
   const o = await chargerOffre();
-  const l = o.parId.get(String(p.lotId || ''));
+  const rid0 = String(p.rid || '');
+  // lot du site résidence principale (/go/rp/:lotId) : cherché aussi dans l'offre complète
+  const l = o.parId.get(String(p.lotId || '')) || (rid0 === 'rp' ? await RP.lotRP(String(p.lotId || '')) : null);
   if (!l) return Response.redirect(new URL('/', req.url), 302);
   const cible = new URL(l.lot_url || l.programme_url);
   // clic compté pour l'administration (page « Clics vers les promoteurs ») : détail du lot au moment du clic,
   // origine (recherche, lot du jour de l'accueil, étude détaillée), visiteur anonymisé, robots repérés
   const rid = String(p.rid || '').slice(0, 60);
-  const recherche = rid ? await magasin('recherches').lire(rid).catch(() => null) : null;
-  const origine = new URL(req.url).searchParams.get('o') === 'etude' ? 'etude' : recherche?.utm?.utm_campaign === 'lot-du-jour' ? 'lot-du-jour' : 'recherche';
+  const recherche = rid && rid !== 'rp' ? await magasin('recherches').lire(rid).catch(() => null) : null;
+  const origine = rid === 'rp' ? 'residence-principale' : new URL(req.url).searchParams.get('o') === 'etude' ? 'etude' : recherche?.utm?.utm_campaign === 'lot-du-jour' ? 'lot-du-jour' : 'recherche';
   const ip = await hacher(ipDe(req, ctx));
   const robot = estRobot(req);
   await Promise.all([
@@ -111,7 +116,7 @@ const go = protege(async (req, ctx) => {
     magasin('clics-programmes').ecrireSiNouveau(l.programme_id, { promoteur: l.promoteur_id, nom: l.programme, ville: l.ville, codePostal: l.code_postal, url: l.programme_url }).catch(() => false)
   ]);
   if (process.env.UTM_REDIRECTION !== '0') {
-    cible.searchParams.set('utm_source', 'jeanbrun2027'); cible.searchParams.set('utm_medium', 'comparateur'); cible.searchParams.set('utm_campaign', 'selection-jeanbrun-2027');
+    cible.searchParams.set('utm_source', 'jeanbrun2027'); cible.searchParams.set('utm_medium', 'comparateur'); cible.searchParams.set('utm_campaign', rid === 'rp' ? 'residence-principale' : 'selection-jeanbrun-2027');
   }
   return new Response(null, { status: 302, headers: { location: cible.href, 'referrer-policy': 'origin', 'cache-control': 'no-store' } });
 });
@@ -333,12 +338,38 @@ const trafic = protege(async () => {
     { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=600' });
 });
 
+/* ---------- Site résidence principale (satellite) : offre complète et paramètres de financement ---------- */
+const rp = protege(async req => {
+  const cors = RP.entetesCORS(req);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const chemin = new URL(req.url).pathname.replace(/\/$/, '');
+  const cache = { 'cache-control': 'public, max-age=300', 'netlify-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=600' };
+  if (chemin === '/api/rp/offre') return json(await RP.chargerOffreRP(), 200, { ...cors, ...cache });
+  if (chemin === '/api/rp/parametres') return json({ parametres: await RP.lireParametres(), bareme: FINANCEMENT.BAREME_PTZ }, 200, { ...cors, ...cache });
+  return json({ erreur: 'Introuvable' }, 404, cors);
+});
+
+async function etatRP(parametres) {
+  const o = await RP.chargerOffreRP({ forcer: true });
+  const exemple = { netMensuel: 4000, apport: 20000, personnes: 2, primo: true, salariePrive: true };
+  return {
+    parametres, bareme: FINANCEMENT.BAREME_PTZ,
+    offre: { source: o.source, maj: o.maj, lots: o.lots.length, programmes: o.programmes.length },
+    exemple: FINANCEMENT.planFinancement({ prix: 250000, zone: 'B1', typologie: 'T3' }, exemple, parametres),
+    capaciteB1: FINANCEMENT.capacite(exemple, parametres, 'B1')
+  };
+}
+
 const admin = protege(async req => {
   if (!autorise(req)) return new Response('Authentification requise', { status: 401, headers: { 'www-authenticate': 'Basic realm="Jeanbrun Relance admin", charset="UTF-8"' } });
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, '');
   if (chemin === '/admin') return new Response(ADMIN.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/admin.js') return new Response(ADMIN.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/clics') return new Response(ADMIN_CLICS.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/rp') return new Response(ADMIN_RP.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/rp.js') return new Response(ADMIN_RP.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/api/rp' && req.method === 'GET') return json(await etatRP(await RP.lireParametres()));
+  if (chemin === '/admin/api/rp' && req.method === 'POST') return json(await etatRP(await RP.ecrireParametres(await lireCorps(req))));
   if (chemin === '/admin/clics.js') return new Response(ADMIN_CLICS.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/api/clics') {
     const { stats } = await clicsDeLaPeriode(u);
@@ -494,7 +525,7 @@ async function purge({ budgetMs = 24000 } = {}) {
   return n;
 }
 
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, rp };
 // Accès en lecture au moteur de /api/recherche (même offre, même sélection, même simulation),
 // utilisé par netlify/functions/lots-ville.mjs pour les pages ville.
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS };

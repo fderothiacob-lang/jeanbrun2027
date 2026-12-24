@@ -71,9 +71,8 @@ async function decouvrirProgrammes(fetcher, promoteur, opts = {}) {
   const toutes = [...deListes, ...deSitemaps]; // les pages liste, à jour, passent en premier
   // promoteur réglé : seul son motif d'adresse de fiche programme compte
   const regles = promoteur.motifProgramme ? { site: promoteur.site, inclure: [promoteur.motifProgramme], exclure: [] } : promoteur;
-  // programmes en BRS / PSLA / accession aidée repérables à l'adresse : inutile de les visiter
-  const { programmeAccession } = require('./persistance');
-  let retenues = filtre(toutes, regles).filter(u => !programmeAccession({ nom: '' }, u));
+  // programmes en BRS / PSLA / accession aidée : visités aussi, pour le site résidence principale (marqués à l'enregistrement)
+  let retenues = filtre(toutes, regles);
   // une seule page par programme quand le site a une page par lot (clé = groupe capturé dans l'adresse)
   if (promoteur.cleProgramme) {
     const re = new RegExp(promoteur.cleProgramme, 'i'), vues = new Set();

@@ -56,7 +56,7 @@ async function collecterFlux(promoteur, { journal = console, source = null } = {
       const a = analyser(src.contenu, src.nomFichier, { site: promoteur.site });
       st.pages = 1; st.ignorees = a.ignorees.length;
       for (const p of a.programmes) {
-        if (programmeAccession(p)) { st.horsPerimetre += p.lots.length; continue; } // BRS, PSLA : résidence principale uniquement
+        if (programmeAccession(p)) p.accession = true; // BRS, PSLA : résidence principale uniquement (écarté de l'offre Jeanbrun à l'export)
         const prog = enregistrerProgramme(promoteur.id, p, quand, { perspectives: false });
         const res = enregistrerLots(prog, p.lots, quand);
         st.programmes++; st.lots += res.ok; st.rejets += res.rejets.length; st.horsPerimetre += res.horsPerimetre || 0;

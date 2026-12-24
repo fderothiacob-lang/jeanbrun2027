@@ -38,11 +38,15 @@ const validite = id => { const p = parId(id); return p && p.flux ? (p.flux.valid
 const limiteDe = id => new Date(Date.now() - validite(id) * 864e5).toISOString();
 const estFlux = id => !!(parId(id) && parId(id).flux);
 
-function construire({ demo = false } = {}) {
+/* Offre Jeanbrun (par défaut) : lots du périmètre (config/hypotheses.js), hors programmes en accession aidée et hors
+   prix réservés à l'occupant. Offre résidence principale (rp: true) : tous les lots collectés, quels que soient la TVA
+   et la typologie ; programme [15] = accession aidée (BRS, PSLA…), lot [12] = prix à TVA réduite publié à côté du prix
+   à TVA 20 %, [13] = son taux, [14] = prix réservé à l'acquéreur occupant. */
+function construire({ demo = false, rp = false } = {}) {
   const d = ouvrir();
   const plusLongue = new Date(Date.now() - Math.max(FRAICHEUR_JOURS, ...PROMOTEURS.map(p => validite(p.id))) * 864e5).toISOString();
   const programmes = d.prepare(`SELECT * FROM programmes WHERE actif = 1 AND last_seen >= ? ${demo ? '' : "AND promoteur_id NOT LIKE 'demo-%'"} ORDER BY id`).all(plusLongue)
-    .filter(p => p.last_seen >= limiteDe(p.promoteur_id));
+    .filter(p => p.last_seen >= limiteDe(p.promoteur_id) && (rp || !p.accession));
   const index = new Map(programmes.map((p, i) => [p.id, i]));
   const lots = d.prepare(`SELECT l.*, p.promoteur_id FROM lots l JOIN programmes p ON p.id = l.programme_id WHERE l.actif = 1 AND p.actif = 1 AND l.last_seen >= ? ${demo ? '' : "AND p.promoteur_id NOT LIKE 'demo-%'"} ORDER BY l.id`).all(plusLongue)
     .filter(l => l.last_seen >= limiteDe(l.promoteur_id));
@@ -53,8 +57,10 @@ function construire({ demo = false } = {}) {
     maj: new Date().toISOString(),
     promoteurs: noms,
     // [14] : date de la grille de prix, pour les promoteurs alimentés par une grille (affichée sous le prix)
-    programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen, estFlux(p.promoteur_id) ? p.last_seen.slice(0, 10) : null]),
-    lots: lots.filter(l => index.has(l.programme_id) && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20)).map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url])
+    programmes: programmes.map(p => [p.id, p.promoteur_id, p.nom, p.url, p.ville, p.code_postal, p.code_insee, p.departement, p.zone, p.lat, p.lng, imagesDe(p), p.livraison, p.last_seen, estFlux(p.promoteur_id) ? p.last_seen.slice(0, 10) : null, ...(rp ? [p.accession ? 1 : 0] : [])]),
+    lots: lots.filter(l => index.has(l.programme_id) && (rp || (!l.occupant && dansPerimetre({ typologie: l.typologie, pieces: l.pieces, surface: l.surface }, l.prix_ttc20))))
+      .map(l => [l.id, index.get(l.programme_id), l.ref, l.typologie, l.pieces, l.surface, l.annexes, l.etage, l.prix_affiche, l.tva_affichee, l.type_prix, l.url,
+        ...(rp ? [l.prix_reduit || null, l.tva_reduite || null, l.occupant ? 1 : 0] : [])])
   };
 }
 
@@ -71,7 +77,7 @@ function rapport(ids = null) {
 function fragment(fichier) {
   const d = ouvrir();
   const ids = d.prepare('SELECT DISTINCT promoteur_id AS id FROM collectes').all().map(r => r.id);
-  const contenu = { version: 1, date: new Date().toISOString(), promoteurs: ids, offre: construire(), rapport: rapport(ids).promoteurs };
+  const contenu = { version: 1, date: new Date().toISOString(), promoteurs: ids, offre: construire(), offreRP: construire({ rp: true }), rapport: rapport(ids).promoteurs };
   fs.mkdirSync(path.dirname(path.resolve(fichier)), { recursive: true });
   fs.writeFileSync(fichier, JSON.stringify(contenu));
   console.log(`Fragment ${ids.join(', ') || '(vide)'} : ${contenu.offre.programmes.length} programmes, ${contenu.offre.lots.length} lots → ${fichier}`);
@@ -84,10 +90,12 @@ function ajouter(cible, offre, garderProgramme = () => true) {
   for (const l of offre.lots) if (index.has(l[1])) cible.lots.push([l[0], index.get(l[1]), ...l.slice(2)]);
 }
 
-function fusionner(fragments, precedente) {
+/* champ : « offre » (Jeanbrun) ou « offreRP » (résidence principale). Un fragment d'avant le site résidence principale
+   n'a pas d'offreRP : ses promoteurs gardent l'offre résidence principale déjà publiée (même règle de fraîcheur). */
+function fusionner(fragments, precedente, { champ = 'offre' } = {}) {
   const offre = { version: 1, maj: new Date().toISOString(), promoteurs: Object.fromEntries(PROMOTEURS.map(p => [p.id, p.nom])), programmes: [], lots: [] };
   const couverts = new Set();
-  for (const f of fragments) { ajouter(offre, f.offre); f.promoteurs.forEach(id => couverts.add(id)); }
+  for (const f of fragments) { if (!f[champ]) continue; ajouter(offre, f[champ]); f.promoteurs.forEach(id => couverts.add(id)); }
   // promoteurs sans fragment ce jour (passage en échec) : on garde leur offre publiée si elle a moins de 3 jours
   // (grille de prix : tant qu'elle est valide)
   const repris = new Set();
@@ -127,11 +135,33 @@ async function publierFragments(dossier, { forcer = false } = {}) {
   const precedente = await magasin('offre').lire('courante');
   const { offre, rapport: r, repris } = fusionner(fragments, precedente);
   if (repris.length) console.log(`Offre de la veille conservée (moins de ${FRAICHEUR_JOURS} jours) pour : ${repris.join(', ')}`);
-  return enregistrer(offre, r, { forcer });
+  const res = await enregistrer(offre, r, { forcer });
+  // offre résidence principale : publiée après l'offre Jeanbrun, sans jamais la bloquer
+  try {
+    const m = magasin('offre');
+    const { offre: offreRP } = fusionner(fragments, await m.lire('rp'), { champ: 'offreRP' });
+    await enregistrerRP(offreRP, { forcer });
+  } catch (e) { console.error(`Offre résidence principale non publiée : ${e.message}`); }
+  return res;
+}
+
+/* Offre résidence principale (magasin « offre », clé « rp ») : lue par le site primo-accession */
+async function enregistrerRP(offre, { forcer = false } = {}) {
+  const m = magasin('offre');
+  const avant = (await m.lire('rp'))?.lots?.length || 0, apres = offre.lots.length;
+  console.log(`Offre résidence principale : ${offre.programmes.length} programmes, ${apres} lots (publication précédente : ${avant} lots).`);
+  if (avant >= 50 && apres < avant * (1 - SEUIL_BAISSE) && !forcer) {
+    console.error(`Offre résidence principale non publiée : elle passerait de ${avant} à ${apres} lots.`);
+    return { publie: false, avant, apres };
+  }
+  await m.ecrire('rp', offre);
+  return { publie: true, avant, apres };
 }
 
 async function publier({ demo = false, forcer = false } = {}) {
-  return enregistrer(construire({ demo }), rapport(), { forcer });
+  const res = await enregistrer(construire({ demo }), rapport(), { forcer });
+  try { await enregistrerRP(construire({ demo, rp: true }), { forcer }); } catch (e) { console.error(`Offre résidence principale non publiée : ${e.message}`); }
+  return res;
 }
 
 if (require.main === module) {
@@ -143,4 +173,4 @@ if (require.main === module) {
   tache.then(r => process.exit(r.publie ? 0 : 2)).catch(e => { console.error(e); process.exit(1); });
 }
 
-module.exports = { construire, rapport, publier, fragment, fusionner, publierFragments };
+module.exports = { construire, rapport, publier, fragment, fusionner, publierFragments, enregistrerRP };

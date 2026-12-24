@@ -14007,6 +14007,26 @@ var require_promoteurs = __commonJS({
       delaiMs: 2500
       // pause minimale entre deux requêtes sur le même site
     };
+    var NB_PASSAGES = 16;
+    var RESEAU = { maxProgrammes: 120 };
+    function passageReseau(id) {
+      let h = 2166136261;
+      for (const c of id) {
+        h ^= c.charCodeAt(0);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return `reseau-${String(h % NB_PASSAGES + 1).padStart(2, "0")}`;
+    }
+    var HORS = {
+      lmnp: "location meubl\xE9e (LMNP, r\xE9sidences g\xE9r\xE9es) : hors du dispositif Jeanbrun, qui porte sur la location nue",
+      ancien: "r\xE9habilitation de l'ancien (Malraux, monuments historiques, d\xE9ficit foncier) : hors du simulateur, qui porte sur le neuf",
+      nue: "nue-propri\xE9t\xE9 : hors du dispositif Jeanbrun",
+      revente: "revente de logements d\xE9j\xE0 livr\xE9s : hors du simulateur",
+      distributeur: "commercialisateur ou plateforme pour conseillers : ses lots sont ceux des promoteurs",
+      agence: "agence immobili\xE8re sans programme neuf propre en ligne",
+      patrimoine: "gestion de patrimoine ou investissement : pas de lots neufs \xE0 vendre en ligne",
+      aTrouver: "site officiel non trouv\xE9, en construction ou homonyme : adresse \xE0 compl\xE9ter puis diagnostic"
+    };
     var PROMOTEURS2 = [
       // Liste de lancement (décembre 2026). candidats : adresses à essayer lors du diagnostic quand le site n'est pas certain.
       { id: "nexity", nom: "Nexity", site: "https://www.nexity.fr", collecte: false, motif: "refus du robot (HTTP 403)" },
@@ -14033,13 +14053,236 @@ var require_promoteurs = __commonJS({
       { id: "sogeprom", nom: "Sogeprom", site: "https://www.sogeprom.fr", listes: ["https://www.sogeprom.fr/residences/"], motifProgramme: "^/residences/[^/]+/[^/]+/?$" },
       { id: "demathieu-bard-immobilier", nom: "Demathieu Bard Immobilier", site: "https://demathieu-bard-immobilier.com", listes: ["https://demathieu-bard-immobilier.com/nos-programmes/"], motifProgramme: "^/programme/[^/]+/?$" },
       { id: "ga-smart-building", nom: "GA Smart Building", site: "https://www.ga-smartbuilding.com", collecte: false, motif: "connexion refus\xE9e par le site, activit\xE9 surtout tertiaire", candidats: ["https://www.ga-smartbuilding.com", "https://www.groupe-ga.com"] },
-      // hors de la liste de lancement
-      { id: "ogic", nom: "Ogic", site: "https://www.ogic.fr", actif: false },
+      // ajoutés à la collecte le 23/12/2026, un passage chacun
+      { id: "ogic", nom: "Ogic", site: "https://www.ogic.fr" },
+      { id: "quartus", nom: "Quartus", site: "https://www.quartus-residentiel.fr" },
+      // hors de la liste
       { id: "promogim", nom: "Promogim", site: "https://www.promogim.fr", actif: false },
-      { id: "quartus", nom: "Quartus", site: "https://www.quartus-residentiel.fr", actif: false }
-      // Pour ajouter un promoteur : { id: 'mon-id', nom: 'Nom affiché', site: 'https://…' }, puis lancer son diagnostic.
-    ].map((p) => ({ ...DEFAUTS, ...p }));
-    module2.exports = { PROMOTEURS: PROMOTEURS2, DEFAUTS };
+      // Promoteurs ajoutés le 23/12/2026 : collectés chaque nuit par passages groupés (reseau: true, voir NB_PASSAGES), avec les réglages
+      // par défaut ; à calibrer au vu des premières collectes (npm run scrape:test -- decouvrir <id>).
+      { id: "3j-promotion", nom: "3J Promotion", site: "https://3j-promotion.fr", reseau: true },
+      { id: "6eme-sens-immobilier", nom: "6\xE8me Sens Immobilier", site: "https://www.6emesensimmobilier.com", reseau: true },
+      { id: "acv-immoneuf", nom: "ACV Immoneuf", site: "https://www.acv-immoneuf.fr", reseau: true },
+      { id: "aedifim", nom: "Aedifim", site: "https://www.aedifim-immobilier.fr", reseau: true },
+      { id: "aegefim-promotion", nom: "\xC6gefim Promotion", site: "https://www.aegefim.fr", reseau: true },
+      { id: "afc-promotion", nom: "AFC Promotion", site: "https://afc-promotion.fr", reseau: true },
+      { id: "agarim", nom: "Agarim", site: "https://agarim.com", reseau: true },
+      { id: "aigo-promotion", nom: "Aigo Promotion", site: "https://www.aigopromotion.com", reseau: true },
+      { id: "aj-promotion", nom: "AJ Promotion", site: "https://www.ajpromotion.com", reseau: true },
+      { id: "akera", nom: "Akera", site: "https://akera.fr", reseau: true },
+      { id: "alpine-lodges", nom: "Alpine Lodges", site: "https://alpine-lodges.fr", reseau: true },
+      { id: "amecie", nom: "Amecie", site: "https://www.amecie.fr", reseau: true },
+      { id: "angelotti", nom: "Angelotti", site: "https://www.angelotti.fr", reseau: true },
+      { id: "anosta", nom: "Anosta", site: "https://www.anosta.fr", reseau: true },
+      { id: "aquipierre-developpement", nom: "Aquipierre D\xE9veloppement", site: "https://www.aquipierre.com", reseau: true },
+      { id: "barraine-immo", nom: "Barraine Immo", site: "https://www.barraine-immo.com", reseau: true },
+      { id: "bati-armor", nom: "Bati-Armor", site: "https://www.batiarmor.fr", reseau: true },
+      { id: "bati-lyon", nom: "Bati-Lyon", site: "https://www.batilyonpromotion.fr", reseau: true },
+      { id: "bati-nantes", nom: "Bati-Nantes", site: "https://www.batinantes.fr", reseau: true },
+      { id: "bati-paris", nom: "Bati-Paris", site: "https://www.batiparis.fr", reseau: true },
+      { id: "becarre", nom: "Becarre", site: "https://www.becarre.com", reseau: true },
+      { id: "belin-promotion", nom: "Belin Promotion", site: "https://www.belinpromotion.com", reseau: true },
+      { id: "bourget-habitat", nom: "Bourget Habitat", site: "https://bourget-habitat.fr", reseau: true },
+      { id: "calima-developpement", nom: "Calima D\xE9veloppement", site: "https://calima-immo.fr", reseau: true },
+      { id: "care-promotion", nom: "Care Promotion", site: "https://care-promotion.fr", reseau: true },
+      { id: "carrere", nom: "Carrere", site: "https://www.carrere-promotion.com", reseau: true },
+      { id: "casa-nova-patrimoine", nom: "Casa Nova Patrimoine", site: "https://casa-nova.fr", reseau: true },
+      { id: "cis-promotion", nom: "CIS Promotion", site: "https://www.cis-promotion.com", reseau: true },
+      { id: "cisn", nom: "CISN", site: "https://cisn-immobilier.fr", reseau: true },
+      { id: "cifp", nom: "Civinova (CIFP)", site: "https://www.civinova.fr", reseau: true },
+      { id: "coffim", nom: "Coffim", site: "https://www.coffim.fr", reseau: true },
+      { id: "corim", nom: "Corim", site: "https://www.corim-promotion.com", reseau: true },
+      { id: "creer-promotion", nom: "Cr\xE9er Promotion", site: "https://creerpromotion.com", reseau: true },
+      { id: "d4-promotion", nom: "D4 Promotion", site: "https://www.d4-promotion.fr", reseau: true },
+      { id: "desimo", nom: "Desimo", site: "https://www.desimo.fr", reseau: true },
+      { id: "diagonale", nom: "Diagonale", site: "https://diagonale.fr", reseau: true },
+      { id: "eclisse-promotion", nom: "Eclisse Promotion", site: "https://www.eclisse-promotion.fr", reseau: true },
+      { id: "edifim", nom: "Edifim", site: "https://edifim.fr", reseau: true },
+      { id: "eliasun", nom: "Eliasun", site: "http://www.eliasun.com", reseau: true },
+      { id: "enoma", nom: "Enoma", site: "https://www.enoma-residentiel.fr", reseau: true },
+      { id: "equilis", nom: "Equilis", site: "https://www.equilis.be", reseau: true },
+      { id: "erisma", nom: "Erisma", site: "https://erisma.fr", reseau: true },
+      { id: "espace-2-promotion", nom: "Espace 2 Promotion", site: "https://groupe-espace2.fr", reseau: true },
+      { id: "euro-immobilia-promotion", nom: "Euro Immobilia Promotion", site: "https://www.euro-immobilia.fr", reseau: true },
+      { id: "european-homes", nom: "European Homes", site: "https://e-h.fr", reseau: true },
+      { id: "eurotim", nom: "Eurotim", site: "https://eurotim.fr", reseau: true },
+      { id: "fair-promotion", nom: "Fair Promotion", site: "https://fair-promotion.fr", reseau: true },
+      { id: "fayat-immobilier", nom: "Fayat Immobilier", site: "https://www.fayat-immobilier.fr", reseau: true },
+      { id: "fei", nom: "FEI (France Europe Immobilier)", site: "http://www.fei.fr", reseau: true },
+      { id: "foncim", nom: "Foncim", site: "https://foncim.fr", reseau: true },
+      { id: "fonta", nom: "Fonta", site: "https://www.fonta.fr", reseau: true },
+      { id: "fontanel-promotion", nom: "Fontanel Promotion", site: "https://www.fontanelpromotion.com", reseau: true },
+      { id: "gbi", nom: "GBI Promotion", site: "https://gbi-promotion.com", reseau: true },
+      { id: "gerancimo", nom: "G\xE9rancimo", site: "https://www.gerancimo.fr", reseau: true },
+      { id: "ggl-groupe", nom: "GGL Groupe", site: "https://www.ggl-groupe.com", reseau: true },
+      { id: "gilles-trignat-residences", nom: "Gilles Trignat R\xE9sidences", site: "https://www.trignat.fr", reseau: true },
+      { id: "grand-paris-groupe", nom: "Grand Paris Groupe", site: "https://www.grandparis.com", reseau: true },
+      { id: "greencity-immobilier", nom: "GreenCity Immobilier", site: "https://www.greencityimmobilier.fr", reseau: true },
+      { id: "groupe-aic", nom: "Groupe AIC", site: "https://groupe-aic.fr", reseau: true },
+      { id: "groupe-confiance", nom: "Groupe Confiance", site: "https://groupeconfiance.fr", reseau: true },
+      { id: "groupe-duval", nom: "Groupe Duval", site: "https://www.groupeduval.com", reseau: true },
+      { id: "groupe-familia", nom: "Groupe Familia", site: "https://groupefamilia.fr", reseau: true },
+      { id: "groupe-flot", nom: "Groupe Flot", site: "https://www.groupeflot.fr", reseau: true },
+      { id: "groupe-nova", nom: "Groupe Nova", site: "https://groupe-nova.fr", reseau: true },
+      { id: "habitat-particulier-commercialisation", nom: "Habitat Particulier", site: "https://www.habitat-particulier.com", reseau: true },
+      { id: "haranam", nom: "Haranam", site: "https://www.haranam.fr", reseau: true },
+      { id: "hibana", nom: "Hibana", site: "https://hibana.fr", reseau: true },
+      { id: "immobiliere-idf", nom: "Immobili\xE8re IDF", site: "https://www.immobiliereidf.fr", reseau: true },
+      { id: "infineo-immobilier", nom: "Infin\xE9o Immobilier", site: "https://www.infineo-immobilier.fr", reseau: true },
+      { id: "kapalia", nom: "Kapalia", site: "https://www.kapalia.fr", reseau: true },
+      { id: "katrimmo", nom: "Katrimmo", site: "https://katrimmo.com", reseau: true },
+      { id: "kermarrec-promotion", nom: "Kermarrec Promotion", site: "https://www.kermarrec-promotion.fr", reseau: true },
+      { id: "legendre-immobilier", nom: "Legendre Immobilier", site: "https://www.legendre-immobilier.com", reseau: true },
+      { id: "les-pierres-de-l-atlantique", nom: "Les Pierres de l'Atlantique", site: "https://lespierresdelatlantique.fr", reseau: true },
+      { id: "les-senioriales", nom: "Les Senioriales (Pierre & Sens)", site: "https://www.senioriales.com", reseau: true },
+      { id: "les-villages-d-or", nom: "Les Villages d'Or", site: "https://www.les-villages-dor.com", reseau: true },
+      { id: "linea", nom: "Lin\xE9a", site: "https://linea-construction.fr", reseau: true },
+      { id: "livinx", nom: "Livinx", site: "https://www.livinx.com", reseau: true },
+      { id: "loftwood", nom: "LoftWood", site: "https://loftwood.fr", reseau: true },
+      { id: "loger-habitat", nom: "Loger Habitat", site: "https://www.loger-habitat.fr", reseau: true },
+      { id: "logih", nom: "LogiH", site: "https://logih.polylogis.immo", reseau: true },
+      { id: "lp-promotion", nom: "LP Promotion", site: "https://www.lp-promotion.com", reseau: true },
+      { id: "mdh-promotion", nom: "MDH Promotion", site: "https://www.mdh-promotion.com", reseau: true },
+      { id: "mj-developpement", nom: "MJ D\xE9veloppement", site: "https://www.mj-developpement.com", reseau: true },
+      { id: "naca-immobilier", nom: "Naca Immobilier", site: "https://www.naca-immobilier.com", reseau: true },
+      { id: "neolieux", nom: "Neolieux", site: "https://www.neolieux.fr", reseau: true },
+      { id: "noaho", nom: "Noaho", site: "https://www.noaho.fr", reseau: true },
+      { id: "nouvel-habitat", nom: "Nouvel Habitat", site: "https://nouvelhabitat-immobilier-neuf.fr", reseau: true },
+      { id: "oceanic", nom: "Oceanic", site: "https://www.groupeoceanic.fr", reseau: true },
+      { id: "odea", nom: "Od\xE9a", site: "https://www.odea-groupe.com", reseau: true },
+      { id: "p2i", nom: "P2i", site: "https://www.p2i.fr", reseau: true },
+      { id: "pierre-promotion", nom: "Pierre Promotion", site: "https://www.pierrepromotion.com", reseau: true },
+      { id: "pierreval", nom: "Pierreval", site: "https://www.pierreval.com", reseau: true },
+      { id: "polimmo", nom: "Polimmo", site: "https://www.polimmo.fr", reseau: true },
+      { id: "poly-cites", nom: "Poly-Cit\xE9s", site: "https://polycites.com", reseau: true },
+      { id: "princip", nom: "Princip", site: "https://princip.fr", reseau: true },
+      { id: "promeo", nom: "Promeo", site: "https://promeo.fr", reseau: true },
+      { id: "promomidi", nom: "Promomidi", site: "https://promomidi.com", reseau: true },
+      { id: "qualytim", nom: "Qualytim", site: "https://www.qualytim.fr", reseau: true },
+      { id: "redman", nom: "Redman", site: "https://redman.fr", reseau: true },
+      { id: "sacif", nom: "Sacif", site: "https://www.sacif.fr", reseau: true },
+      { id: "safilaf", nom: "Safilaf", site: "https://www.safilaf.com", reseau: true },
+      { id: "sagec", nom: "Sagec", site: "https://www.sagec.fr", reseau: true },
+      { id: "saint-agne", nom: "Saint Agne", site: "https://www.saint-agne.com", reseau: true },
+      { id: "sdls-invest", nom: "SDLS Invest", site: "https://sdlsinvest.fr", reseau: true },
+      { id: "secib", nom: "Secib", site: "https://secib-immobilier.com", reseau: true },
+      { id: "sedelka", nom: "Sedelka", site: "https://www.sedelka.fr", reseau: true },
+      { id: "seger", nom: "SEGER", site: "https://www.seger.fr", reseau: true },
+      { id: "seixo", nom: "Seixo", site: "https://www.seixo-habitat.fr", reseau: true },
+      { id: "sencity", nom: "Sencity", site: "https://sencity.fr", reseau: true },
+      { id: "sepimo", nom: "Sepimo", site: "https://sepimo.fr", reseau: true },
+      { id: "serpi", nom: "Serpi", site: "https://serpi-promotion.fr", reseau: true },
+      { id: "sl-fonciere", nom: "SL Fonci\xE8re", site: "https://www.slfonciere.com", reseau: true },
+      { id: "spirit", nom: "Spirit", site: "https://www.spirit.net", reseau: true },
+      { id: "sporting-promotion", nom: "Sporting Promotion", site: "https://www.sporting-promotion.fr", reseau: true },
+      { id: "stoa-promotion", nom: "STOA Promotion", site: "https://www.stoa.fr", reseau: true },
+      { id: "sully-promotion", nom: "Sully Promotion", site: "https://sully-immobilier.fr", reseau: true },
+      { id: "terralia-immobilier", nom: "Terralia Immobilier", site: "https://terralia-immobilier.fr", reseau: true },
+      { id: "thomas-et-piron", nom: "Thomas & Piron", site: "https://www.thomas-piron.fr", reseau: true },
+      { id: "tk-promotion", nom: "TK Promotion", site: "https://www.tkpromotion.fr", reseau: true },
+      { id: "tradi-art-immobilier", nom: "Tradi-Art Immobilier", site: "https://tradi-art.fr", reseau: true },
+      { id: "trianon-residences", nom: "Trianon R\xE9sidences", site: "https://www.trianon-residences.fr", reseau: true },
+      { id: "urbat", nom: "Urbat", site: "https://www.urbat.com", reseau: true },
+      { id: "utei", nom: "UTEI", site: "https://www.utei.fr", reseau: true },
+      { id: "vealis", nom: "V\xE9alis", site: "https://www.vealis.com", reseau: true },
+      { id: "verrecchia", nom: "Verrecchia", site: "https://www.verrecchia.com", reseau: true },
+      { id: "villes-et-villages-creations", nom: "Villes et Villages Cr\xE9ations", site: "https://www.villes-villages.com", reseau: true },
+      { id: "vs-consortium", nom: "VS Consortium", site: "https://www.vsconsortium.com", reseau: true },
+      { id: "wemo", nom: "Wemo", site: "https://www.wemoneuf.fr", reseau: true },
+      // site existant mais qui refuse notre robot
+      { id: "constructa", nom: "Constructa", site: "https://www.groupe-constructa.com", reseau: true, collecte: false, motif: "refus du robot (HTTP 403)" },
+      { id: "groupe-gambetta", nom: "Groupe Gambetta", site: "https://www.groupegambetta.fr", reseau: true, collecte: false, motif: "refus du robot (HTTP 403)" },
+      { id: "nacarat", nom: "Nacarat", site: "https://www.nacarat.com", reseau: true, collecte: false, motif: "refus du robot (HTTP 403)" },
+      // listés mais non collectés (motifs dans HORS, plus haut)
+      { id: "acumen-patrimoine", nom: "Acumen Patrimoine", site: "https://www.acumenpatrimoine.fr", actif: false, motif: HORS.lmnp },
+      { id: "arcalia", nom: "Arcalia", site: "https://www.arcalia-immobilier.fr", actif: false, motif: HORS.lmnp },
+      { id: "attentif-lmnp", nom: "Attentif Lmnp", site: "https://www.attentifimmo-lmnp.com", actif: false, motif: HORS.lmnp },
+      { id: "cap-etudes", nom: "Cap \xC9tudes", site: "https://www.cap-etudes.com", actif: false, motif: HORS.lmnp },
+      { id: "celavi-pierre", nom: "CELAVi Pierre", site: "https://www.celavipierre.fr", actif: false, motif: HORS.lmnp },
+      { id: "domidep", nom: "Domidep", site: null, actif: false, motif: HORS.lmnp },
+      { id: "fidexi", nom: "Fidexi", site: null, actif: false, motif: HORS.lmnp },
+      { id: "la-centrale-du-lmnp", nom: "La Centrale du Lmnp", site: "https://www.lacentraledulmnp.fr", actif: false, motif: HORS.lmnp },
+      { id: "la-reference-pierre", nom: "La R\xE9f\xE9rence Pierre", site: "https://www.lareferencepierre.fr", actif: false, motif: HORS.lmnp },
+      { id: "pierre-loyers-conseil", nom: "Pierre Loyers Conseil", site: "https://www.pierre-loyers.fr", actif: false, motif: HORS.lmnp },
+      { id: "revenu-pierre", nom: "Revenu Pierre", site: "https://www.revenupierre.com", actif: false, motif: HORS.lmnp },
+      { id: "serenya", nom: "Serenya", site: "https://www.serenya.fr", actif: false, motif: HORS.lmnp },
+      { id: "terresens", nom: "Terr\xE9sens", site: "https://www.terresens.com", actif: false, motif: HORS.lmnp },
+      { id: "villa-des-lumieres", nom: "Villa des Lumi\xE8res", site: "https://www.villadeslumieres.fr", actif: false, motif: HORS.lmnp },
+      { id: "adicia-groupe", nom: "Adicia Groupe", site: "https://adicia-groupe.fr", actif: false, motif: HORS.ancien },
+      { id: "beauregard", nom: "Beauregard", site: "https://beauregard-immobilier.fr", actif: false, motif: HORS.ancien },
+      { id: "bellevue-promotion", nom: "Bellevue Promotion", site: "https://bellevuepromotion.fr", actif: false, motif: HORS.ancien },
+      { id: "caractere-groupe", nom: "Caract\xE8re Groupe", site: "https://caractere-groupe.com", actif: false, motif: HORS.ancien },
+      { id: "colosseum-invest", nom: "Colosseum Invest", site: "https://colosseum-invest.fr", actif: false, motif: HORS.ancien },
+      { id: "crenn-et-odeau", nom: "Crenn & Odeau", site: "https://www.crenn-odeau.fr", actif: false, motif: HORS.ancien },
+      { id: "francois-1er", nom: "Fran\xE7ois 1er", site: "https://francois1er.com", actif: false, motif: HORS.ancien },
+      { id: "groupe-cir", nom: "Groupe CIR", site: "https://www.groupecir.com", actif: false, motif: HORS.ancien },
+      { id: "groupe-crequy", nom: "Groupe Cr\xE9quy", site: "https://www.groupecrequy.fr", actif: false, motif: HORS.ancien },
+      { id: "groupe-fl", nom: "Groupe FL", site: "https://www.groupefl.com", actif: false, motif: HORS.ancien },
+      { id: "histoire-et-patrimoine", nom: "Histoire & Patrimoine", site: "https://www.histoire-patrimoine.fr", actif: false, motif: HORS.ancien },
+      { id: "horizon-patrimmonial", nom: "Horizon Patrimmonial", site: "https://www.horizon-patrimmonial.fr", actif: false, motif: HORS.ancien },
+      { id: "jacquet-investissement", nom: "Jacquet Investissement", site: "https://jacquet-investissement.fr", actif: false, motif: HORS.ancien },
+      { id: "jehan-ango", nom: "Jehan Ango", site: "https://www.groupejehanango-immobilier.fr", actif: false, motif: HORS.ancien },
+      { id: "la-petite-tomette", nom: "La Petite Tomette", site: "https://lapetitetomette.com", actif: false, motif: HORS.ancien },
+      { id: "lidr-solution", nom: "Lidr Solution", site: "https://www.lidr-solution.com", actif: false, motif: HORS.ancien },
+      { id: "maciflore", nom: "Maciflore", site: "https://www.groupe-maciflore.fr", actif: false, motif: HORS.ancien },
+      { id: "merimee-promotion", nom: "M\xE9rim\xE9e Promotion", site: "https://merimee-promotion.fr", actif: false, motif: HORS.ancien },
+      { id: "neoheritage", nom: "Neoheritage", site: "https://www.neoheritage.fr", actif: false, motif: HORS.ancien },
+      { id: "nouveau-siecle", nom: "Nouveau Si\xE8cle", site: "https://www.nouveau-siecle.com", actif: false, motif: HORS.ancien },
+      { id: "nouvel-edifice", nom: "Nouvel Edifice", site: "https://www.nouvel-edifice.fr", actif: false, motif: HORS.ancien },
+      { id: "pi-r-phi", nom: "Pi-R-Phi", site: "https://pirphi.fr", actif: false, motif: HORS.ancien },
+      { id: "smart-investissement", nom: "Smart Investissement", site: "https://smart-investissement.fr", actif: false, motif: HORS.ancien },
+      { id: "perl", nom: "Perl", site: "https://www.perl.fr", actif: false, motif: HORS.nue },
+      { id: "pierre-revente", nom: "Pierre Revente", site: null, actif: false, motif: HORS.revente },
+      { id: "acans-france", nom: "Acans France", site: "https://acans.com", actif: false, motif: HORS.distributeur },
+      { id: "concilio-immobilier", nom: "Concilio Immobilier", site: "https://www.concilio-immobilier.com", actif: false, motif: HORS.distributeur },
+      { id: "consultim", nom: "Consultim", site: "https://consultim.com", actif: false, motif: HORS.distributeur },
+      { id: "e-mocom", nom: "E-mocom", site: "https://e-mocom.fr", actif: false, motif: HORS.distributeur },
+      { id: "emersons-partenaires", nom: "Emerson's Partenaires", site: "https://www.emersons.fr", actif: false, motif: HORS.distributeur },
+      { id: "greenliving", nom: "Greenliving", site: "https://www.greenliving.fr", actif: false, motif: HORS.distributeur },
+      { id: "inovefa", nom: "Inovefa", site: "https://inovefa.com", actif: false, motif: HORS.distributeur },
+      { id: "iselection", nom: "iSelection", site: "https://www.iselection.com", actif: false, motif: HORS.distributeur },
+      { id: "le-kiosque-immobilier", nom: "LE Kiosque Immobilier", site: "https://lekiosqueimmobilier.fr", actif: false, motif: HORS.distributeur },
+      { id: "les-commercialisateurs-idf", nom: "Les Commercialisateurs IDF", site: null, actif: false, motif: HORS.distributeur },
+      { id: "marine-patrimoine", nom: "Marine Patrimoine", site: "https://www.marine-patrimoine.fr", actif: false, motif: HORS.distributeur },
+      { id: "mci-invest", nom: "MCI Invest", site: "https://www.mci-invest.com", actif: false, motif: HORS.distributeur },
+      { id: "optissimmo", nom: "Optissimmo", site: "https://optissimmo.com", actif: false, motif: HORS.distributeur },
+      { id: "ozimmo", nom: "Ozimmo", site: "https://ozimmo.fr", actif: false, motif: HORS.distributeur },
+      { id: "primavefa", nom: "Primavefa", site: "https://primavefa.fr", actif: false, motif: HORS.distributeur },
+      { id: "promouvoir-conseil", nom: "Promouvoir Conseil", site: "https://www.promouvoir-conseil.fr", actif: false, motif: HORS.distributeur },
+      { id: "sigla-neuf", nom: "Sigla Neuf", site: "https://www.siglaneuf.fr", actif: false, motif: HORS.distributeur },
+      { id: "tamarins", nom: "Tamarins", site: "https://www.tamarins-commercialisation.com", actif: false, motif: HORS.distributeur },
+      { id: "tmtl", nom: "TMTL", site: null, actif: false, motif: HORS.distributeur },
+      { id: "valority-partners", nom: "Valority Partners", site: null, actif: false, motif: HORS.distributeur },
+      { id: "we-are-immo", nom: "WE ARE Immo", site: "https://weareimmo.com", actif: false, motif: HORS.distributeur },
+      { id: "lelievre-immobilier", nom: "Leli\xE8vre Immobilier", site: "https://www.lelievre-immobilier.fr", actif: false, motif: HORS.agence },
+      { id: "beyond-green-is-blue", nom: "Beyond Green Is Blue", site: null, actif: false, motif: HORS.patrimoine },
+      { id: "catella", nom: "Catella", site: "https://www.catella.com", actif: false, motif: HORS.patrimoine },
+      { id: "icm-investissement", nom: "ICM (Investissement Cl\xE9s en Main)", site: null, actif: false, motif: HORS.patrimoine },
+      { id: "la-financiere-vauban", nom: "La Financi\xE8re Vauban", site: null, actif: false, motif: HORS.patrimoine },
+      { id: "montecristo-capital", nom: "Montecristo Capital", site: null, actif: false, motif: HORS.patrimoine },
+      { id: "accueil-immo", nom: "Accueil Immo", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "aeven", nom: "Aeven", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "gcc-promotion", nom: "GCC Promotion", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "general-foy-investissement", nom: "G\xE9n\xE9ral Foy Investissement", site: null, candidats: ["https://www.generalfoy.com"], actif: false, motif: HORS.aTrouver },
+      { id: "groupe-spag", nom: "Groupe SPAG", site: null, candidats: ["https://www.groupespag.fr"], actif: false, motif: HORS.aTrouver },
+      { id: "kacius", nom: "Kacius", site: null, candidats: ["https://www.kacius.com"], actif: false, motif: HORS.aTrouver },
+      { id: "les-demeures-des-sablieres", nom: "Les Demeures des Sabli\xE8res", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "les-hermines", nom: "Les Hermines", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "meridia", nom: "Meridia", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "oceanis", nom: "Oceanis", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "okare", nom: "Okar\xE9", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "possidonia", nom: "Possidonia", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "promethee", nom: "Prom\xE9th\xE9e", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "reed", nom: "Reed", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "renaissances", nom: "Renaissances", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "sm-promotion", nom: "SM Promotion", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "smart-house-immobilier", nom: "Smart House Immobilier", site: null, candidats: ["https://www.smarthouse-immobilier.fr"], actif: false, motif: HORS.aTrouver },
+      { id: "thomas-sa", nom: "Thomas SA", site: null, candidats: ["https://www.thomas-immobilier.fr"], actif: false, motif: HORS.aTrouver },
+      { id: "voisin-immobilier", nom: "Voisin Immobilier", site: null, actif: false, motif: HORS.aTrouver },
+      { id: "wagram-residences", nom: "Wagram R\xE9sidences", site: null, actif: false, motif: HORS.aTrouver }
+      // Pour ajouter un promoteur : { id: 'mon-id', nom: 'Nom affiché', site: 'https://…', reseau: true }, puis lancer son diagnostic.
+    ].map((p) => ({ ...DEFAUTS, ...p.reseau ? RESEAU : {}, ...p })).map((p) => ({ ...p, passage: p.passage || (p.reseau ? passageReseau(p.id) : p.id) }));
+    module2.exports = { PROMOTEURS: PROMOTEURS2, DEFAUTS, NB_PASSAGES };
   }
 });
 
@@ -21360,7 +21603,7 @@ var require_admin_ui = __commonJS({
   "src/plateforme/admin-ui.js"(exports2, module2) {
     "use strict";
     module2.exports = {
-      html: '<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">\n<title>Administration \xB7 Jeanbrun Relance</title>\n<link rel="stylesheet" href="/assets/style.css">\n<style>\n  .kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 30px; }\n  .kpi div { background: #fff; border: 1px solid var(--trait); border-radius: 6px; padding: 14px 16px; }\n  .kpi b { display: block; font: 600 28px/1.1 var(--sans); }\n  .kpi span { font-size: 13.5px; color: var(--gris); }\n  table.t { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; margin-bottom: 30px; }\n  .t th, .t td { padding: 8px 10px; border-bottom: 1px solid var(--trait); text-align: left; white-space: nowrap; }\n  .t th { font-size: 12.5px; color: var(--gris); }\n  .ok { color: var(--sapin); font-weight: 600; } .ko { color: var(--alerte); font-weight: 600; }\n  .barre { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 14px; }\n  pre#detail { white-space: pre-wrap; background: #fff; border: 1px solid var(--trait); padding: 14px; border-radius: 6px; font-size: 13.5px; }\n  @media (max-width: 800px) { .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .defile { overflow-x: auto; } }\n</style>\n</head>\n<body>\n<header class="conteneur entete" style="padding:18px 0"><a href="/" style="font-weight:800;color:var(--marine);text-decoration:none">Jeanbrun Relance \xB7 administration</a><nav><a href="/admin/clics">Clics vers les promoteurs</a><a href="/admin/leads.csv">Exporter les demandes (CSV)</a></nav></header>\n<main class="conteneur page">\n  <h1>Tableau de bord</h1>\n  <div class="barre"><label>P\xE9riode <select id="jours"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option><option value="365">12 mois</option></select></label></div>\n  <div class="kpi" id="kpi"></div>\n  <h2>Demandes de rappel</h2>\n  <div class="defile"><table class="t" id="leads"></table></div>\n  <pre id="detail" hidden></pre>\n  <h2>Collecte des offres</h2>\n  <div class="barre"><button class="bouton petit" id="collecter">Relancer la collecte maintenant</button><span id="collecte-msg"></span></div>\n  <div class="defile"><table class="t" id="collectes"></table></div>\n  <h2>Grilles de prix des promoteurs</h2>\n  <p style="max-width:760px;color:var(--gris);font-size:14.5px">Pour un promoteur dont le site ne peut pas \xEAtre lu, d\xE9posez la grille de prix ou le fichier de stock qu\u2019il vous transmet (Excel .xlsx, CSV ou XML). Le fichier reste priv\xE9. Son offre est publi\xE9e \xE0 la collecte suivante (chaque nuit vers 5 h) et reste en ligne tant que la grille a moins de 15 jours. Commencez par \xAB V\xE9rifier le fichier \xBB : rien n\u2019est enregistr\xE9 tant que vous n\u2019avez pas cliqu\xE9 sur \xAB D\xE9poser la grille \xBB.</p>\n  <div class="defile"><table class="t" id="flux"></table></div>\n  <form id="flux-form" class="barre">\n    <label>Promoteur <select id="flux-promoteur"></select></label>\n    <label>Date de la grille <input type="date" id="flux-date"></label>\n    <input type="file" id="flux-fichier" accept=".xlsx,.csv,.xml,.txt">\n    <button class="bouton petit secondaire" type="button" id="flux-verifier">V\xE9rifier le fichier</button>\n    <button class="bouton petit" type="submit">D\xE9poser la grille</button>\n  </form>\n  <p style="font-size:14px"><a href="/admin/modele-grille-prix.xlsx">T\xE9l\xE9charger le mod\xE8le de grille (Excel)</a></p>\n  <pre id="flux-rapport" hidden></pre>\n  <h2>Activit\xE9 par jour</h2>\n  <div class="defile"><table class="t" id="jours-t"></table></div>\n</main>\n<script src="/admin/admin.js"></script>\n</body>\n</html>\n',
+      html: '<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">\n<title>Administration \xB7 Jeanbrun Relance</title>\n<link rel="stylesheet" href="/assets/style.css">\n<style>\n  .kpi { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 30px; }\n  .kpi div { background: #fff; border: 1px solid var(--trait); border-radius: 6px; padding: 14px 16px; }\n  .kpi b { display: block; font: 600 28px/1.1 var(--sans); }\n  .kpi span { font-size: 13.5px; color: var(--gris); }\n  table.t { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; margin-bottom: 30px; }\n  .t th, .t td { padding: 8px 10px; border-bottom: 1px solid var(--trait); text-align: left; white-space: nowrap; }\n  .t th { font-size: 12.5px; color: var(--gris); }\n  .ok { color: var(--sapin); font-weight: 600; } .ko { color: var(--alerte); font-weight: 600; }\n  .barre { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 14px; }\n  pre#detail { white-space: pre-wrap; background: #fff; border: 1px solid var(--trait); padding: 14px; border-radius: 6px; font-size: 13.5px; }\n  @media (max-width: 800px) { .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } .defile { overflow-x: auto; } }\n</style>\n</head>\n<body>\n<header class="conteneur entete" style="padding:18px 0"><a href="/" style="font-weight:800;color:var(--marine);text-decoration:none">Jeanbrun Relance \xB7 administration</a><nav><a href="/admin/clics">Clics vers les promoteurs</a><a href="/admin/rp">R\xE9sidence principale</a><a href="/admin/leads.csv">Exporter les demandes (CSV)</a></nav></header>\n<main class="conteneur page">\n  <h1>Tableau de bord</h1>\n  <div class="barre"><label>P\xE9riode <select id="jours"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option><option value="365">12 mois</option></select></label></div>\n  <div class="kpi" id="kpi"></div>\n  <h2>Demandes de rappel</h2>\n  <div class="defile"><table class="t" id="leads"></table></div>\n  <pre id="detail" hidden></pre>\n  <h2>Collecte des offres</h2>\n  <div class="barre"><button class="bouton petit" id="collecter">Relancer la collecte maintenant</button><span id="collecte-msg"></span></div>\n  <div class="defile"><table class="t" id="collectes"></table></div>\n  <h2>Grilles de prix des promoteurs</h2>\n  <p style="max-width:760px;color:var(--gris);font-size:14.5px">Pour un promoteur dont le site ne peut pas \xEAtre lu, d\xE9posez la grille de prix ou le fichier de stock qu\u2019il vous transmet (Excel .xlsx, CSV ou XML). Le fichier reste priv\xE9. Son offre est publi\xE9e \xE0 la collecte suivante (chaque nuit vers 5 h) et reste en ligne tant que la grille a moins de 15 jours. Commencez par \xAB V\xE9rifier le fichier \xBB : rien n\u2019est enregistr\xE9 tant que vous n\u2019avez pas cliqu\xE9 sur \xAB D\xE9poser la grille \xBB.</p>\n  <div class="defile"><table class="t" id="flux"></table></div>\n  <form id="flux-form" class="barre">\n    <label>Promoteur <select id="flux-promoteur"></select></label>\n    <label>Date de la grille <input type="date" id="flux-date"></label>\n    <input type="file" id="flux-fichier" accept=".xlsx,.csv,.xml,.txt">\n    <button class="bouton petit secondaire" type="button" id="flux-verifier">V\xE9rifier le fichier</button>\n    <button class="bouton petit" type="submit">D\xE9poser la grille</button>\n  </form>\n  <p style="font-size:14px"><a href="/admin/modele-grille-prix.xlsx">T\xE9l\xE9charger le mod\xE8le de grille (Excel)</a></p>\n  <pre id="flux-rapport" hidden></pre>\n  <h2>Activit\xE9 par jour</h2>\n  <div class="defile"><table class="t" id="jours-t"></table></div>\n</main>\n<script src="/admin/admin.js"></script>\n</body>\n</html>\n',
       js: "(function () {\n  const $ = s => document.querySelector(s);\n  const esc = s => String(s ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n  const taux = (a, b) => b ? `${Math.round(a / b * 1000) / 10} %` : '\u2013';\n  const date = s => s ? new Date(s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '\u2013';\n  async function charger() {\n    const s = await (await fetch('/admin/api/stats?jours=' + $('#jours').value)).json();\n    const t = s.tunnel;\n    $('#kpi').innerHTML = [\n      [t.recherches, 'recherches'], [t.clics, `clics vers les promoteurs (${taux(t.clics, t.recherches)})`],\n      [t.demandes, `demandes d'\xE9tude (${taux(t.demandes, t.recherches)})`], [t.verifiees, `v\xE9rifi\xE9es e-mail + SMS (${taux(t.verifiees, t.demandes)})`], [t.transmises, 'transmises au conseiller']\n    ].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');\n    $('#collectes').innerHTML = '<tr><th>Promoteur</th><th>Calibr\xE9</th><th>Derni\xE8re collecte</th><th>Statut</th><th>Pages</th><th>Programmes actifs</th><th>Lots actifs</th><th>Clics</th><th>D\xE9tail</th></tr>' + s.collectes.map(c => {\n      const d = c.derniere;\n      return `<tr><td>${esc(c.nom)}</td><td>${c.calibre ? 'oui' : '\xE0 faire'}</td><td>${d ? date(d.debut) : 'jamais'}</td><td class=\"${d && d.statut === 'ok' ? 'ok' : 'ko'}\">${d ? esc(d.statut) : '\u2013'}</td><td>${d ? d.pages : '\u2013'}</td><td>${c.programmes}</td><td>${c.lots}</td><td>${c.clics}</td><td>${d ? esc(d.message || '') : ''}</td></tr>`;\n    }).join('');\n    $('#jours-t').innerHTML = '<tr><th>Jour</th><th>Recherches</th><th>Demandes v\xE9rifi\xE9es</th></tr>' + s.parJour.slice().reverse().map(j => `<tr><td>${j.jour}</td><td>${j.recherches}</td><td>${j.leads}</td></tr>`).join('');\n    const leads = await (await fetch('/admin/api/leads')).json();\n    $('#leads').innerHTML = '<tr><th>Date</th><th>Nom</th><th>T\xE9l\xE9phone</th><th>E-mail</th><th>Rappel</th><th>Projet</th><th>Statut</th><th>Partenaires</th><th></th></tr>' + leads.map(l =>\n      `<tr><td>${date(l.created_at)}</td><td>${esc(l.prenom)} ${esc(l.nom)}</td><td>${esc(l.telephone)}</td><td>${esc(l.email)}</td><td>${esc(l.creneau || '')}</td><td>${esc(l.horizon || '')}</td><td class=\"${l.statut === 'transmis' ? 'ok' : ''}\">${esc(l.statut)}</td><td>${l.consent_partenaires ? 'oui' : 'non'}</td><td><button class=\"lien-discret\" data-id=\"${esc(l.id)}\">Fiche</button></td></tr>`).join('');\n  }\n  $('#leads').addEventListener('click', async e => {\n    const b = e.target.closest('[data-id]'); if (!b) return;\n    const p = $('#detail'); p.hidden = false; p.textContent = await (await fetch('/admin/api/leads/' + b.dataset.id)).text(); p.scrollIntoView({ block: 'nearest' });\n  });\n  $('#jours').addEventListener('change', charger);\n  $('#collecter').addEventListener('click', async () => {\n    const r = await fetch('/admin/api/collecte', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });\n    $('#collecte-msg').textContent = r.ok ? 'Collecte lanc\xE9e sur GitHub : l\u2019offre sera \xE0 jour d\u2019ici une heure environ.' : (await r.json()).erreur;\n  });\n  /* ---------- grilles de prix ---------- */\n  const CHAMPS = { programme: 'Programme', ville: 'Ville', codePostal: 'Code postal', url: 'Lien de la fiche', livraison: 'Livraison', ref: 'N\xB0 de lot', typologie: 'Typologie', nature: 'Nature', surface: 'Surface habitable', annexes: 'Surface ext\xE9rieure', etage: '\xC9tage', prix: 'Prix', tva: 'TVA', statut: 'Statut' };\n  const jourFr = j => j ? new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR') : '\u2013';\n  const plus = (j, n) => { const d = new Date(j + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\n  async function chargerFlux() {\n    const l = await (await fetch('/admin/api/flux')).json();\n    $('#flux').innerHTML = '<tr><th>Promoteur</th><th>Fichier</th><th>Date de la grille</th><th>D\xE9pos\xE9 le</th><th>Programmes</th><th>Lots lisibles</th><th>Lignes \xE9cart\xE9es</th><th>En ligne jusqu\u2019au</th><th></th></tr>' + l.map(f => {\n      const d = f.depot, r = d && d.resume || {};\n      if (!d) return `<tr><td>${esc(f.nom)}</td><td colspan=\"8\" class=\"ko\">Aucune grille d\xE9pos\xE9e</td></tr>`;\n      const limite = plus(d.dateGrille, f.validiteJours), perimee = limite < new Date().toISOString().slice(0, 10);\n      return `<tr><td>${esc(f.nom)}</td><td>${esc(d.nomFichier)}</td><td>${jourFr(d.dateGrille)}</td><td>${date(d.deposeLe)}</td><td>${r.programmes ?? '\u2013'}</td><td>${r.lots ?? '\u2013'}</td><td>${r.ignorees ?? '\u2013'}</td><td class=\"${perimee ? 'ko' : 'ok'}\">${perimee ? 'p\xE9rim\xE9e depuis le ' : ''}${jourFr(limite)}</td><td><button class=\"lien-discret\" data-retirer=\"${esc(f.id)}\" data-nom=\"${esc(f.nom)}\">Retirer</button></td></tr>`;\n    }).join('');\n    $('#flux-promoteur').innerHTML = l.map(f => `<option value=\"${esc(f.id)}\">${esc(f.nom)}</option>`).join('');\n  }\n  const base64 = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => ko(r.error); r.readAsDataURL(f); });\n  function rapport(j) {\n    const a = j.apercu, l = [];\n    l.push(j.erreur ? 'Probl\xE8me : ' + j.erreur : j.enregistre ? `Grille enregistr\xE9e (date de la grille : ${jourFr(j.dateGrille)}). Elle sera publi\xE9e \xE0 la prochaine collecte.` : 'V\xE9rification seulement : rien n\u2019a \xE9t\xE9 enregistr\xE9.');\n    if (a) {\n      l.push('', `Fichier ${a.format.toUpperCase()}${a.feuille ? ` (feuille ou \xE9l\xE9ment \xAB ${a.feuille} \xBB)` : ''} : ${a.resume.lignes} lignes, ${a.resume.programmes} programmes, ${a.resume.lots} lots lisibles, ${a.resume.ignorees} lignes \xE9cart\xE9es.`);\n      l.push('', 'Colonnes reconnues :', ...Object.entries(a.colonnes).map(([k, v]) => `  ${CHAMPS[k] || k} \u2190 \xAB ${v} \xBB`));\n      if (a.manquantes.length) l.push('', 'Colonnes non trouv\xE9es : ' + a.manquantes.map(k => CHAMPS[k] || k).join(', '));\n      if (a.inconnues.length) l.push('Colonnes ignor\xE9es : ' + a.inconnues.map(x => `\xAB ${x} \xBB`).join(', '));\n      if (a.exemples.length) l.push('', 'Premiers programmes :', ...a.exemples.map(x => `  ${x.nom || '(sans nom)'}, ${x.ville || ''} ${x.codePostal || ''} : ${x.lots} lot${x.lots > 1 ? 's' : ''}${x.premier ? ` (ex. ${x.premier.typologie || '?'} de ${x.premier.surface.toLocaleString('fr-FR')} m\xB2 \xE0 ${x.premier.prixAffiche.toLocaleString('fr-FR')} \u20AC TVA ${(x.premier.tvaAffichee * 100).toLocaleString('fr-FR')} %)` : ''}${/#/.test(x.lien || '') ? ' (pas de lien vers la fiche : renvoi vers le site du promoteur)' : ''}`));\n      if (a.ignorees.length) l.push('', 'Lignes \xE9cart\xE9es :', ...a.ignorees.map(x => `  ligne ${x.ligne} : ${x.motif}`));\n    }\n    const p = $('#flux-rapport'); p.hidden = false; p.textContent = l.join('\\n'); p.scrollIntoView({ block: 'nearest' });\n  }\n  async function envoyerFlux(apercuSeulement) {\n    const f = $('#flux-fichier').files[0];\n    if (!f) return rapport({ erreur: 'choisissez d\u2019abord un fichier.' });\n    if (f.size > 4e6) return rapport({ erreur: 'fichier trop volumineux (4 Mo au plus).' });\n    const corps = { promoteur: $('#flux-promoteur').value, dateGrille: $('#flux-date').value, nomFichier: f.name, contenu: await base64(f), apercuSeulement };\n    const r = await fetch('/admin/api/flux', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });\n    const j = await r.json().catch(() => ({ erreur: `r\xE9ponse inattendue du serveur (HTTP ${r.status}).` }));\n    rapport(j);\n    if (j.enregistre) chargerFlux();\n  }\n  $('#flux-date').value = new Date().toISOString().slice(0, 10);\n  $('#flux-date').max = $('#flux-date').value;\n  $('#flux-verifier').addEventListener('click', () => envoyerFlux(true));\n  $('#flux-form').addEventListener('submit', e => { e.preventDefault(); envoyerFlux(false); });\n  $('#flux').addEventListener('click', async e => {\n    const b = e.target.closest('[data-retirer]'); if (!b) return;\n    if (!confirm(`Retirer la grille de ${b.dataset.nom} ? Son offre dispara\xEEtra du site \xE0 la prochaine collecte.`)) return;\n    await fetch('/admin/api/flux/' + b.dataset.retirer, { method: 'DELETE' });\n    chargerFlux();\n  });\n  chargerFlux();\n  charger();\n})();\n",
       // modèle de grille de prix (Excel) encodé en base64 : scripts/modele-grille.py puis scripts/embarquer-modele.js
       modeleGrille: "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"
@@ -21501,6 +21744,412 @@ var require_admin_clics = __commonJS({
   charger();
 })();`;
     module2.exports = { html, js };
+  }
+});
+
+// src/plateforme/admin-rp.js
+var require_admin_rp = __commonJS({
+  "src/plateforme/admin-rp.js"(exports2, module2) {
+    "use strict";
+    var html = `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>R\xE9sidence principale \xB7 Jeanbrun Relance</title>
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+  .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 18px 0 24px; }
+  fieldset { background: #fff; border: 1px solid var(--trait); border-radius: 8px; padding: 16px 18px 18px; margin: 0; }
+  legend { font-weight: 800; color: var(--marine); padding: 0 6px; }
+  .champ { display: grid; grid-template-columns: 1fr 130px; gap: 10px; align-items: center; margin: 10px 0; font-size: 14.5px; }
+  .champ span small { display: block; color: var(--gris); font-size: 12.5px; }
+  .champ input[type=number] { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--trait); border-radius: 6px; text-align: right; width: 100%; box-sizing: border-box; }
+  .case { display: flex; gap: 10px; align-items: center; font-weight: 600; margin: 4px 0 8px; }
+  .note { font-size: 13.5px; color: var(--gris); max-width: 900px; }
+  .exemple { background: #fff; border: 1px solid var(--trait); border-left: 4px solid var(--marine); border-radius: 8px; padding: 14px 18px; margin: 0 0 22px; font-size: 14.5px; }
+  .exemple b { font-variant-numeric: tabular-nums; }
+  table.bareme { border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .bareme td, .bareme th { border-bottom: 1px solid var(--trait); padding: 5px 8px; text-align: right; }
+  .bareme th:first-child, .bareme td:first-child { text-align: left; }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 28px; }
+  #etat { font-size: 14px; }
+  @media (max-width: 860px) { .grille { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="conteneur entete" style="padding:18px 0"><a href="/admin" style="font-weight:800;color:var(--marine);text-decoration:none">Jeanbrun Relance \xB7 administration</a><nav><a href="/admin">Tableau de bord</a><a href="/admin/clics">Clics vers les promoteurs</a></nav></header>
+<main class="conteneur page">
+  <h1>R\xE9sidence principale \xB7 param\xE8tres de financement</h1>
+  <p class="note" id="offre">Chargement\u2026</p>
+  <form id="f">
+    <div class="grille">
+      <fieldset><legend>Pr\xEAt principal</legend>
+        <label class="champ"><span>Taux nominal (% par an)<small>hors assurance</small></span><input type="number" step="0.01" min="0" max="10" name="taux"></label>
+        <label class="champ"><span>Dur\xE9e (ans)<small>25 ans au plus (HCSF), 27 en VEFA avec diff\xE9r\xE9</small></span><input type="number" step="1" min="10" max="27" name="duree"></label>
+        <label class="champ"><span>Assurance emprunteur (% par an)<small>du capital emprunt\xE9, pour le foyer, sur tous les pr\xEAts</small></span><input type="number" step="0.01" min="0" max="1.5" name="assurance"></label>
+        <label class="champ"><span>Cautionnement (% des pr\xEAts)<small>pr\xEAt principal et PTZ, financ\xE9 dans le plan</small></span><input type="number" step="0.05" min="0" max="3" name="caution"></label>
+        <label class="champ"><span>Frais de dossier (\u20AC)</span><input type="number" step="50" min="0" max="5000" name="fraisDossier"></label>
+        <label class="champ"><span>Frais de notaire, neuf (% du prix)</span><input type="number" step="0.1" min="0" max="10" name="fraisNotaire"></label>
+        <label class="champ"><span>Taux d'endettement maximal (%)<small>assurance comprise (HCSF : 35 %)</small></span><input type="number" step="0.5" min="20" max="50" name="endettementMax"></label>
+      </fieldset>
+      <fieldset><legend>Pr\xEAts aid\xE9s</legend>
+        <label class="case"><input type="checkbox" name="ptz"> Proposer le pr\xEAt \xE0 taux z\xE9ro (PTZ)</label>
+        <p class="note" style="margin:0 0 6px">Bar\xE8me des offres \xE9mises depuis le 1er avril 2025, inchang\xE9 par la loi de finances pour 2027.</p>
+        <div id="bareme"></div>
+        <label class="case" style="margin-top:16px"><input type="checkbox" name="al_actif"> Proposer le pr\xEAt Action Logement</label>
+        <label class="champ"><span>Montant maximal (\u20AC)</span><input type="number" step="1000" min="0" max="40000" name="al_montant"></label>
+        <label class="champ"><span>Taux (% par an)<small>hors assurance</small></span><input type="number" step="0.05" min="0" max="5" name="al_taux"></label>
+        <label class="champ"><span>Dur\xE9e (ans)</span><input type="number" step="1" min="1" max="25" name="al_duree"></label>
+        <label class="champ"><span>Part maximale du co\xFBt de l'op\xE9ration (%)</span><input type="number" step="1" min="0" max="100" name="al_quotite"></label>
+      </fieldset>
+    </div>
+    <div class="exemple" id="exemple"></div>
+    <div class="actions"><button class="bouton" type="submit">Enregistrer</button><span id="etat"></span></div>
+  </form>
+</main>
+<script src="/admin/rp.js"></script>
+</body>
+</html>`;
+    var js = `(function () {
+  const f = document.getElementById('f'), etat = document.getElementById('etat');
+  const eur = n => Math.round(n).toLocaleString('fr-FR') + ' \u20AC';
+  const champs = ['taux', 'duree', 'assurance', 'caution', 'fraisDossier', 'fraisNotaire', 'endettementMax'];
+  function remplir(d) {
+    const p = d.parametres;
+    champs.forEach(k => { f.elements[k].value = p[k]; });
+    f.elements.ptz.checked = p.ptz;
+    f.elements.al_actif.checked = p.actionLogement.actif;
+    ['montant', 'taux', 'duree', 'quotite'].forEach(k => { f.elements['al_' + k].value = p.actionLogement[k]; });
+    const o = d.offre;
+    document.getElementById('offre').textContent = (o.source === 'rp' ? 'Offre r\xE9sidence principale' : "Offre r\xE9sidence principale pas encore publi\xE9e par la collecte : l'offre Jeanbrun sert de repli") +
+      ' : ' + o.lots.toLocaleString('fr-FR') + ' lots, ' + o.programmes.toLocaleString('fr-FR') + ' programmes' + (o.maj ? ', mise \xE0 jour le ' + new Date(o.maj).toLocaleString('fr-FR') : '') +
+      (p.majLe ? '. Param\xE8tres enregistr\xE9s le ' + new Date(p.majLe).toLocaleString('fr-FR') + '.' : '. Param\xE8tres par d\xE9faut.');
+    const e = d.exemple;
+    document.getElementById('exemple').innerHTML = '<b>Exemple</b> \xB7 couple, 4 000 \u20AC nets par mois, 20 000 \u20AC d\\'apport, salari\xE9 du priv\xE9, T3 neuf \xE0 250 000 \u20AC en zone B1 : ' +
+      'PTZ <b>' + eur(e.ptz) + '</b>, Action Logement <b>' + eur(e.actionLogement) + '</b>, pr\xEAt principal <b>' + eur(e.principal) + '</b>, cautionnement ' + eur(e.caution) +
+      ' \xB7 mensualit\xE9 <b>' + eur(e.mensualite) + '</b> assurance comprise \xB7 endettement <b>' + String(e.tauxEffort).replace('.', ',') + ' %</b>' + (e.finan\xE7able ? '' : ' (au-del\xE0 du maximum)') +
+      ' \xB7 budget maximal en zone B1 : <b>' + eur(d.capaciteB1) + '</b>';
+    const b = d.bareme, z = ['A', 'B1', 'B2', 'C'];
+    document.getElementById('bareme').innerHTML = '<table class="bareme"><tr><th>Tranche (ressources \xF7 coef.)</th>' + z.map(x => '<th>' + x + '</th>').join('') + '<th>Quotit\xE9</th><th>Diff\xE9r\xE9 + remb.</th></tr>' +
+      [0, 1, 2, 3].map(t => '<tr><td>Tranche ' + (t + 1) + '</td>' + z.map(x => '<td>\u2264 ' + b.tranches[x][t].toLocaleString('fr-FR') + '</td>').join('') +
+        '<td>' + Math.round(b.quotites.collectif[t] * 100) + ' %</td><td>' + b.differe[t] + ' + ' + b.remboursement[t] + ' ans</td></tr>').join('') + '</table>';
+  }
+  function lire() {
+    const v = k => Number(f.elements[k].value);
+    const p = {}; champs.forEach(k => { p[k] = v(k); });
+    p.ptz = f.elements.ptz.checked;
+    p.actionLogement = { actif: f.elements.al_actif.checked, montant: v('al_montant'), taux: v('al_taux'), duree: v('al_duree'), quotite: v('al_quotite') };
+    return p;
+  }
+  fetch('/admin/api/rp').then(r => r.json()).then(remplir).catch(() => { etat.textContent = 'Chargement impossible.'; });
+  f.addEventListener('submit', ev => {
+    ev.preventDefault();
+    etat.textContent = 'Enregistrement\u2026';
+    fetch('/admin/api/rp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(lire()) })
+      .then(r => r.json().then(d => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => { if (!ok) throw new Error(d.erreur || 'Erreur'); remplir(d); etat.textContent = 'Enregistr\xE9. Le site r\xE9sidence principale applique ces param\xE8tres dans les 5 minutes.'; })
+      .catch(e => { etat.textContent = '\xC9chec : ' + e.message; });
+  });
+})();`;
+    module2.exports = { html, js };
+  }
+});
+
+// src/engine/primo-accession.js
+var require_primo_accession = __commonJS({
+  "src/engine/primo-accession.js"(exports2, module2) {
+    "use strict";
+    var PARAMETRES_DEFAUT = {
+      taux: 3.9,
+      // prêt principal, % par an hors assurance (moyenne du marché sur 25 ans, décembre 2026)
+      duree: 25,
+      // ans
+      assurance: 0.3,
+      // % par an du capital emprunté, pour le foyer (tous les prêts)
+      caution: 1.3,
+      // % des prêts bancaires (prêt principal et PTZ)
+      fraisDossier: 1e3,
+      // €
+      fraisNotaire: 2.5,
+      // % du prix (logement neuf)
+      endettementMax: 35,
+      // % des revenus nets (HCSF)
+      ptz: true,
+      actionLogement: { actif: true, montant: 3e4, taux: 1, duree: 25, quotite: 40 },
+      majLe: null
+    };
+    var BAREME_PTZ = {
+      libelle: "Bar\xE8me des offres \xE9mises depuis le 1er avril 2025",
+      // ressources / coefficient familial : plafond de chaque tranche (zone A bis comptée en A)
+      tranches: { A: [25e3, 31e3, 37e3, 49e3], B1: [21500, 26e3, 3e4, 34500], B2: [18e3, 22500, 27e3, 31500], C: [15e3, 19500, 24e3, 28500] },
+      coefRessources: [1, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3],
+      // 1 à 8 personnes et plus
+      operation: { A: 15e4, B1: 135e3, B2: 11e4, C: 1e5 },
+      // coût de l'opération retenu pour 1 personne
+      coefOperation: [1, 1.5, 1.8, 2.1, 2.4],
+      // 1 à 5 personnes et plus
+      quotites: { collectif: [0.5, 0.4, 0.4, 0.2], individuel: [0.3, 0.2, 0.2, 0.1] },
+      differe: [10, 8, 2, 0],
+      // ans
+      remboursement: [15, 12, 13, 10]
+      // ans, après le différé
+    };
+    var borne = (v, min, max, defaut) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defaut;
+    };
+    var arrondi = (v, p = 2) => Math.round(v * 10 ** p) / 10 ** p;
+    function normaliserParametres(p = {}) {
+      const D = PARAMETRES_DEFAUT, al = p.actionLogement || {};
+      return {
+        taux: arrondi(borne(p.taux, 0, 10, D.taux), 3),
+        duree: Math.round(borne(p.duree, 10, 27, D.duree)),
+        assurance: arrondi(borne(p.assurance, 0, 1.5, D.assurance), 3),
+        caution: arrondi(borne(p.caution, 0, 3, D.caution), 3),
+        fraisDossier: Math.round(borne(p.fraisDossier, 0, 5e3, D.fraisDossier)),
+        fraisNotaire: arrondi(borne(p.fraisNotaire, 0, 10, D.fraisNotaire), 2),
+        endettementMax: arrondi(borne(p.endettementMax, 20, 50, D.endettementMax), 1),
+        ptz: p.ptz === void 0 ? D.ptz : !!p.ptz,
+        actionLogement: {
+          actif: al.actif === void 0 ? D.actionLogement.actif : !!al.actif,
+          montant: Math.round(borne(al.montant, 0, 4e4, D.actionLogement.montant)),
+          taux: arrondi(borne(al.taux, 0, 5, D.actionLogement.taux), 3),
+          duree: Math.round(borne(al.duree, 1, 25, D.actionLogement.duree)),
+          quotite: arrondi(borne(al.quotite, 0, 100, D.actionLogement.quotite), 1)
+        },
+        majLe: typeof p.majLe === "string" ? p.majLe.slice(0, 30) : null
+      };
+    }
+    var rfrParDefaut = (netMensuel) => Math.round(Math.max(0, +netMensuel || 0) * 12 * 0.9);
+    function normaliserSaisie(s = {}) {
+      const netMensuel = Math.round(borne(s.netMensuel, 0, 1e5, 0));
+      const rfr = s.rfr === "" || s.rfr == null ? null : borne(s.rfr, 0, 2e6, null);
+      return {
+        netMensuel,
+        apport: Math.round(borne(s.apport, 0, 5e6, 0)),
+        personnes: Math.round(borne(s.personnes, 1, 8, 1)),
+        primo: s.primo === void 0 ? true : !!s.primo,
+        rfr: rfr == null ? rfrParDefaut(netMensuel) : Math.round(rfr),
+        rfrSaisi: rfr != null,
+        salariePrive: !!s.salariePrive,
+        autresCredits: Math.round(borne(s.autresCredits, 0, 5e4, 0))
+      };
+    }
+    function zonePTZ(zone) {
+      const z = String(zone || "").toUpperCase().replace(/\s+/g, "");
+      if (z === "A" || z === "ABIS") return "A";
+      if (z === "B1" || z === "B2" || z === "C") return z;
+      return null;
+    }
+    function calculerPTZ({ rfr, personnes, zone, cout, individuel = false, primo = true }, B = BAREME_PTZ) {
+      const z = zonePTZ(zone) || "C";
+      const n = Math.min(8, Math.max(1, personnes | 0 || 1));
+      const ressources = Math.max(+rfr || 0, cout / 9);
+      const coef = B.coefRessources[n - 1];
+      const base = { zone: z, zoneConnue: !!zonePTZ(zone), ressources: Math.round(ressources), coef, plafondRessources: Math.round(B.tranches[z][3] * coef) };
+      if (!primo) return { ...base, eligible: false, motif: "R\xE9serv\xE9 aux primo-acc\xE9dants (pas propri\xE9taire de sa r\xE9sidence principale depuis 2 ans)", montant: 0 };
+      const tranche = B.tranches[z].findIndex((s) => ressources / coef <= s);
+      if (tranche < 0) return { ...base, eligible: false, motif: `Ressources au-dessus du plafond (${base.plafondRessources.toLocaleString("fr-FR")} \u20AC en zone ${z} pour ${n} personne${n > 1 ? "s" : ""})`, montant: 0 };
+      const plafondOperation = B.operation[z] * B.coefOperation[Math.min(n, 5) - 1];
+      const quotite = B.quotites[individuel ? "individuel" : "collectif"][tranche];
+      return {
+        ...base,
+        eligible: true,
+        tranche: tranche + 1,
+        quotite,
+        plafondOperation,
+        montant: Math.round(quotite * Math.min(cout, plafondOperation)),
+        differeMois: B.differe[tranche] * 12,
+        remboursementMois: B.remboursement[tranche] * 12
+      };
+    }
+    var facteur = (r, n) => n <= 0 ? 0 : r === 0 ? n : (1 - (1 + r) ** -n) / r;
+    var mensualite = (capital, tauxAnnuel, mois) => capital <= 0 || mois <= 0 ? 0 : capital / facteur(tauxAnnuel / 100 / 12, mois);
+    function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT) {
+      const s = saisieBrute && saisieBrute._normalisee ? saisieBrute : normaliserSaisie(saisieBrute);
+      const P = parametres._normalises ? parametres : normaliserParametres(parametres);
+      const prix = Math.round(+lot.prix || 0);
+      const individuel = /maison|villa|individuel/i.test(String(lot.typologie || ""));
+      const fraisNotaire = Math.round(prix * P.fraisNotaire / 100);
+      const cout = prix + fraisNotaire;
+      const besoin = cout + P.fraisDossier - s.apport;
+      const ptzCalc = P.ptz ? calculerPTZ({ rfr: s.rfr, personnes: s.personnes, zone: lot.zone, cout, individuel, primo: s.primo }) : { eligible: false, motif: "PTZ non propos\xE9", montant: 0, zone: zonePTZ(lot.zone) || "C", zoneConnue: !!zonePTZ(lot.zone) };
+      const AL = P.actionLogement;
+      const alMax = AL.actif && s.salariePrive ? Math.min(AL.montant, Math.round(cout * AL.quotite / 100)) : 0;
+      let al = 0, ptz = 0, principal = 0, caution = 0;
+      if (besoin > 0) {
+        al = Math.min(alMax, besoin);
+        const reste = besoin - al;
+        if (reste > 0) {
+          const c = P.caution / 100;
+          const bancaire = reste / (1 - c);
+          ptz = Math.min(ptzCalc.montant, Math.floor((bancaire + al) / 2));
+          principal = Math.round(bancaire - ptz);
+          caution = Math.round(c * (principal + ptz));
+        }
+      }
+      const n = P.duree * 12, r = P.taux / 100 / 12;
+      const d = ptz ? ptzCalc.differeMois : 0, N = ptz ? ptzCalc.remboursementMois : 0;
+      const q = ptz ? ptz / N : 0;
+      const dans = Math.max(0, Math.min(d + N, n) - Math.min(d, n));
+      let M = principal > 0 ? (principal + q * (facteur(r, Math.min(d + N, n)) - facteur(r, Math.min(d, n)))) / facteur(r, n) : 0;
+      let lisse = ptz > 0 && principal > 0 && M >= q;
+      let echeancePrincipal;
+      if (!lisse) {
+        echeancePrincipal = mensualite(principal, P.taux, n);
+        M = echeancePrincipal;
+      }
+      const alMois = AL.duree * 12, alEcheance = mensualite(al, AL.taux, alMois);
+      const assuranceMois = (principal + ptz + al) * P.assurance / 100 / 12;
+      const assurancePar = { principal: principal * P.assurance / 1200, ptz: ptz * P.assurance / 1200, al: al * P.assurance / 1200 };
+      const finPTZ = d + N;
+      const totalMois = (t) => {
+        let m = 0;
+        if (t <= n) m += lisse ? M : echeancePrincipal + (ptz && t > d && t <= finPTZ ? q : 0) + assurancePar.principal;
+        if (lisse && t <= n) m += assurancePar.principal;
+        if (ptz && t > n && t > d && t <= finPTZ) m += q;
+        if (ptz && t <= finPTZ) m += assurancePar.ptz;
+        if (al && t <= alMois) m += alEcheance + assurancePar.al;
+        return m;
+      };
+      const fin = Math.max(n, finPTZ, al ? alMois : 0);
+      const reperes = new Set([1, d + 1, finPTZ + 1, n + 1, alMois + 1].filter((t) => t >= 1 && t <= fin));
+      let mensualiteMax = 0;
+      for (const t of reperes) mensualiteMax = Math.max(mensualiteMax, totalMois(t));
+      if (!principal && !ptz && !al) mensualiteMax = 0;
+      const mensualiteDebut = totalMois(1);
+      const totalPrincipalPaye = lisse ? M * n - q * dans : echeancePrincipal * n;
+      const interets = Math.max(0, totalPrincipalPaye - principal) + Math.max(0, alEcheance * alMois - al);
+      const assuranceTotale = assurancePar.principal * n + assurancePar.ptz * finPTZ + assurancePar.al * (al ? alMois : 0);
+      const fraisDossier = besoin > 0 ? P.fraisDossier : 0;
+      const coutCredit = Math.round(interets + assuranceTotale + caution + fraisDossier);
+      const tauxEffort = s.netMensuel > 0 ? (mensualiteMax + s.autresCredits) / s.netMensuel * 100 : Infinity;
+      const apportUtilise = Math.min(s.apport, cout + P.fraisDossier);
+      return {
+        prix,
+        fraisNotaire,
+        cout,
+        fraisDossier,
+        caution,
+        apport: apportUtilise,
+        ptz: Math.round(ptz),
+        ptzInfo: ptzCalc,
+        actionLogement: Math.round(al),
+        principal,
+        totalEmprunte: Math.round(principal + ptz + al),
+        mensualite: Math.round(mensualiteMax),
+        mensualiteDebut: Math.round(mensualiteDebut),
+        assuranceMois: Math.round(assuranceMois),
+        lisse,
+        ptzDiffere: d / 12,
+        ptzRemboursement: N / 12,
+        coutCredit,
+        interets: Math.round(interets),
+        assuranceTotale: Math.round(assuranceTotale),
+        tauxEffort: Number.isFinite(tauxEffort) ? arrondi(tauxEffort, 1) : null,
+        finan\u00E7able: Number.isFinite(tauxEffort) && tauxEffort <= P.endettementMax + 1e-9,
+        sansPret: besoin <= 0
+      };
+    }
+    function capacite(saisie, parametres = PARAMETRES_DEFAUT, zone = "B1", typologie = "T3") {
+      const s = normaliserSaisie(saisie), P = normaliserParametres(parametres);
+      s._normalisee = true;
+      P._normalises = true;
+      if (!s.netMensuel) return 0;
+      let bas = 0, haut = 3e6;
+      if (planFinancement({ prix: haut, zone, typologie }, s, P).finan\u00E7able) return haut;
+      for (let i = 0; i < 40; i++) {
+        const m = (bas + haut) / 2;
+        if (planFinancement({ prix: m, zone, typologie }, s, P).finan\u00E7able) bas = m;
+        else haut = m;
+      }
+      return Math.floor(bas / 1e3) * 1e3;
+    }
+    function financerLots(lots, saisie, parametres = PARAMETRES_DEFAUT) {
+      const s = normaliserSaisie(saisie), P = normaliserParametres(parametres);
+      s._normalisee = true;
+      P._normalises = true;
+      return lots.map((l) => ({ lot: l, plan: planFinancement(l, s, P) }));
+    }
+    module2.exports = { PARAMETRES_DEFAUT, BAREME_PTZ, normaliserParametres, normaliserSaisie, rfrParDefaut, zonePTZ, calculerPTZ, planFinancement, capacite, financerLots, mensualite };
+  }
+});
+
+// src/plateforme/rp.js
+var require_rp = __commonJS({
+  "src/plateforme/rp.js"(exports2, module2) {
+    "use strict";
+    var F = require_primo_accession();
+    var { magasin: magasin2 } = require_stockage();
+    var { codePostalProgramme } = require_corrections_offre();
+    var DUREE_CACHE_MS = 5 * 60 * 1e3;
+    var enCache = null;
+    var chargeLe = 0;
+    function compacter(brut, source) {
+      const programmes = [], index = /* @__PURE__ */ new Map();
+      (brut.programmes || []).forEach((p, i) => {
+        index.set(i, programmes.length);
+        const cp = codePostalProgramme({ programme_url: p[3], promoteur_id: p[1], code_postal: p[5], departement: p[7] });
+        programmes.push([p[2], p[1], p[4], cp, p[7], p[8], p[9], p[10], (p[11] || [])[0] || null, p[12] || null, p[15] ? 1 : 0, p[3]]);
+      });
+      const lots = [];
+      for (const l of brut.lots || []) {
+        if (!index.has(l[1]) || !(+l[8] > 0)) continue;
+        lots.push([l[0], index.get(l[1]), l[3] || null, l[4] ?? null, l[5], l[7] ?? null, l[8], l[9], l[12] || null, l[13] || null, l[14] ? 1 : 0, l[11] || null]);
+      }
+      return { maj: brut.maj || null, source, promoteurs: brut.promoteurs || {}, programmes, lots };
+    }
+    async function chargerOffreRP({ forcer = false } = {}) {
+      if (!forcer && enCache && Date.now() - chargeLe < DUREE_CACHE_MS) return enCache;
+      const m = magasin2("offre");
+      const rp2 = await m.lire("rp").catch(() => null);
+      const brut = rp2 && rp2.lots && rp2.lots.length ? rp2 : await m.lire("courante").catch(() => null);
+      enCache = compacter(brut || {}, brut === rp2 ? "rp" : "jeanbrun");
+      chargeLe = Date.now();
+      return enCache;
+    }
+    function viderCacheRP() {
+      enCache = null;
+    }
+    async function lireParametres() {
+      const p = await magasin2("reglages").lire("rp").catch(() => null);
+      return F.normaliserParametres(p || {});
+    }
+    async function ecrireParametres(p) {
+      const n = F.normaliserParametres({ ...p, majLe: (/* @__PURE__ */ new Date()).toISOString() });
+      await magasin2("reglages").ecrire("rp", n);
+      return n;
+    }
+    async function lotRP(id) {
+      const m = magasin2("offre");
+      const brut = await m.lire("rp").catch(() => null) || {};
+      const l = (brut.lots || []).find((x) => x[0] === id);
+      if (!l) return null;
+      const p = brut.programmes[l[1]];
+      if (!p) return null;
+      return {
+        id: l[0],
+        programme_id: p[0],
+        promoteur_id: p[1],
+        programme: p[2],
+        programme_url: p[3],
+        ville: p[4],
+        code_postal: p[5],
+        ref: l[2],
+        typologie: l[3],
+        surface: l[5],
+        prix_affiche: l[8],
+        tva_affichee: l[9],
+        lot_url: l[11] || null
+      };
+    }
+    function entetesCORS(req) {
+      const origine = req.headers.get("origin");
+      const autorisees = String(process.env.RP_ORIGINES || "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+      const permis = !autorisees.length ? "*" : origine && autorisees.includes(origine) ? origine : null;
+      return permis ? { "access-control-allow-origin": permis, "access-control-allow-methods": "GET, OPTIONS", "access-control-max-age": "86400", vary: "Origin" } : { vary: "Origin" };
+    }
+    module2.exports = { chargerOffreRP, viderCacheRP, lireParametres, ecrireParametres, lotRP, entetesCORS, compacter };
   }
 });
 
@@ -22024,7 +22673,7 @@ var require_clics = __commonJS({
       if (s.totaux.robotsEcartes) l.push([], [`Robots et pr\xE9chargements \xE9cart\xE9s : ${s.totaux.robotsEcartes} clics`]);
       return csv(l);
     }
-    var ORIGINES = { "lot-du-jour": "Lot du jour (accueil)", recherche: "Recherche", etude: "\xC9tude d\xE9taill\xE9e" };
+    var ORIGINES = { "lot-du-jour": "Lot du jour (accueil)", recherche: "Recherche", etude: "\xC9tude d\xE9taill\xE9e", "residence-principale": "Site r\xE9sidence principale" };
     function csvDetail(clics, nomsPromoteurs = {}) {
       const vus = /* @__PURE__ */ new Set();
       const l = [["Date", "Heure (Paris)", "Promoteur", "Programme", "Ville", "Code postal", "Lot", "Typologie", "Surface (m\xB2)", "Prix affich\xE9 (\u20AC)", "TVA (%)", "Origine", "Visiteur (code anonyme)", "Contact unique", "Robot", "Page du promoteur"]];
@@ -22075,6 +22724,9 @@ var { PROMOTEURS } = require_promoteurs();
 var DEPARTEMENTS = require_departements();
 var ADMIN = require_admin_ui();
 var ADMIN_CLICS = require_admin_clics();
+var ADMIN_RP = require_admin_rp();
+var RP = require_rp();
+var FINANCEMENT = require_primo_accession();
 var { analyser } = require_flux_lecture();
 var CLICS = require_clics();
 var { estRobot, cleClic } = CLICS;
@@ -22167,12 +22819,13 @@ var recherche = protege(async (req, ctx) => {
 var go = protege(async (req, ctx) => {
   const p = ctx.params || {};
   const o = await chargerOffre();
-  const l = o.parId.get(String(p.lotId || ""));
+  const rid0 = String(p.rid || "");
+  const l = o.parId.get(String(p.lotId || "")) || (rid0 === "rp" ? await RP.lotRP(String(p.lotId || "")) : null);
   if (!l) return Response.redirect(new URL("/", req.url), 302);
   const cible = new URL(l.lot_url || l.programme_url);
   const rid = String(p.rid || "").slice(0, 60);
-  const recherche2 = rid ? await magasin("recherches").lire(rid).catch(() => null) : null;
-  const origine = new URL(req.url).searchParams.get("o") === "etude" ? "etude" : recherche2?.utm?.utm_campaign === "lot-du-jour" ? "lot-du-jour" : "recherche";
+  const recherche2 = rid && rid !== "rp" ? await magasin("recherches").lire(rid).catch(() => null) : null;
+  const origine = rid === "rp" ? "residence-principale" : new URL(req.url).searchParams.get("o") === "etude" ? "etude" : recherche2?.utm?.utm_campaign === "lot-du-jour" ? "lot-du-jour" : "recherche";
   const ip = await hacher(ipDe(req, ctx));
   const robot = estRobot(req);
   await Promise.all([
@@ -22200,7 +22853,7 @@ var go = protege(async (req, ctx) => {
   if (process.env.UTM_REDIRECTION !== "0") {
     cible.searchParams.set("utm_source", "jeanbrun2027");
     cible.searchParams.set("utm_medium", "comparateur");
-    cible.searchParams.set("utm_campaign", "selection-jeanbrun-2027");
+    cible.searchParams.set("utm_campaign", rid === "rp" ? "residence-principale" : "selection-jeanbrun-2027");
   }
   return new Response(null, { status: 302, headers: { location: cible.href, "referrer-policy": "origin", "cache-control": "no-store" } });
 });
@@ -22456,12 +23109,36 @@ var trafic = protege(async () => {
     { "cache-control": "public, max-age=60", "netlify-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=600" }
   );
 });
+var rp = protege(async (req) => {
+  const cors = RP.entetesCORS(req);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const chemin = new URL(req.url).pathname.replace(/\/$/, "");
+  const cache = { "cache-control": "public, max-age=300", "netlify-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=600" };
+  if (chemin === "/api/rp/offre") return json(await RP.chargerOffreRP(), 200, { ...cors, ...cache });
+  if (chemin === "/api/rp/parametres") return json({ parametres: await RP.lireParametres(), bareme: FINANCEMENT.BAREME_PTZ }, 200, { ...cors, ...cache });
+  return json({ erreur: "Introuvable" }, 404, cors);
+});
+async function etatRP(parametres) {
+  const o = await RP.chargerOffreRP({ forcer: true });
+  const exemple = { netMensuel: 4e3, apport: 2e4, personnes: 2, primo: true, salariePrive: true };
+  return {
+    parametres,
+    bareme: FINANCEMENT.BAREME_PTZ,
+    offre: { source: o.source, maj: o.maj, lots: o.lots.length, programmes: o.programmes.length },
+    exemple: FINANCEMENT.planFinancement({ prix: 25e4, zone: "B1", typologie: "T3" }, exemple, parametres),
+    capaciteB1: FINANCEMENT.capacite(exemple, parametres, "B1")
+  };
+}
 var admin = protege(async (req) => {
   if (!autorise(req)) return new Response("Authentification requise", { status: 401, headers: { "www-authenticate": 'Basic realm="Jeanbrun Relance admin", charset="UTF-8"' } });
   const u = new URL(req.url), chemin = u.pathname.replace(/\/$/, "");
   if (chemin === "/admin") return new Response(ADMIN.html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
   if (chemin === "/admin/admin.js") return new Response(ADMIN.js, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" } });
   if (chemin === "/admin/clics") return new Response(ADMIN_CLICS.html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  if (chemin === "/admin/rp") return new Response(ADMIN_RP.html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  if (chemin === "/admin/rp.js") return new Response(ADMIN_RP.js, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" } });
+  if (chemin === "/admin/api/rp" && req.method === "GET") return json(await etatRP(await RP.lireParametres()));
+  if (chemin === "/admin/api/rp" && req.method === "POST") return json(await etatRP(await RP.ecrireParametres(await lireCorps(req))));
   if (chemin === "/admin/clics.js") return new Response(ADMIN_CLICS.js, { headers: { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-store" } });
   if (chemin === "/admin/api/clics") {
     const { stats } = await clicsDeLaPeriode(u);
@@ -22672,5 +23349,5 @@ async function purge({ budgetMs = 24e3 } = {}) {
   console.log(`Purge : ${n} \xE9l\xE9ments supprim\xE9s${Date.now() - debut >= budgetMs ? " (\xE0 poursuivre la nuit prochaine)" : ""}`);
   return n;
 }
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, rp };
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS };

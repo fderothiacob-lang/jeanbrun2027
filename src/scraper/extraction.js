@@ -388,7 +388,7 @@ function verifierTVA($, lots) {
       for (const n of [montants[k - 1], montants[k + 1]]) {
         if (!n || (n.tva != null && n.tva !== 0.2) || n.v <= p) continue;
         const t = taux.find(t => proche(n.v, p / (1 + t) * 1.2, sansTaux ? 0.00012 : 0.0008));
-        if (t != null) { l.prixAffiche = n.v; tva = 0.2; corrige = true; bilan.paires++; break; }
+        if (t != null) { l.prixReduit = p; l.tvaReduite = t; l.prixAffiche = n.v; tva = 0.2; corrige = true; bilan.paires++; break; }
       }
       if (corrige) break;
     }
@@ -399,8 +399,9 @@ function verifierTVA($, lots) {
       if (!bilan.exemple) bilan.exemple = `${p} € ${tvaEcrite != null ? `marqué TVA ${String(tva * 100).replace('.', ',')} %` : l.tvaSure || +l.tvaAffichee < 0.2 ? 'lu à TVA réduite par le lecteur' : bilan.motif}`;
     }
     l.tvaAffichee = tva;
-    // 3. prix réservé à l'acquéreur occupant (BRS, PSLA) : pas accessible à un investisseur
-    if (occupant && tva < 0.1) { bilan.occupant++; bilan.reduits--; continue; }
+    // 3. prix réservé à l'acquéreur occupant (BRS, PSLA) : pas accessible à un investisseur. Le lot est gardé avec une
+    // marque pour le site résidence principale, et écarté de l'offre Jeanbrun à l'export
+    if (occupant && tva < 0.1) { bilan.occupant++; bilan.reduits--; l.occupant = true; }
     sortie.push(l);
   }
   delete bilan.motif;

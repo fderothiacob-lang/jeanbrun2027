@@ -103,7 +103,7 @@ test('Vinci Immobilier : page lue sans navigateur (données incluses dans la pag
   assert.strictEqual(inconnue.lots.length, 0);
 });
 
-test('TVA, tous promoteurs : prix à TVA 20 % préféré, prix à TVA réduite recalculé, BRS écarté', () => {
+test('TVA, tous promoteurs : prix à TVA 20 % préféré, prix à TVA réduite recalculé, BRS marqué', () => {
   const cheerio = require('cheerio');
   const { verifierTVA } = require('../src/scraper/extraction');
   const lot = (prixAffiche, tvaAffichee = 0.2) => ({ ref: 'A1', typologie: 'T2', surface: 45, prixAffiche, tvaAffichee, typePrix: 'lot' });
@@ -150,7 +150,8 @@ test('TVA, tous promoteurs : prix à TVA 20 % préféré, prix à TVA réduite r
   assert.deepStrictEqual([r.lots.length, r.lots[0].tvaAffichee], [1, 0.2]);
   // 3. programme en bail réel solidaire : lot à TVA 5,5 % seule écarté, lot à TVA 20 % gardé
   r = verifierTVA(page('<p>Vendu en Bail Réel Solidaire (BRS), TVA 5,5 %.</p><p>149 500 €</p><p>TVA 20 % : 230 000 €</p>'), [lot(149500, 0.055), lot(230000)]);
-  assert.deepStrictEqual([r.lots.map(l => l.prixAffiche), r.bilan.occupant], [[230000], 1]);
+  // prix réservé à l'occupant : gardé avec une marque (site résidence principale), écarté de l'offre Jeanbrun à l'export
+  assert.deepStrictEqual([r.lots.map(l => l.prixAffiche), r.lots.map(l => !!l.occupant), r.bilan.occupant], [[149500, 230000], [true, false], 1]);
 });
 
 test('Pichet et tableaux : la colonne de prix à TVA 20 % est retenue', () => {

@@ -12,7 +12,7 @@ function chargerCandidats(localisation = { type: 'france' }, hyp = J.H) {
   const d = ouvrir();
   const zones = hyp.zonesEligibles.map(() => '?').join(',');
   let sql = `SELECT ${COLONNES} FROM lots l JOIN programmes p ON p.id = l.programme_id
-    WHERE l.actif = 1 AND p.actif = 1 AND p.zone IN (${zones})`;
+    WHERE l.actif = 1 AND p.actif = 1 AND l.perimetre = 1 AND p.accession = 0 AND p.zone IN (${zones})`;
   const params = [...hyp.zonesEligibles];
   if (localisation.type === 'departement' && localisation.code) { sql += ' AND p.departement = ?'; params.push(String(localisation.code)); }
   let lots = d.prepare(sql).all(...params).map(r => ({ ...r }));
