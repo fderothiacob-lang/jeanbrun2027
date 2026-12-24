@@ -170,3 +170,22 @@ test('Pichet et tableaux : la colonne de prix à TVA 20 % est retenue', () => {
   const r = extrairePage(`<html><body><main><h1>Next Step</h1>${tableau}</main></body></html>`, 'https://exemple.fr/programme', { promoteur: { id: 'generique-test' } });
   assert.deepStrictEqual(r.lots.map(l => [l.ref, l.prixAffiche, l.tvaAffichee]), [['A93', 334600, 0.2], ['A94', 210000, 0.055]]);
 });
+
+test('Quartus : lots de la page programme groupés par typologie, prix remisé, parkings écartés, TVA 5,5 % repérée', () => {
+  const { extrairePage } = require('../src/scraper/extraction');
+  const groupe = (entete, items) => `<div class="content_lot"><div class="header_lot"><p class="pieces">${entete}</p><div class="count_lots">${items.length} lots disponibles</div></div><div class="body_lot">${items.join('')}</div></div>`;
+  const item = ({ ref, etage, surface, more = '', prix, barre }) => `<div class="item_lot"><div class="row marges"><div class="col_lot lot"><p>${ref}</p></div><div class="col_lot floor"><p>${etage}</p></div><div class="col_lot size"><p>${surface}m<sup>2</sup></p></div><div class="col_lot parking"><p> PARKING </p></div><div class="col_lot more"><div>${more}</div></div><div class="col_lot price"><div>${barre ? `<p class="not-barred-value">${barre}&nbsp;€</p>` : ''}<p class="value">${prix}&nbsp;€</p>${barre ? '<p class="promo">19 000€ de remise</p>' : ''}</div></div><div class="col_lot actions"><div class="lot-details"><a href="/appartement/caen-123-${ref.toLowerCase()}">Découvrir</a></div></div></div></div>`;
+  const page = mention => `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Résidence Exemple","address":{"@type":"PostalAddress","addressLocality":"Caen","postalCode":"14000"},"geo":{"@type":"GeoCoordinates","latitude":49.18,"longitude":-0.37}}</script></head><body><main><p>Livraison : 2 ème trimestre 2028</p>${mention}<div class="content_lots">` +
+    groupe('PARKING', [item({ ref: 'PK1', etage: 'Sous-sol', surface: '12', prix: '15 000' })]) +
+    groupe('T2', [item({ ref: 'D04', etage: 'Rez-de-chaussée', surface: '47.41', more: '<p>Terrasse <span>26.22m<sup>2</sup></span></p><p>Jardin <span>67.68m<sup>2</sup></span></p>', prix: '341 000', barre: '360 000' })]) +
+    groupe('T4', [item({ ref: 'B21', etage: '2e étage', surface: '91.66', more: '<p>Balcon <span>8.5m<sup>2</sup></span></p>', prix: '544 000' })]) + '</div></main></body></html>';
+  const url = 'https://quartus-residentiel.fr/programme-immobilier-neuf/caen-123';
+  let r = extrairePage(page(''), url, { promoteur: { id: 'quartus' } });
+  assert.strictEqual(r.origine, 'lecteur');
+  assert.deepStrictEqual([r.programme.nom, r.programme.ville, r.programme.codePostal, r.programme.livraison], ['Résidence Exemple', 'Caen', '14000', '2e trimestre 2028']);
+  assert.deepStrictEqual(r.lots.map(l => [l.ref, l.typologie, l.surface, l.annexes, l.etage, l.prixAffiche, l.tvaAffichee, l.url]), [
+    ['D04', 'T2', 47.41, 26.22, 0, 341000, 0.2, 'https://quartus-residentiel.fr/appartement/caen-123-d04'],
+    ['B21', 'T4', 91.66, 8.5, 2, 544000, 0.2, 'https://quartus-residentiel.fr/appartement/caen-123-b21']]);
+  r = extrairePage(page('<p>Tous les prix affichés sont en TVA réduite à 5,5 %.</p>'), url, { promoteur: { id: 'quartus' } });
+  assert.deepStrictEqual(r.lots.map(l => l.tvaAffichee), [0.055, 0.055], 'prix publiés à TVA réduite');
+});

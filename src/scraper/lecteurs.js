@@ -253,6 +253,37 @@ function vinci({ json, url, html }) {
   return lots;
 }
 
-const LECTEURS = { procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade };
+/* Quartus : les lots sont dans la page programme (accordéon fermé, déjà présent dans le HTML), groupés par typologie
+   <div class="content_lot"><div class="header_lot"><p class="pieces">T2</p>…</div>
+     <div class="body_lot"><div class="item_lot"> .col_lot.lot (réf.) · .floor · .size · .more (Terrasse 26.22 m², Jardin…)
+       · .price .value (prix remisé ; .not-barred-value = prix barré) · .lot-details a (page du lot)
+   Les groupes « PARKING », « CAVE »… sont écartés. Nom, adresse et coordonnées : JSON-LD de la page. */
+function quartus({ $, html }) {
+  const lots = [];
+  $('.content_lot').each((_, g) => {
+    const entete = $(g).find('.header_lot .pieces').first().text().replace(/\s+/g, ' ').trim();
+    if (!/^(T\s*\d|studio)/i.test(entete)) return; // parkings, caves, commerces
+    const ty = parseTypologie(entete, null);
+    $(g).find('.item_lot').each((_, el) => {
+      const col = c => $(el).find(`.col_lot.${c}`).first();
+      const prixTxt = col('price').find('.value').first().text() || col('price').text();
+      const prixAffiche = nombre(prixTxt);
+      const surface = parseSurface(col('size').text());
+      if (!prixAffiche || !surface) return; // « Prix sur demande »
+      // annexes : terrasses, balcons et loggias (les jardins ne comptent pas dans la surface utile)
+      let annexes = 0;
+      col('more').find('p').each((_, x) => { const t = $(x).text().replace(/\s+/g, ' '); if (/terrasse|balcon|loggia/i.test(t)) annexes += parseSurface(t) || 0; });
+      lots.push(lot({
+        ref: col('lot').text().replace(/\s+/g, ' ').trim() || null, typologie: ty.typologie, pieces: ty.pieces, surface,
+        annexes: annexes ? Math.round(annexes * 100) / 100 : null, etage: parseEtage(col('floor').text().trim()),
+        prixAffiche, tvaAffichee: tvaDe(prixTxt) || 0.2, url: $(el).find('.lot-details a[href]').attr('href') || null
+      }));
+    });
+  });
+  const livraison = (String(html).match(/Livraison\s*:\s*([^<\n]{3,40})/i) || [])[1];
+  return { lots, programme: { livraison: livraison ? livraison.replace(/\s+/g, ' ').replace(/(\d)\s*(?:ème|eme|e)\b/i, '$1e').replace(/1\s*er\b/i, '1er').trim() : null } };
+}
 
-module.exports = { LECTEURS, procivis, marignan, emerige, pichet, vinci, bnp, demathieu, icade };
+const LECTEURS = { procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade, quartus };
+
+module.exports = { LECTEURS, procivis, marignan, emerige, pichet, vinci, bnp, demathieu, icade, quartus };
