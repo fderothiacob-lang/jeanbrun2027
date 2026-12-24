@@ -260,6 +260,9 @@ function vinci({ json, url, html }) {
    Les groupes « PARKING », « CAVE »… sont écartés. Nom, adresse et coordonnées : JSON-LD de la page. */
 function quartus({ $, html }) {
   const lots = [];
+  // étiquette du programme « TVA 5.5 » : tous les prix affichés sont à TVA réduite (confirmé par Quartus, décembre 2026)
+  const etiquette = $('.tag-label-black').map((_, e) => $(e).text()).get().join(' ');
+  const tvaProgramme = /TVA\s*5[.,]5/i.test(etiquette) ? 0.055 : /TVA\s*7\b/i.test(etiquette) ? 0.07 : null;
   $('.content_lot').each((_, g) => {
     const entete = $(g).find('.header_lot .pieces').first().text().replace(/\s+/g, ' ').trim();
     if (!/^(T\s*\d|studio)/i.test(entete)) return; // parkings, caves, commerces
@@ -276,7 +279,8 @@ function quartus({ $, html }) {
       lots.push(lot({
         ref: col('lot').text().replace(/\s+/g, ' ').trim() || null, typologie: ty.typologie, pieces: ty.pieces, surface,
         annexes: annexes ? Math.round(annexes * 100) / 100 : null, etage: parseEtage(col('floor').text().trim()),
-        prixAffiche, tvaAffichee: tvaDe(prixTxt) || 0.2, url: $(el).find('.lot-details a[href]').attr('href') || null
+        prixAffiche, tvaAffichee: tvaDe(prixTxt) || tvaProgramme || 0.2, ...(tvaProgramme ? { tvaSure: true } : {}),
+        url: $(el).find('.lot-details a[href]').attr('href') || null
       }));
     });
   });

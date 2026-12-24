@@ -188,4 +188,9 @@ test('Quartus : lots de la page programme groupés par typologie, prix remisé, 
     ['B21', 'T4', 91.66, 8.5, 2, 544000, 0.2, 'https://quartus-residentiel.fr/appartement/caen-123-b21']]);
   r = extrairePage(page('<p>Tous les prix affichés sont en TVA réduite à 5,5 %.</p>'), url, { promoteur: { id: 'quartus' } });
   assert.deepStrictEqual(r.lots.map(l => l.tvaAffichee), [0.055, 0.055], 'prix publiés à TVA réduite');
+  // étiquette « TVA 5.5 » du programme, sans phrase sur les prix (Nanterre) : prix affichés à TVA 5,5 %
+  r = extrairePage(page('<span class="tag-label-black w-fit">TVA 5.5</span><span class="tag-label-black w-fit">PTZ+</span><p>Profitez de la TVA 5,5 % !</p>'), url, { promoteur: { id: 'quartus' } });
+  assert.deepStrictEqual(r.lots.map(l => l.tvaAffichee), [0.055, 0.055]);
+  r = extrairePage(page('<span class="tag-label-black w-fit">PTZ+</span><span class="tag-label-black w-fit">JEANBRUN</span>'), url, { promoteur: { id: 'quartus' } });
+  assert.deepStrictEqual(r.lots.map(l => l.tvaAffichee), [0.2, 0.2], 'sans étiquette : TVA 20 %');
 });
