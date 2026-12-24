@@ -66,7 +66,7 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
             if (n && st[k + 'Pages'] === undefined) st[k + 'Pages'] = 0;
             if (n && ++st[k + 'Pages'] <= 4) journal.log(`[${promoteur.id}] TVA, ${lib} (${n}) : ${page.url}${ex.tva.exemple ? ' — ' + ex.tva.exemple : ''}`);
           }
-          st.tva20 += ex.tva.paires; st.tvaReduite += ex.tva.reduits; st.tvaOccupant += ex.tva.occupant; st.horsPerimetre += ex.tva.occupant;
+          st.tva20 += ex.tva.paires; st.tvaReduite += ex.tva.reduits; st.tvaOccupant += ex.tva.occupant;
         }
         if (!ex.lots.length) {
           st.sansLot++;
