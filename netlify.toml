@@ -1,4 +1,3 @@
-# PREPROD : retirer le X-Robots-Tag noindex avant la mise en ligne sur www.jeanbrun2027.com
 # Jeanbrun2027.com sur Netlify
 # - public/ : le site (pages, styles, scripts, polices)
 # - netlify/functions/ : l'API (recherche, redirection vers les promoteurs, tunnel de rappel, étude, administration, purge)
@@ -33,6 +32,55 @@
   path = "/sitemap.xml"
   cache = "manual"
 
+# Anciens domaines : redirection permanente vers le domaine officiel (à garder en tête des redirections)
+[[redirects]]
+  from = "https://jeanbrun2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.jeanbrun2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://dispositif-jeanbrun-2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.dispositif-jeanbrun-2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://jeanbrun2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://www.jeanbrun2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://dispositif-jeanbrun-2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://www.dispositif-jeanbrun-2027.com/*"
+  to = "https://www.jeanbrun-relance.fr/:splat"
+  status = 301
+  force = true
+
 # Page Gex supprimée : redirection permanente vers la liste des villes
 [[redirects]]
   from = "/investir-jeanbrun/gex"
@@ -48,15 +96,13 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-QLIrrXGkB/g/OVSYqK5FT9QDQWWr+yARePhX7FhL5T4=' 'sha256-ll7f8js+vudlr46/Bn98/BVqk1KHsFQjy+WY6Ceacso='; frame-src https://challenges.cloudflare.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com 'sha256-QLIrrXGkB/g/OVSYqK5FT9QDQWWr+yARePhX7FhL5T4=' 'sha256-ll7f8js+vudlr46/Bn98/BVqk1KHsFQjy+WY6Ceacso='; frame-src https://challenges.cloudflare.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
     Cross-Origin-Opener-Policy = "same-origin"
     X-Frame-Options = "DENY"
-    # PREPROD : en-tête anti-indexation (à retirer avant la mise en ligne)
-    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/fonts/*"

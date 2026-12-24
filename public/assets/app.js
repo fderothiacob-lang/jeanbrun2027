@@ -201,6 +201,13 @@
     NB_AFFICHE = r.data.nombreAffiche || NB_AFFICHE; MAX_ETUDE = r.data.maxEtude || MAX_ETUDE;
     filtre = 'tous'; choisis.clear();
     afficherResultats(true);
+    // mesure d'audience (si consentement) : ville et budget arrondi à 10 000 €, aucune donnée personnelle
+    if (window.mesure) {
+      const prix = (r.data.lots || []).map(c => c.prixCible).filter(x => x > 0).sort((x, y) => x - y);
+      const ev = { ville: localisation.type === 'france' ? 'France entière' : String(localisation.libelle || '').replace(/ \(\w+\)$/, '') };
+      if (prix.length) ev.budget = Math.round(prix[Math.floor(prix.length / 2)] / 10000) * 10000;
+      window.mesure('simulation_lancee', ev);
+    }
   });
 
   const typoDe = c => (c.pieces >= 4 ? 'T4+' : c.typologie || 'autre');
@@ -469,6 +476,7 @@
       return;
     }
     lead = { id: r.data.leadId, email: false, sms: false, complet: false };
+    if (window.mesure) window.mesure('contact', { formulaire: 'etude_rappel' });
     $('#cible-email').textContent = r.data.emailMasque;
     $('#cible-tel').textContent = r.data.telAffichage || r.data.telMasque;
     if (r.data.codesDemo) { $('#demo-code').hidden = false; $('#demo-code').textContent = `Démonstration : aucun message n'est envoyé. Code e-mail ${r.data.codesDemo.email}, code SMS ${r.data.codesDemo.sms}.`; }

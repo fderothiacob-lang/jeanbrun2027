@@ -488,3 +488,19 @@ fieldset.choix legend { font-size: 14.5px; font-weight: 700; color: var(--texte)
 .lj-chiffres small { font-size: 12.5px; color: var(--texte-2); }
 .lot-jour .bouton { width: 100%; }
 .lj-note { font-size: 12.5px; line-height: 1.45; color: var(--gris); }
+
+/* Bandeau de consentement (mesure d'audience) : compact, en bas, sans fond bloquant la page */
+.bandeau-cookies { position: fixed; z-index: 2147483000; left: 12px; right: 12px; bottom: 12px; max-width: 760px; margin: 0 auto; box-sizing: border-box; display: flex; align-items: center; gap: 12px 18px; padding: 12px 16px; background: #0A2540; color: #fff; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 8px 28px rgba(6, 26, 47, .35); font: 14px/1.45 'Plus Jakarta Sans', system-ui, sans-serif; }
+.bandeau-cookies[hidden] { display: none; }
+.bandeau-cookies p { margin: 0; flex: 1 1 auto; }
+.bandeau-cookies a { color: #FFC12E; text-decoration: underline; }
+.bandeau-cookies-actions { display: flex; gap: 10px; flex: 0 0 auto; }
+.bandeau-cookies .bc-bouton { min-width: 104px; min-height: 40px; padding: 8px 16px; border: 0; border-radius: 8px; background: #FFC12E; color: #0A2540; font: 700 14px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+.bandeau-cookies .bc-bouton:hover { background: #FFD15E; }
+.bandeau-cookies .bc-bouton:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+body.avec-bandeau-cookies { padding-bottom: 96px; }
+@media (max-width: 640px) {
+  body.avec-bandeau-cookies { padding-bottom: 150px; }
+  .bandeau-cookies { left: 8px; right: 8px; bottom: 8px; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; font-size: 13px; max-height: 40vh; overflow-y: auto; }
+  .bandeau-cookies-actions .bc-bouton { flex: 1 1 0; min-height: 38px; }
+}

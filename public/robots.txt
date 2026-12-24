@@ -3,4 +3,4 @@ Disallow: /etude
 Disallow: /admin
 Disallow: /api/
 Disallow: /go/
-Sitemap: https://www.jeanbrun2027.com/sitemap.xml
+Sitemap: https://www.jeanbrun-relance.fr/sitemap.xml
