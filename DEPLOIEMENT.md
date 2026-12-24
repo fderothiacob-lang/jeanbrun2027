@@ -104,14 +104,14 @@ Netlify : publiez le projet (il était privé par défaut). Le site est en ligne
 
 ## Sites satellites
 
-### Primo Neuf (résidence principale neuve, primo-accession)
+### Mon premier appartement neuf (résidence principale neuve, primo-accession ; dossier satellites/primo-neuf)
 
 Site d'une page qui monte le plan de financement d'un primo-accédant (PTZ, prêt Action Logement, prêt principal lissé sur 25 ans, assurance, caution, frais de notaire) et l'applique à tous les logements collectés, sans restriction de TVA ni de typologie.
 
-1. La collecte de la nuit garde désormais tous les lots (T4 et plus, prix au-delà de 300 000 €, prix à TVA réduite, programmes en BRS ou PSLA) avec une marque. L'offre Jeanbrun reste identique ; l'offre complète est publiée à part (magasin `offre`, clé `rp`). Tant qu'elle n'est pas publiée, le site Primo Neuf affiche l'offre Jeanbrun.
+1. La collecte de la nuit garde désormais tous les lots (T4 et plus, prix au-delà de 300 000 €, prix à TVA réduite, programmes en BRS ou PSLA) avec une marque. L'offre Jeanbrun reste identique ; l'offre complète est publiée à part (magasin `offre`, clé `rp`). Tant qu'elle n'est pas publiée, le site affiche l'offre Jeanbrun.
 2. Redéployez le site principal (`npm run build:netlify`, puis déposez `dist/netlify`). Il sert alors `/api/rp/offre` et `/api/rp/parametres` au site satellite, et la page d'administration `/admin/rp`.
 3. Dans `/admin/rp` (même identifiant que l'administration), réglez le taux et la durée du prêt principal, l'assurance emprunteur, le cautionnement, les frais de dossier et de notaire, le taux d'endettement maximal, le PTZ et le prêt Action Logement. Le site satellite applique les changements dans les 5 minutes.
-4. `node satellites/primo-neuf/build.js` produit `dist/primo-neuf-netlify.zip` : créez un nouveau site Netlify et déposez cette archive dans l'onglet *Deploys*, puis rattachez-lui son nom de domaine.
+4. `node satellites/primo-neuf/build.js` produit `dist/mon-premier-appartement-neuf-netlify.zip` : créez un nouveau site Netlify et déposez cette archive dans l'onglet *Deploys*, puis rattachez-lui son nom de domaine.
 5. Facultatif : la variable `RP_ORIGINES` du site principal (par exemple `https://www.primo-neuf.fr`) limite la lecture de l'API à ce domaine.
 
 Les clics « Voir ce logement chez le promoteur » passent par `/go/rp/…` du site principal : ils apparaissent dans la page « Clics vers les promoteurs » avec l'origine « Site résidence principale ».

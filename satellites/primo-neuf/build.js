@@ -1,7 +1,7 @@
 'use strict';
 /*
- * Construit le site « Primo Neuf » (résidence principale neuve, primo-accession) en une page autonome :
- *   node satellites/primo-neuf/build.js            →  dist/primo-neuf/index.html et dist/primo-neuf-netlify.zip
+ * Construit le site « Mon premier appartement neuf » (résidence principale neuve, primo-accession) en une page autonome :
+ *   node satellites/primo-neuf/build.js            →  dist/primo-neuf/index.html et dist/mon-premier-appartement-neuf-netlify.zip
  *   node satellites/primo-neuf/build.js --apercu   →  dist/primo-neuf/apercu.html en plus, avec des programmes de
  *                                                     démonstration (fictifs) utilisés si l'API ne répond pas
  * La page embarque le moteur de financement (src/engine/primo-accession.js), la liste des départements et la police
@@ -64,7 +64,7 @@ if (process.argv.includes('--apercu')) {
   console.log(`dist/primo-neuf/apercu.html : ${Math.round(a.length / 1024)} Ko (avec programmes de démonstration)`);
 }
 // archive à déposer dans l'onglet Deploys d'un site Netlify
-const zip = path.join(racine, 'dist', 'primo-neuf-netlify.zip');
+const zip = path.join(racine, 'dist', 'mon-premier-appartement-neuf-netlify.zip');
 fs.rmSync(zip, { force: true });
 execFileSync('zip', ['-j', '-q', zip, path.join(sortie, 'index.html')]);
-console.log('dist/primo-neuf-netlify.zip');
+console.log('dist/mon-premier-appartement-neuf-netlify.zip');
