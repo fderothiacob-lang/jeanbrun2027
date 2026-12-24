@@ -111,7 +111,7 @@
     $('#zones').innerHTML = caps.map((c, i) => `<div class="zone${c.z === zoneLieu ? ' active' : ''}"><span class="z">${ZONES[i][1]}</span><span class="d">${ZONES[i][2]}</span><span class="v">${c.cap ? eur(c.cap) : '—'}</span><span class="p">${!c.plan ? 'Budget non finançable' : c.plan.ptz ? `dont PTZ ${eur(c.plan.ptz)}` : params.ptz ? 'sans PTZ' : 'PTZ non intégré'}</span></div>`).join('');
     const ref = caps.find(c => c.z === (zoneLieu || 'B1'));
     const p = ref && ref.plan;
-    $('#budget-titre').textContent = ref && ref.cap ? `Jusqu'à ${eur(ref.cap)}${zoneLieu ? '' : ' en zone B1'}` : 'Votre budget';
+    $('#budget-titre').textContent = ref && ref.cap ? `Jusqu'à ${eur(ref.cap)}${zoneLieu ? '' : ' en zone B1'}` : 'Aucun budget finançable';
     let texte = `Avec ${eur(s.netMensuel)} nets par mois${s.apport ? ` et ${eur(s.apport)} d'apport` : ' sans apport'}, au taux d'endettement de ${pct(params.endettementMax)}`;
     texte += zoneLieu && lieuTexte ? (lieuDep ? `, pour un logement dans le secteur choisi (surtout en zone ${zoneLieu}).` : `, pour un logement à ${esc(lieuTexte)} (zone ${zoneLieu}).`) : '.';
     if (p && p.ptzInfo) texte += p.ptz ? ` Vous êtes en tranche ${p.ptzInfo.tranche} du PTZ : ${Math.round(p.ptzInfo.quotite * 100)}\u00a0% du coût de l'opération, différé de ${p.ptzDiffere} ans.` : p.ptzInfo.motif ? ` PTZ : ${p.ptzInfo.motif.charAt(0).toLowerCase() + p.ptzInfo.motif.slice(1)}.` : '';
@@ -194,25 +194,28 @@
   function carte(r) {
     const { e, plan } = r, l = e.l, p = l.p;
     const typoTxt = (l.maison ? 'Maison ' : '') + (l.typo ? (l.typo === 'T5' && l.nbPieces > 5 ? 'T' + l.nbPieces : l.typo) : l.maison ? '' : 'Logement');
-    const carac = [l.nbPieces ? `${l.nbPieces} pièce${l.nbPieces > 1 ? 's' : ''}` : '', l.surface ? `${String(l.surface).replace('.', ',')}\u00a0m²` : '', l.annexes ? `extérieur ${String(l.annexes).replace('.', ',')}\u00a0m²` : '', l.maison ? '' : etage(l.etage), p.livraison ? `livraison ${esc(p.livraison)}` : ''].filter(Boolean).join(' · ');
+    const carac = [`<b>${esc(typoTxt.trim())}</b>`, l.surface ? `${String(l.surface).replace('.', ',')}\u00a0m²` : '', l.maison ? '' : etage(l.etage), l.annexes ? `extérieur ${String(l.annexes).replace('.', ',')}\u00a0m²` : ''].filter(Boolean).join(' · ');
     const total = plan.apport + plan.ptz + plan.actionLogement + plan.principal || 1;
-    const seg = [['var(--ap)', plan.apport, 'Apport'], ['var(--ptz)', plan.ptz, 'PTZ'], ['var(--al)', plan.actionLogement, 'Action Logement'], ['var(--pp)', plan.principal, `Prêt principal ${params.duree} ans`]].filter(s => s[1] > 0);
+    const seg = [['var(--ap)', plan.apport, 'Apport'], ['var(--ptz)', plan.ptz, 'PTZ'], ['var(--al)', plan.actionLogement, 'Action Logement'], ['var(--pp)', plan.principal, `Prêt principal, ${params.duree} ans`]].filter(s => s[1] > 0);
     const effort = plan.tauxEffort ?? 0, trop = !plan.finançable;
     const lien = PN.DEMO_ACTIF ? '#logements' : `${API}/go/rp/${encodeURIComponent(l.id)}`;
     const ptz = plan.ptzInfo || {};
     return `<article class="carte${trop ? ' horsbudget' : ''}">
-  <div class="visuel${p.image && !PN.DEMO_ACTIF ? '' : ' sans-image'}">${p.image && !PN.DEMO_ACTIF ? `<img loading="lazy" decoding="async" src="${esc(p.image)}" alt="">` : ''}<span class="typo">${esc(typoTxt)}${l.surface ? ` · ${String(Math.round(l.surface)).replace('.', ',')}\u00a0m²` : ''}</span></div>
+  ${p.image && !PN.DEMO_ACTIF ? `<div class="visuel"><img loading="lazy" decoding="async" src="${esc(p.image)}" alt=""></div>` : ''}
   <div class="carte-corps">
-    <p class="lieu">${esc(p.ville || '')}${p.cp ? ` (${esc(p.cp)})` : p.dep ? ` (${esc(p.dep)})` : ''}${p.promoteur ? ` · ${esc(p.promoteur)}` : ''}</p>
-    <h3>${esc(p.nom || 'Programme neuf')}</h3>
-    ${carac ? `<p class="carac">${carac}</p>` : ''}
+    <div class="entete-lot">
+      <p class="lieu">${esc(p.ville || '')}${p.cp ? ` (${esc(p.cp)})` : p.dep ? ` (${esc(p.dep)})` : ''}${p.promoteur ? ` · ${esc(p.promoteur)}` : ''}</p>
+      <h3>${esc(p.nom || 'Programme neuf')}</h3>
+      <p class="carac">${carac}</p>
+      ${p.livraison ? `<p class="livraison">Livraison ${esc(p.livraison)}</p>` : ''}
+    </div>
     ${badges(e)}
     <div class="prix"><span>Prix${e.reduit ? ' TVA réduite' : ''}</span><b>${eur(e.prix)}</b></div>
-    <div class="plan"><div class="barre-plan" aria-hidden="true">${seg.map(s => `<i style="width:${(s[1] / total * 100).toFixed(2)}%;background:${s[0]}"></i>`).join('')}</div>
-      <div class="legende">${seg.map(s => `<span style="--c:${s[0]}">${s[2]}</span><em>${eur(s[1])}</em>`).join('')}</div></div>
-    <div class="mensualite"><span class="m">${eur(plan.mensualite)} <small>/ mois</small></span><span class="t">prêts et assurance<br>sur ${Math.max(params.duree, plan.ptz ? plan.ptzDiffere + plan.ptzRemboursement : 0)} ans</span></div>
+    <div class="mensualite"><span class="m">${eur(plan.mensualite)}<small>/ mois</small></span><span class="t">prêts et assurance<br>sur ${Math.max(params.duree, plan.ptz ? plan.ptzDiffere + plan.ptzRemboursement : 0)} ans</span></div>
     <div class="effort"><div class="jauge${trop ? ' trop' : ''}"><i style="width:${Math.min(100, effort / 50 * 100).toFixed(1)}%"></i><b style="left:${(params.endettementMax / 50 * 100).toFixed(1)}%" title="Maximum ${pct(params.endettementMax)}"></b></div>
       <p><span>Endettement${trop ? ` (maximum ${pct(params.endettementMax)})` : ''}</span><strong class="${trop ? 'trop' : ''}">${plan.tauxEffort == null ? '—' : pct(effort)}</strong></p></div>
+    <div class="plan"><div class="barre-plan" aria-hidden="true">${seg.map(s => `<i style="width:${(s[1] / total * 100).toFixed(2)}%;background:${s[0]}"></i>`).join('')}</div>
+      <div class="legende">${seg.map(s => `<span style="--c:${s[0]}">${s[2]}</span><em>${eur(s[1])}</em>`).join('')}</div></div>
     <details class="detail"><summary>Détail du plan de financement</summary><dl>
       <dt>Frais de notaire</dt><dd>${eur(plan.fraisNotaire)}</dd>
       ${plan.fraisDossier ? `<dt>Frais de dossier</dt><dd>${eur(plan.fraisDossier)}</dd>` : ''}
@@ -227,7 +230,7 @@
       ${plan.mensualiteDebut !== plan.mensualite ? `<dt>Mensualité la première année</dt><dd>${eur(plan.mensualiteDebut)}</dd>` : ''}
       <dt>Coût total du crédit</dt><dd>${eur(plan.coutCredit)}</dd>
     </dl></details>
-    <div class="voir"><a class="bouton petit second" href="${lien}"${PN.DEMO_ACTIF ? '' : ' target="_blank" rel="noopener nofollow"'}>Voir ce logement chez le promoteur</a></div>
+    <div class="voir"><a class="bouton petit second" href="${lien}"${PN.DEMO_ACTIF ? '' : ' target="_blank" rel="noopener nofollow"'}>Voir chez le promoteur</a></div>
   </div>
 </article>`;
   }
