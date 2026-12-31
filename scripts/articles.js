@@ -16,6 +16,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateFr = d => { const [a, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]} ${a}`; };
 const JB = 'https://www.jeanbrun-relance.fr';
+const NEUF = require('../satellites/tout-le-neuf/site');
 
 const SITES = {
   'jeanbrun-relance': { url: JB, nom: 'Jeanbrun Relance', accroche: 'Fiscalité, financement et transmission de l\'investissement locatif neuf.',
@@ -25,7 +26,11 @@ const SITES = {
     cta: ['Quel logement neuf pouvez-vous financer ?', 'Indiquez vos revenus et votre apport : le simulateur calcule votre PTZ et votre budget, puis les applique aux logements neufs en vente.', '/#outil', 'Calculer mon budget'], menu: [['/#outil', 'Mon budget'], ['/#ptz', 'Le PTZ']] },
   'lmnp-locationnue': { url: 'https://www.lmnp-locationnue.fr', nom: 'Meublé ou nu', sous: 'Comparateur LMNP et location nue', logo: 'M<sup>N</sup>', 
     accroche: 'LMNP, location nue, baux et plus-value : comprendre avant de choisir.',
-    cta: ['Meublé ou nu : et avec vos chiffres ?', 'Le comparateur applique les règles 2027 à votre logement : impôts, effort d\'épargne et enrichissement net à la revente.', '/#outil', 'Comparer les deux régimes'], menu: [['/#outil', 'Comparateur'], ['/#regles', 'Les règles 2027']] }
+    cta: ['Meublé ou nu : et avec vos chiffres ?', 'Le comparateur applique les règles 2027 à votre logement : impôts, effort d\'épargne et enrichissement net à la revente.', '/#outil', 'Comparer les deux régimes'], menu: [['/#outil', 'Comparateur'], ['/#regles', 'Les règles 2027']] },
+  [NEUF.cle]: { url: NEUF.url, nom: NEUF.nom, sous: NEUF.sous, logo: 'n', theme: NEUF.theme,
+    accroche: 'Prix, aides, garanties, financement : l\'actualité de l\'achat d\'un logement neuf, sans parti pris.',
+    cta: ['Quels logements neufs sont en vente près de chez vous ?', 'Tous les appartements et maisons neufs des promoteurs, relevés chaque nuit et classés selon vos critères.', '/#resultats', 'Chercher un logement neuf'],
+    menu: [['/', 'Logements'], ['/pourquoi-le-neuf/', 'Pourquoi le neuf'], ['/financer/', 'Financer']] }
 };
 
 function charger(site) {
@@ -127,7 +132,7 @@ const habillageSatellite = S => p => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${tete(p)}
 <meta property="og:locale" content="fr_FR">
-<meta name="theme-color" content="#0A2540">
+<meta name="theme-color" content="${S.theme || '#0A2540'}">
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/contenu.css">
 <script src="/assets/mesure.js"></script>
@@ -136,7 +141,7 @@ ${ldJson(p)}
 <body class="page-contenu">
 <header class="entete"><div class="conteneur entete-in">
   <a class="marque" href="/" aria-label="${esc(S.nom)}, accueil"><span class="logo" aria-hidden="true">${S.logo}</span><span class="mot">${esc(S.nom)}<small>${esc(S.sous)}</small></span></a>
-  <nav aria-label="Sections">${[...S.menu, ['/actualites/', 'Actualités']].map(x => `<a href="${x[0]}">${x[1]}</a>`).join(' ')}</nav>
+  <nav aria-label="Sections">${[...S.menu, ['/actualites/', 'Actualités']].map(x => `<a href="${x[0]}"${x[0] === '/actualites/' ? ' aria-current="page"' : ''}>${x[1]}</a>`).join(' ')}</nav>
 </div></header>
 <main class="contenu"><div class="conteneur contenu-in">${p.principal}</div></main>
 <footer class="pied"><div class="conteneur"><div class="pied-legal">

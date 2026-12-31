@@ -48,6 +48,23 @@ test('PTZ parentalité (loi de finances 2027) : parents déjà propriétaires, e
   assert.strictEqual(F.planFinancement({ prix: 380000, zone: 'A', typologie: 'T4' }, { ...s, apport: 30000, parentalite: false, _normalisee: false }).ptz, 0);
 });
 
+test('échéancier annuel : capital remboursé, intérêts cohérents avec le coût du crédit', () => {
+  for (const saisie of [
+    { netMensuel: 4000, apport: 20000, personnes: 2, salariePrive: true },
+    { netMensuel: 9000, apport: 60000, personnes: 3, primo: false },
+    { netMensuel: 3000, apport: 15000, personnes: 1 }]) {
+    const p = F.planFinancement({ prix: 250000, zone: 'B1', typologie: 'T3' }, saisie, F.PARAMETRES_DEFAUT, { echeancier: true });
+    const e = p.echeancier, emprunte = p.principal + p.ptz + p.actionLogement;
+    assert.ok(e.length >= 25, 'au moins la durée du prêt principal');
+    assert.ok(e[e.length - 1].crd <= 2, 'tout est remboursé');
+    const verse = e.reduce((s, a) => s + a.verse, 0), interets = e.reduce((s, a) => s + a.interets, 0);
+    assert.ok(Math.abs(verse - interets - emprunte) < 30, `versé ${verse} = capital ${emprunte} + intérêts ${interets}`);
+    assert.ok(Math.abs(interets - p.interets) / p.interets < 0.01, `intérêts ${interets} / ${p.interets}`);
+    assert.ok(Math.abs(e.reduce((s, a) => s + a.assurance, 0) - p.assuranceTotale) < 30);
+  }
+  assert.strictEqual(F.planFinancement({ prix: 250000, zone: 'B1' }, { netMensuel: 4000, apport: 20000 }).echeancier, undefined);
+});
+
 test('plan de financement : Action Logement, cautionnement, lissage avec le PTZ, endettement', () => {
   const p = F.planFinancement({ prix: 250000, zone: 'B1', typologie: 'T3' }, S);
   assert.deepStrictEqual([p.fraisNotaire, p.ptz, p.actionLogement], [6250, 81000, 30000]);
@@ -154,4 +171,7 @@ test('API publique (CORS) et console d\'administration', async () => {
   const go = await api.go(new Request(B + '/go/rp/' + lotT5[0]), { params: { rid: 'rp', lotId: lotT5[0] } });
   assert.strictEqual(go.status, 302);
   assert.match(go.headers.get('location'), /groupe-quartus\.com\/programme\/jardins.*utm_campaign=residence-principale/);
+  // même lot depuis le site Tout le neuf : origine et campagne propres
+  const go2 = await api.go(new Request(B + '/go/rp/' + lotT5[0] + '?o=tout-le-neuf'), { params: { rid: 'rp', lotId: lotT5[0] } });
+  assert.match(go2.headers.get('location'), /utm_campaign=tout-le-neuf/);
 });

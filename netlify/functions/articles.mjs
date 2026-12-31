@@ -1,9 +1,9 @@
-/* Articles des trois sites, enregistrés dans Netlify Blobs par scripts/articles.js (aucun redéploiement).
+/* Articles des sites du réseau, enregistrés dans Netlify Blobs par scripts/articles.js (aucun redéploiement).
    /actualites/…              articles de Jeanbrun Relance
    /api/articles/<site>/…     articles d'un satellite, relayés par son fichier _redirects */
 import api from '../lib/api.cjs';
 
-const SITES = ['jeanbrun-relance', 'primoaccedant', 'lmnp-locationnue'];
+const SITES = ['jeanbrun-relance', 'primoaccedant', 'lmnp-locationnue', 'tout-le-neuf'];
 const reponse = (corps, status, type, cdn) => new Response(corps, { status, headers: {
   'content-type': `${type}; charset=utf-8`, 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': cdn } });
 const absent = () => reponse('<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page introuvable</title><p>Cette page n\'existe pas. <a href="/actualites/">Voir tous les articles</a></p></html>', 404, 'text/html', 'public, s-maxage=60');

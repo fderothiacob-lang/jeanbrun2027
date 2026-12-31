@@ -126,7 +126,7 @@ function csvRecapitulatif(s) {
   return csv(l);
 }
 
-const ORIGINES = { 'lot-du-jour': 'Lot du jour (accueil)', recherche: 'Recherche', etude: 'Étude détaillée', 'residence-principale': 'Site résidence principale' };
+const ORIGINES = { 'lot-du-jour': 'Lot du jour (accueil)', recherche: 'Recherche', etude: 'Étude détaillée', 'residence-principale': 'Site résidence principale', 'tout-le-neuf': 'Site Tout le neuf' };
 function csvDetail(clics, nomsPromoteurs = {}) {
   const vus = new Set();
   const l = [['Date', 'Heure (Paris)', 'Promoteur', 'Programme', 'Ville', 'Code postal', 'Lot', 'Typologie', 'Surface (m²)', 'Prix affiché (€)', 'TVA (%)', 'Origine', 'Visiteur (code anonyme)', 'Contact unique', 'Robot', 'Page du promoteur']];

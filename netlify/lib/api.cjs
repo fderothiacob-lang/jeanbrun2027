@@ -21969,7 +21969,7 @@ var require_primo_accession = __commonJS({
     }
     var facteur = (r, n) => n <= 0 ? 0 : r === 0 ? n : (1 - (1 + r) ** -n) / r;
     var mensualite = (capital, tauxAnnuel, mois) => capital <= 0 || mois <= 0 ? 0 : capital / facteur(tauxAnnuel / 100 / 12, mois);
-    function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT) {
+    function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT, options = {}) {
       const s = saisieBrute && saisieBrute._normalisee ? saisieBrute : normaliserSaisie(saisieBrute);
       const P = parametres._normalises ? parametres : normaliserParametres(parametres);
       const prix = Math.round(+lot.prix || 0);
@@ -22029,6 +22029,39 @@ var require_primo_accession = __commonJS({
       const coutCredit = Math.round(interets + assuranceTotale + caution + fraisDossier);
       const tauxEffort = s.netMensuel > 0 ? (mensualiteMax + s.autresCredits) / s.netMensuel * 100 : Infinity;
       const apportUtilise = Math.min(s.apport, cout + P.fraisDossier);
+      let echeancier;
+      if (options.echeancier && (principal || ptz || al)) {
+        echeancier = [];
+        const rAL = AL.taux / 100 / 12;
+        let crdP = principal, crdZ = ptz, crdA = al, an = null;
+        for (let t = 1; t <= fin; t++) {
+          if (!an || (t - 1) % 12 === 0) {
+            an = { annee: Math.ceil(t / 12), verse: 0, interets: 0, assurance: 0, crd: 0 };
+            echeancier.push(an);
+          }
+          if (t <= n && crdP > 0) {
+            const pTZ = ptz && t > d && t <= finPTZ ? q : 0;
+            const paye = Math.min(lisse ? M - pTZ : echeancePrincipal, crdP * (1 + r));
+            an.interets += crdP * r;
+            crdP = Math.max(0, crdP * (1 + r) - paye);
+            an.verse += paye;
+          }
+          if (ptz && t > d && t <= finPTZ) {
+            const v = Math.min(q, crdZ);
+            crdZ -= v;
+            an.verse += v;
+          }
+          if (al && t <= alMois && crdA > 0) {
+            const v = Math.min(alEcheance, crdA * (1 + rAL));
+            an.interets += crdA * rAL;
+            crdA = Math.max(0, crdA * (1 + rAL) - v);
+            an.verse += v;
+          }
+          an.assurance += (t <= n ? assurancePar.principal : 0) + (ptz && t <= finPTZ ? assurancePar.ptz : 0) + (al && t <= alMois ? assurancePar.al : 0);
+          an.crd = crdP + crdZ + crdA;
+        }
+        for (const a of echeancier) for (const k of ["verse", "interets", "assurance", "crd"]) a[k] = Math.round(a[k]);
+      }
       return {
         prix,
         fraisNotaire,
@@ -22036,6 +22069,7 @@ var require_primo_accession = __commonJS({
         fraisDossier,
         caution,
         apport: apportUtilise,
+        echeancier,
         ptz: Math.round(ptz),
         ptzInfo: ptzCalc,
         actionLogement: Math.round(al),
@@ -22680,7 +22714,7 @@ var require_clics = __commonJS({
       if (s.totaux.robotsEcartes) l.push([], [`Robots et pr\xE9chargements \xE9cart\xE9s : ${s.totaux.robotsEcartes} clics`]);
       return csv(l);
     }
-    var ORIGINES = { "lot-du-jour": "Lot du jour (accueil)", recherche: "Recherche", etude: "\xC9tude d\xE9taill\xE9e", "residence-principale": "Site r\xE9sidence principale" };
+    var ORIGINES = { "lot-du-jour": "Lot du jour (accueil)", recherche: "Recherche", etude: "\xC9tude d\xE9taill\xE9e", "residence-principale": "Site r\xE9sidence principale", "tout-le-neuf": "Site Tout le neuf" };
     function csvDetail(clics, nomsPromoteurs = {}) {
       const vus = /* @__PURE__ */ new Set();
       const l = [["Date", "Heure (Paris)", "Promoteur", "Programme", "Ville", "Code postal", "Lot", "Typologie", "Surface (m\xB2)", "Prix affich\xE9 (\u20AC)", "TVA (%)", "Origine", "Visiteur (code anonyme)", "Contact unique", "Robot", "Page du promoteur"]];
@@ -22923,7 +22957,8 @@ var go = protege(async (req, ctx) => {
   const cible = new URL(l.lot_url || l.programme_url);
   const rid = String(p.rid || "").slice(0, 60);
   const recherche2 = rid && rid !== "rp" ? await magasin("recherches").lire(rid).catch(() => null) : null;
-  const origine = rid === "rp" ? "residence-principale" : new URL(req.url).searchParams.get("o") === "etude" ? "etude" : recherche2?.utm?.utm_campaign === "lot-du-jour" ? "lot-du-jour" : "recherche";
+  const source = new URL(req.url).searchParams.get("o");
+  const origine = rid === "rp" ? source === "tout-le-neuf" ? "tout-le-neuf" : "residence-principale" : source === "etude" ? "etude" : recherche2?.utm?.utm_campaign === "lot-du-jour" ? "lot-du-jour" : "recherche";
   const ip = await hacher(ipDe(req, ctx));
   const robot = estRobot(req);
   await Promise.all([
@@ -22951,7 +22986,7 @@ var go = protege(async (req, ctx) => {
   if (process.env.UTM_REDIRECTION !== "0") {
     cible.searchParams.set("utm_source", "jeanbrun2027");
     cible.searchParams.set("utm_medium", "comparateur");
-    cible.searchParams.set("utm_campaign", rid === "rp" ? "residence-principale" : "selection-jeanbrun-2027");
+    cible.searchParams.set("utm_campaign", rid === "rp" ? origine : "selection-jeanbrun-2027");
   }
   return new Response(null, { status: 302, headers: { location: cible.href, "referrer-policy": "origin", "cache-control": "no-store" } });
 });

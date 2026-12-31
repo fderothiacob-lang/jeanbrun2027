@@ -116,6 +116,15 @@ Site d'une page qui monte le plan de financement d'un primo-accédant (PTZ, prê
 
 Les clics « Voir ce logement chez le promoteur » passent par `/go/rp/…` du site principal : ils apparaissent dans la page « Clics vers les promoteurs » avec l'origine « Site résidence principale ».
 
+### Tout le neuf (tous les logements neufs, tous promoteurs ; dossier satellites/tout-le-neuf)
+
+Site de référence de l'offre neuve, d'une identité visuelle propre (vert sapin, accent citron, police Schibsted Grotesk) : moteur de recherche sur l'offre complète (lieu et rayon, type, pièces, budget, surface, promoteur), tri neutre, page « Pourquoi le neuf » (garanties, aides, frais, normes, points de vigilance), onglet « Financer » (simulateur complet avec échéancier, même moteur que Mon premier appartement neuf) et actualités.
+
+1. Choisissez le nom de domaine, puis fixez-le dans `satellites/tout-le-neuf/site.js` (ou la variable `NEUF_URL` au moment de construire) : il sert aux balises canonical, au plan du site et aux articles.
+2. `node satellites/tout-le-neuf/build.js` produit `dist/tout-le-neuf-netlify.zip` (pages, styles, scripts, polices, relais `/actualites/`) : créez un nouveau site Netlify, déposez l'archive dans *Deploys*, rattachez le domaine. `--apercu` produit en plus `dist/tout-le-neuf-apercu/`, avec des programmes de démonstration.
+3. Redéployez le site principal : il sert les actualités du site (`/api/articles/tout-le-neuf/…`) et compte ses clics vers les promoteurs avec l'origine « Site Tout le neuf » (`/go/rp/<lot>?o=tout-le-neuf`).
+4. Les actualités s'ajoutent dans `articles/tout-le-neuf/`, au même format que celles des autres sites (scripts/articles.js), et paraissent sans nouveau dépôt du site.
+
 ## Coûts à surveiller
 
 - Netlify, formule gratuite : 300 crédits par mois, avec arrêt du site si la limite est atteinte. Une mise en production coûte 15 crédits, le calcul 10 crédits par Go-heure, la bande passante 20 crédits par Go. Avant une campagne d'acquisition, passez à la formule Personal (9 $ par mois, 1 000 crédits) pour éviter une coupure.

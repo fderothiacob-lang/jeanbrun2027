@@ -120,7 +120,7 @@ const facteur = (r, n) => n <= 0 ? 0 : r === 0 ? n : (1 - (1 + r) ** -n) / r; //
 const mensualite = (capital, tauxAnnuel, mois) => capital <= 0 || mois <= 0 ? 0 : capital / facteur(tauxAnnuel / 100 / 12, mois);
 
 /* Plan de financement d'un lot. lot : { prix, zone, typologie } */
-function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT) {
+function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT, options = {}) {
   const s = saisieBrute && saisieBrute._normalisee ? saisieBrute : normaliserSaisie(saisieBrute);
   const P = parametres._normalises ? parametres : normaliserParametres(parametres);
   const prix = Math.round(+lot.prix || 0);
@@ -185,8 +185,31 @@ function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT) {
   const tauxEffort = s.netMensuel > 0 ? (mensualiteMax + s.autresCredits) / s.netMensuel * 100 : Infinity;
   const apportUtilise = Math.min(s.apport, cout + P.fraisDossier);
 
+  // échéancier annuel (option) : sommes versées, intérêts, assurance et capital restant dû de tous les prêts
+  let echeancier;
+  if (options.echeancier && (principal || ptz || al)) {
+    echeancier = [];
+    const rAL = AL.taux / 100 / 12;
+    let crdP = principal, crdZ = ptz, crdA = al, an = null;
+    for (let t = 1; t <= fin; t++) {
+      if (!an || (t - 1) % 12 === 0) { an = { annee: Math.ceil(t / 12), verse: 0, interets: 0, assurance: 0, crd: 0 }; echeancier.push(an); }
+      if (t <= n && crdP > 0) {
+        const pTZ = ptz && t > d && t <= finPTZ ? q : 0;
+        const paye = Math.min(lisse ? M - pTZ : echeancePrincipal, crdP * (1 + r));
+        an.interets += crdP * r; crdP = Math.max(0, crdP * (1 + r) - paye); an.verse += paye;
+      }
+      if (ptz && t > d && t <= finPTZ) { const v = Math.min(q, crdZ); crdZ -= v; an.verse += v; }
+      if (al && t <= alMois && crdA > 0) {
+        const v = Math.min(alEcheance, crdA * (1 + rAL)); an.interets += crdA * rAL; crdA = Math.max(0, crdA * (1 + rAL) - v); an.verse += v;
+      }
+      an.assurance += (t <= n ? assurancePar.principal : 0) + (ptz && t <= finPTZ ? assurancePar.ptz : 0) + (al && t <= alMois ? assurancePar.al : 0);
+      an.crd = crdP + crdZ + crdA;
+    }
+    for (const a of echeancier) for (const k of ['verse', 'interets', 'assurance', 'crd']) a[k] = Math.round(a[k]);
+  }
+
   return {
-    prix, fraisNotaire, cout, fraisDossier, caution, apport: apportUtilise,
+    prix, fraisNotaire, cout, fraisDossier, caution, apport: apportUtilise, echeancier,
     ptz: Math.round(ptz), ptzInfo: ptzCalc, actionLogement: Math.round(al), principal,
     totalEmprunte: Math.round(principal + ptz + al),
     mensualite: Math.round(mensualiteMax), mensualiteDebut: Math.round(mensualiteDebut), assuranceMois: Math.round(assuranceMois),

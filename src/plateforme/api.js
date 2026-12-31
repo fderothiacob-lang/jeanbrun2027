@@ -104,7 +104,9 @@ const go = protege(async (req, ctx) => {
   // origine (recherche, lot du jour de l'accueil, étude détaillée), visiteur anonymisé, robots repérés
   const rid = String(p.rid || '').slice(0, 60);
   const recherche = rid && rid !== 'rp' ? await magasin('recherches').lire(rid).catch(() => null) : null;
-  const origine = rid === 'rp' ? 'residence-principale' : new URL(req.url).searchParams.get('o') === 'etude' ? 'etude' : recherche?.utm?.utm_campaign === 'lot-du-jour' ? 'lot-du-jour' : 'recherche';
+  // ?o=tout-le-neuf : clic venu du site Tout le neuf (même offre que le site résidence principale)
+  const source = new URL(req.url).searchParams.get('o');
+  const origine = rid === 'rp' ? (source === 'tout-le-neuf' ? 'tout-le-neuf' : 'residence-principale') : source === 'etude' ? 'etude' : recherche?.utm?.utm_campaign === 'lot-du-jour' ? 'lot-du-jour' : 'recherche';
   const ip = await hacher(ipDe(req, ctx));
   const robot = estRobot(req);
   await Promise.all([
@@ -116,7 +118,7 @@ const go = protege(async (req, ctx) => {
     magasin('clics-programmes').ecrireSiNouveau(l.programme_id, { promoteur: l.promoteur_id, nom: l.programme, ville: l.ville, codePostal: l.code_postal, url: l.programme_url }).catch(() => false)
   ]);
   if (process.env.UTM_REDIRECTION !== '0') {
-    cible.searchParams.set('utm_source', 'jeanbrun2027'); cible.searchParams.set('utm_medium', 'comparateur'); cible.searchParams.set('utm_campaign', rid === 'rp' ? 'residence-principale' : 'selection-jeanbrun-2027');
+    cible.searchParams.set('utm_source', 'jeanbrun2027'); cible.searchParams.set('utm_medium', 'comparateur'); cible.searchParams.set('utm_campaign', rid === 'rp' ? origine : 'selection-jeanbrun-2027');
   }
   return new Response(null, { status: 302, headers: { location: cible.href, 'referrer-policy': 'origin', 'cache-control': 'no-store' } });
 });
