@@ -74,7 +74,7 @@ function pageLogements(base) {
 <main id="contenu">
 <section class="tete">
   <div class="conteneur">
-    <h1>Tous les logements neufs en vente, tous promoteurs confondus</h1>
+    <h1>Tous les promoteurs,<br> un seul site.</h1>
     <p class="compte"><b class="chiffre" id="n-lots">…</b> appartements et maisons neufs dans <b class="chiffre" id="n-progs">…</b> programmes de <b class="chiffre" id="n-prom">…</b> promoteurs, relevés cette nuit sur leurs sites. Classés selon vos critères, jamais selon qui paie.</p>
     <form class="recherche" id="recherche" role="search" aria-label="Rechercher un logement neuf">
       <div class="champ lieu"><span>Ville, code postal ou département</span>
