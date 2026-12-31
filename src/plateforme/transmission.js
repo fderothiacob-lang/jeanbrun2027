@@ -78,12 +78,12 @@ async function transmettre(lead) {
   taches.push(envoyerEmail({
     a: lead.email, nom: `${lead.prenom} ${lead.nom}`,
     sujet: 'Votre étude Jeanbrun Relance est prête',
-    texte: `Bonjour ${lead.prenom},\n\nMerci pour votre demande. Votre étude détaillée (projection année par année, revente et plus-value) est disponible ici :\n${lien}\n\nUn conseiller vous rappellera ${CRENEAUX[lead.creneau] || 'rapidement'} au ${telFR(lead.telephone)}.\n\nSimulation indicative, non contractuelle, fondée sur les hypothèses du projet de loi de finances pour 2027.\n\nL'équipe Jeanbrun Relance`,
+    texte: `Bonjour ${lead.prenom},\n\nMerci pour votre demande. Votre étude détaillée (projection année par année, revente et plus-value) est disponible ici :\n${lien}\n\nUn conseiller vous rappellera ${CRENEAUX[lead.creneau] || 'rapidement'} au ${telFR(lead.telephone)}.\n\nSimulation indicative, non contractuelle, fondée sur la loi de finances pour 2027.\n\nL'équipe Jeanbrun Relance`,
     html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#0B1B2E;max-width:560px">
       <p>Bonjour ${esc(lead.prenom)},</p><p>Merci pour votre demande. Votre étude détaillée — projection année par année, revente et plus-value — est prête :</p>
       <p><a href="${lien}" style="display:inline-block;background:#FFC12E;color:#0A2540;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:700">Consulter mon étude</a></p>
       <p>Un conseiller vous rappellera ${esc(CRENEAUX[lead.creneau] || 'rapidement')} au ${esc(telFR(lead.telephone))}.</p>
-      <p style="font-size:12px;color:#66768C">Simulation indicative et non contractuelle, fondée sur les hypothèses du projet de loi de finances pour 2027 (TVA 10 %, loyer intermédiaire majoré de 10 %).</p></div>`
+      <p style="font-size:12px;color:#66768C">Simulation indicative et non contractuelle, fondée sur la loi de finances pour 2027 (TVA 10 %, loyer intermédiaire majoré de 10 %).</p></div>`
   }));
   const res = await Promise.allSettled(taches);
   const echecs = res.filter(r => r.status === 'rejected').map(r => r.reason.message);

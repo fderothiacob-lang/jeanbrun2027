@@ -338,10 +338,13 @@ const trafic = protege(async () => {
     { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=600' });
 });
 
-const audience = protege(async () => {
-  const a = await require('./audience').lireAudience();
-  const court = a.etat === 'ok' ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30';
-  return json(a, 200, { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': court });
+const audience = protege(async () => json(await require('./audience').lireAudience(), 200,
+  { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=300' }));
+
+// Une page vue sur l'un des trois sites (assets/mesure.js) : toujours 204, le visiteur n'attend rien
+const visite = protege(async (req, ctx) => {
+  if (req.method === 'POST') await require('./audience').enregistrerVisite(req, ipDe(req, ctx));
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
 });
 
 /* ---------- Site résidence principale (satellite) : offre complète et paramètres de financement ---------- */
@@ -522,6 +525,7 @@ async function purge({ budgetMs = 24000 } = {}) {
   await supprimer('leads', attente); await supprimer('attente', attente);
   // demandes : 3 ans ; recherches et clics : 13 mois ; codes : 2 jours
   await supprimer('leads', await anciennes('leads', 3 * 365));
+  n += await require('./audience').purgerVisites(); // détail des visites : 14 jours
   await supprimer('recherches', await anciennes('recherches', 395));
   await supprimer('clics', await anciennes('clics', 395));
   await supprimer('codes', await anciennes('codes', 2));
@@ -531,7 +535,7 @@ async function purge({ budgetMs = 24000 } = {}) {
   return n;
 }
 
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, rp };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, visite, rp };
 // Accès en lecture au moteur de /api/recherche (même offre, même sélection, même simulation),
 // utilisé par netlify/functions/lots-ville.mjs pour les pages ville.
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS, magasin };

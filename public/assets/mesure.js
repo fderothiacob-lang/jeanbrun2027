@@ -3,6 +3,7 @@
    - Les trois paramètres publicitaires restent toujours « denied ».
    - Le choix est gardé 6 mois dans localStorage (clé « consentement-mesure ») ; le lien « Gérer les cookies » rouvre le bandeau.
    - window.mesure(nom, paramètres) envoie un événement uniquement si le visiteur a accepté.
+   - Comptage interne sans cookie (/api/visite) : une visite par page affichée, sauf refus ou signal « Global Privacy Control ».
    Chargé dans le <head> de toutes les pages, avant tout autre script Google. */
 (function () {
   'use strict';
@@ -44,6 +45,20 @@
     if (!accepte) return;
     try { gtag('event', nom, params || {}); } catch (e) { /* jamais bloquant */ }
   };
+
+  /* Comptage interne : n'écrit rien dans le navigateur. Envoie la page et, pour une arrivée depuis Google, un repère. */
+  function compterVisite() {
+    if (choix === 'non' || navigator.globalPrivacyControl || navigator.webdriver) return;
+    if (!/^(www\.)?(jeanbrun-relance\.fr|primoaccedant\.com|lmnp-locationnue\.fr)$/.test(location.hostname)) return;
+    var google = 0;
+    try { google = /^(www\.)?google\.[a-z.]{2,6}$/.test(new URL(document.referrer).hostname) ? 1 : 0; } catch (e) { /* arrivée directe */ }
+    try {
+      fetch((/jeanbrun-relance\.fr$/.test(location.hostname) ? '' : 'https://www.jeanbrun-relance.fr') + '/api/visite',
+        { method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body: JSON.stringify({ p: location.pathname, g: google }) }).catch(function () {});
+    } catch (e) { /* jamais bloquant */ }
+  }
+  if (document.prerendering) document.addEventListener('prerenderingchange', compterVisite, { once: true });
+  else compterVisite();
 
   // Retrait du consentement : on efface les cookies Google Analytics déjà déposés
   function effacerCookies() {

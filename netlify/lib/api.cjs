@@ -14440,14 +14440,14 @@ ${lien}
 
 Un conseiller vous rappellera ${CRENEAUX2[lead.creneau] || "rapidement"} au ${telFR2(lead.telephone)}.
 
-Simulation indicative, non contractuelle, fond\xE9e sur les hypoth\xE8ses du projet de loi de finances pour 2027.
+Simulation indicative, non contractuelle, fond\xE9e sur la loi de finances pour 2027.
 
 L'\xE9quipe Jeanbrun Relance`,
         html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#0B1B2E;max-width:560px">
       <p>Bonjour ${esc(lead.prenom)},</p><p>Merci pour votre demande. Votre \xE9tude d\xE9taill\xE9e \u2014 projection ann\xE9e par ann\xE9e, revente et plus-value \u2014 est pr\xEAte :</p>
       <p><a href="${lien}" style="display:inline-block;background:#FFC12E;color:#0A2540;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:700">Consulter mon \xE9tude</a></p>
       <p>Un conseiller vous rappellera ${esc(CRENEAUX2[lead.creneau] || "rapidement")} au ${esc(telFR2(lead.telephone))}.</p>
-      <p style="font-size:12px;color:#66768C">Simulation indicative et non contractuelle, fond\xE9e sur les hypoth\xE8ses du projet de loi de finances pour 2027 (TVA 10 %, loyer interm\xE9diaire major\xE9 de 10 %).</p></div>`
+      <p style="font-size:12px;color:#66768C">Simulation indicative et non contractuelle, fond\xE9e sur la loi de finances pour 2027 (TVA 10 %, loyer interm\xE9diaire major\xE9 de 10 %).</p></div>`
       }));
       const res = await Promise.allSettled(taches);
       const echecs = res.filter((r) => r.status === "rejected").map((r) => r.reason.message);
@@ -22719,91 +22719,90 @@ var require_clics = __commonJS({
 var require_audience = __commonJS({
   "src/plateforme/audience.js"(exports2, module2) {
     "use strict";
-    var crypto2 = require("crypto");
     var { magasin: magasin2 } = require_stockage();
+    var { hmac: hmac2 } = require_secret();
+    var { estRobot: estRobot2 } = require_clics();
     var SITES = [["jeanbrun-relance", "jeanbrun-relance.fr"], ["primoaccedant", "primoaccedant.com"], ["lmnp-locationnue", "lmnp-locationnue.fr"]];
-    var HOTES = SITES.flatMap(([, h]) => [h, `www.${h}`]);
-    var siteDe = (h) => (SITES.find(([, x]) => x === String(h || "").replace(/^www\./, "")) || [])[0];
-    var FRAICHEUR = 10 * 6e4;
-    var env = (k) => globalThis.Netlify?.env?.get?.(k) ?? process.env[k];
-    var b64 = (x) => Buffer.from(x).toString("base64url");
-    function cle() {
-      const s = String(env("GA_COMPTE_SERVICE") || "").trim();
-      if (!s) return null;
-      const c = JSON.parse(s.startsWith("{") ? s : Buffer.from(s, "base64").toString("utf8"));
-      if (!c.client_email || !c.private_key) throw new Error("GA_COMPTE_SERVICE : cl\xE9 de compte de service incompl\xE8te");
-      return c;
-    }
-    async function jeton(c, appel) {
-      const t = Math.floor(Date.now() / 1e3);
-      const corps = `${b64(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64(JSON.stringify({ iss: c.client_email, scope: "https://www.googleapis.com/auth/analytics.readonly", aud: "https://oauth2.googleapis.com/token", iat: t, exp: t + 3600 }))}`;
-      const assertion = `${corps}.${crypto2.createSign("RSA-SHA256").update(corps).sign(c.private_key, "base64url")}`;
-      const r = await appel("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }), signal: AbortSignal.timeout(6e3) });
-      if (!r.ok) throw new Error(`Google, connexion : HTTP ${r.status}`);
-      return (await r.json()).access_token;
-    }
-    var d = (...n) => n.map((name) => ({ name }));
-    var hote = { filter: { fieldName: "hostName", inListFilter: { values: HOTES } } };
-    var et = (f) => ({ andGroup: { expressions: [hote, { filter: f }] } });
-    var SEMAINE = { startDate: "6daysAgo", endDate: "today" };
-    var DEMANDES = [
-      { dateRanges: [{ startDate: "13daysAgo", endDate: "today" }], dimensions: d("date", "hostName"), metrics: d("activeUsers"), dimensionFilter: hote, limit: 200 },
-      { dateRanges: [{ ...SEMAINE, name: "semaine" }, { startDate: "13daysAgo", endDate: "7daysAgo", name: "avant" }], dimensions: d("hostName"), metrics: d("activeUsers"), dimensionFilter: hote },
-      { dateRanges: [SEMAINE], dimensions: d("hostName"), metrics: d("sessions"), dimensionFilter: et({ fieldName: "sessionDefaultChannelGroup", stringFilter: { value: "Organic Search" } }) },
-      { dateRanges: [SEMAINE], dimensions: d("hostName", "pagePath", "pageTitle"), metrics: d("screenPageViews"), dimensionFilter: et({ fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/actualites/" } }), orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: 30 }
-    ];
-    var lignes = (r) => (r?.rows || []).map((l) => [...(l.dimensionValues || []).map((x) => x.value), +(l.metricValues?.[0]?.value || 0)]);
-    function mettreEnForme(rapports, maintenant) {
-      const jours = Array.from({ length: 14 }, (_, i) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(maintenant - (13 - i) * 864e5)).slice(0, 10));
-      const sites = Object.fromEntries(SITES.map(([id]) => [id, { id, semaine: 0, avant: 0, google: 0, jours: jours.map(() => 0) }]));
-      for (const [j, h, n] of lignes(rapports[0])) {
-        const s = sites[siteDe(h)], i = jours.indexOf(`${j.slice(0, 4)}-${j.slice(4, 6)}-${j.slice(6, 8)}`);
-        if (s && i >= 0) s.jours[i] += n;
-      }
-      for (const [h, periode, n] of lignes(rapports[1])) {
-        const s = sites[siteDe(h)];
-        if (s && (periode === "semaine" || periode === "avant")) s[periode] += n;
-      }
-      for (const [h, n] of lignes(rapports[2])) {
-        const s = sites[siteDe(h)];
-        if (s) s.google += n;
-      }
-      const vus = /* @__PURE__ */ new Map();
-      for (const [h, chemin, titre, n] of lignes(rapports[3])) {
-        const site = siteDe(h), slug = (chemin.match(/^\/actualites\/([a-z0-9-]+)\/?$/) || [])[1];
-        if (!site || !slug) continue;
-        const k = `${site}/${slug}`, a = vus.get(k);
-        if (a) a.vues += n;
-        else vus.set(k, { site, titre: titre.slice(0, 90), url: `https://www.${SITES.find((x) => x[0] === site)[1]}/actualites/${slug}`, vues: n });
-      }
-      return { etat: "ok", maj: new Date(maintenant).toISOString(), jours, sites: Object.values(sites), articles: [...vus.values()].sort((a, b) => b.vues - a.vues).slice(0, 12) };
-    }
-    async function lireAudience({ appel = fetch, maintenant = Date.now() } = {}) {
-      const vide = (etat) => ({ ...mettreEnForme([], maintenant), etat });
-      let c;
+    var siteDeOrigine = (o) => {
       try {
-        c = cle();
-      } catch (e) {
-        console.error("audience :", e.message);
-        return vide("erreur");
+        const u = new URL(o);
+        return u.protocol === "https:" ? (SITES.find(([, h]) => h === u.hostname.replace(/^www\./, "")) || [])[0] : void 0;
+      } catch {
+        return void 0;
       }
-      if (!c) return vide("a_configurer");
-      const m = magasin2("audience"), garde = await m.lire("derniere").catch(() => null);
-      if (garde && maintenant - Date.parse(garde.maj) < FRAICHEUR) return garde;
+    };
+    var jourParis2 = (t) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+    var compact = (j) => j.replace(/-/g, "");
+    var JOURS = 14;
+    var derniersJours = (t) => {
+      const [a, m, j] = jourParis2(t).split("-").map(Number);
+      return Array.from({ length: JOURS }, (_, i) => new Date(Date.UTC(a, m - 1, j - (JOURS - 1 - i))).toISOString().slice(0, 10));
+    };
+    async function enregistrerVisite(req, ip, maintenant = Date.now()) {
+      const site = siteDeOrigine(req.headers.get("origin"));
+      if (!site || !ip || estRobot2(req)) return false;
+      const texte = await req.text();
+      if (texte.length > 1e3) return false;
+      let v;
       try {
-        const acces = await jeton(c, appel);
-        const propriete = String(env("GA_PROPRIETE") || "571088747").replace(/\D/g, "");
-        const r = await appel(`https://analyticsdata.googleapis.com/v1beta/properties/${propriete}:batchRunReports`, { method: "POST", headers: { authorization: `Bearer ${acces}`, "content-type": "application/json" }, body: JSON.stringify({ requests: DEMANDES }), signal: AbortSignal.timeout(9e3) });
-        if (!r.ok) throw new Error(`Google Analytics : HTTP ${r.status} ${(await r.text()).slice(0, 300)}`);
-        const a = mettreEnForme((await r.json()).reports || [], maintenant);
-        await m.ecrire("derniere", a).catch(() => null);
-        return a;
-      } catch (e) {
-        console.error("audience :", e.message);
-        return garde || vide("erreur");
+        v = JSON.parse(texte);
+      } catch {
+        return false;
       }
+      if (!v || typeof v.p !== "string") return false;
+      const jour2 = jourParis2(maintenant), article = (v.p.match(/^\/actualites\/([a-z0-9-]{1,120})\/?$/) || [])[1] || "-";
+      const empreinte = await hmac2(`visite|${jour2}|${ip}|${req.headers.get("user-agent")}`, 16);
+      await magasin2("visites").ecrire(`${compact(jour2)}_${site}_${empreinte}_${v.g === 1 ? "g" : "x"}_${article}`, 1);
+      return true;
     }
-    module2.exports = { lireAudience, mettreEnForme, SITES };
+    function compterJour(cles) {
+      const s = Object.fromEntries(SITES.map(([id]) => [id, { v: /* @__PURE__ */ new Set(), g: /* @__PURE__ */ new Set(), a: {} }]));
+      for (const k of cles) {
+        const [, site, qui, source, article] = k.split("_"), c = s[site];
+        if (!c) continue;
+        c.v.add(qui);
+        if (source === "g") c.g.add(qui);
+        if (article && article !== "-") (c.a[article] ||= /* @__PURE__ */ new Set()).add(qui);
+      }
+      return Object.fromEntries(Object.entries(s).map(([id, c]) => [id, { v: c.v.size, g: c.g.size, a: Object.fromEntries(Object.entries(c.a).map(([k, x]) => [k, x.size])) }]));
+    }
+    var decoder = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+    async function titre(site, slug) {
+      const p = await magasin2("articles").lire(`${site}__${slug}`).catch(() => null);
+      const m = p && String(p.corps).match(/<title>([^<]+)<\/title>/);
+      return m ? decoder(m[1]).trim().slice(0, 90) : null;
+    }
+    async function lireAudience({ maintenant = Date.now() } = {}) {
+      const jours = derniersJours(maintenant), garde = magasin2("audience"), visites = magasin2("visites");
+      const comptes = await Promise.all(jours.map(async (j, i) => {
+        const fini = i < JOURS - 1;
+        if (fini) {
+          const c2 = await garde.lire(`jour-${j}`).catch(() => null);
+          if (c2) return c2;
+        }
+        const c = compterJour(await visites.lister(`${compact(j)}_`));
+        if (fini) await garde.ecrire(`jour-${j}`, c).catch(() => null);
+        return c;
+      }));
+      const somme = (l, f) => l.reduce((t, c) => t + (f(c) || 0), 0), avant = comptes.slice(0, 7), semaine = comptes.slice(7);
+      const sites = SITES.map(([id]) => ({ id, semaine: somme(semaine, (c) => c[id]?.v), avant: somme(avant, (c) => c[id]?.v), google: somme(semaine, (c) => c[id]?.g), jours: comptes.map((c) => c[id]?.v || 0) }));
+      const articles = [];
+      for (const [id, hote] of SITES) {
+        const vues = {};
+        for (const c of semaine) for (const [k, n] of Object.entries(c[id]?.a || {})) vues[k] = (vues[k] || 0) + n;
+        const tries = Object.entries(vues).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
+        const noms = await Promise.all(tries.map(([k]) => titre(id, k)));
+        tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://www.${hote}/actualites/${k}`, vues: n })).filter((a) => a.titre).slice(0, 4).forEach((a) => articles.push(a));
+      }
+      return { etat: "ok", maj: new Date(maintenant).toISOString(), jours, sites, articles: articles.sort((a, b) => b.vues - a.vues) };
+    }
+    async function purgerVisites(maintenant = Date.now()) {
+      const limite = compact(derniersJours(maintenant)[0]), m = magasin2("visites");
+      const cles = (await m.lister()).filter((k) => k.slice(0, 8) < limite);
+      for (let i = 0; i < cles.length; i += 50) await Promise.all(cles.slice(i, i + 50).map((k) => m.supprimer(k)));
+      return cles.length;
+    }
+    module2.exports = { enregistrerVisite, lireAudience, purgerVisites, SITES };
   }
 });
 
@@ -23208,10 +23207,14 @@ var trafic = protege(async () => {
     { "cache-control": "public, max-age=60", "netlify-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=600" }
   );
 });
-var audience = protege(async () => {
-  const a = await require_audience().lireAudience();
-  const court = a.etat === "ok" ? "public, s-maxage=600, stale-while-revalidate=600" : "public, s-maxage=30";
-  return json(a, 200, { "cache-control": "public, max-age=60", "netlify-cdn-cache-control": court });
+var audience = protege(async () => json(
+  await require_audience().lireAudience(),
+  200,
+  { "cache-control": "public, max-age=60", "netlify-cdn-cache-control": "public, s-maxage=300, stale-while-revalidate=300" }
+));
+var visite = protege(async (req, ctx) => {
+  if (req.method === "POST") await require_audience().enregistrerVisite(req, ipDe(req, ctx));
+  return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 });
 var rp = protege(async (req) => {
   const cors = RP.entetesCORS(req);
@@ -23442,6 +23445,7 @@ async function purge({ budgetMs = 24e3 } = {}) {
   await supprimer("leads", attente);
   await supprimer("attente", attente);
   await supprimer("leads", await anciennes("leads", 3 * 365));
+  n += await require_audience().purgerVisites();
   await supprimer("recherches", await anciennes("recherches", 395));
   await supprimer("clics", await anciennes("clics", 395));
   await supprimer("codes", await anciennes("codes", 2));
@@ -23453,5 +23457,5 @@ async function purge({ budgetMs = 24e3 } = {}) {
   console.log(`Purge : ${n} \xE9l\xE9ments supprim\xE9s${Date.now() - debut >= budgetMs ? " (\xE0 poursuivre la nuit prochaine)" : ""}`);
   return n;
 }
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, rp };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, visite, rp };
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS, magasin };
