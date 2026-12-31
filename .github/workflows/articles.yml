@@ -1,0 +1,37 @@
+# Articles quotidiens : contrôle, mise en page et enregistrement dans Netlify Blobs. Le site n'est pas redéployé.
+# À chaque ajout dans articles/, et chaque matin pour les articles datés du jour.
+name: Articles
+
+on:
+  push:
+    branches: [main]
+    paths: ['articles/**', 'scripts/articles.js', '.github/workflows/articles.yml']
+  schedule:
+    - cron: '20 5 * * *'   # 6 h 20 ou 7 h 20 à Paris
+  workflow_dispatch:
+
+concurrency:
+  group: articles
+
+permissions:
+  contents: read
+
+jobs:
+  articles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=optional
+      - run: node scripts/articles.js --verifier
+      - run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then echo "::error::Secret NETLIFY_AUTH_TOKEN absent"; exit 1; fi
+          node scripts/articles.js

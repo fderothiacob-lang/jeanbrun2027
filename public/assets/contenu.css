@@ -137,3 +137,7 @@
 .texte .tableau th, .texte .tableau td { white-space: normal; }
 .texte .tableau th { font-size: 14px; color: #fff; border-bottom: 0; }
 @media (min-width: 761px) { .texte .tableau td:first-child { hyphens: manual; overflow-wrap: normal; min-width: 7.5em; } }
+
+/* Place pour l'entrée « Actualités » du menu */
+@media (max-width: 1400px) { .mp-simuler .long { display: none; } .mp-lien { font-size: 14.5px; } }
+@media (min-width: 1081px) { .entete .mot { white-space: nowrap; } }

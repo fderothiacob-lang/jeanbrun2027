@@ -10,7 +10,6 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const racine = path.join(__dirname, '..', '..');
 const R = p => fs.readFileSync(path.join(racine, p), 'utf8');
 const Q = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
@@ -64,7 +63,4 @@ if (process.argv.includes('--apercu')) {
   console.log(`dist/primo-neuf/apercu.html : ${Math.round(a.length / 1024)} Ko (avec programmes de démonstration)`);
 }
 // archive à déposer dans l'onglet Deploys d'un site Netlify
-const zip = path.join(racine, 'dist', 'mon-premier-appartement-neuf-netlify.zip');
-fs.rmSync(zip, { force: true });
-execFileSync('zip', ['-j', '-q', zip, path.join(sortie, 'index.html')]);
-console.log('dist/mon-premier-appartement-neuf-netlify.zip');
+require('../emballer')({ html, cle: 'primoaccedant', url: 'https://www.primoaccedant.com', archive: 'mon-premier-appartement-neuf-netlify.zip' });

@@ -21930,6 +21930,8 @@ var require_primo_accession = __commonJS({
         apport: Math.round(borne(s.apport, 0, 5e6, 0)),
         personnes: Math.round(borne(s.personnes, 1, 8, 1)),
         primo: s.primo === void 0 ? true : !!s.primo,
+        parentalite: !!s.parentalite,
+        // enfant à naître ou de moins de 3 ans : PTZ même sans primo-accession
         rfr: rfr == null ? rfrParDefaut(netMensuel) : Math.round(rfr),
         rfrSaisi: rfr != null,
         salariePrive: !!s.salariePrive,
@@ -21942,13 +21944,13 @@ var require_primo_accession = __commonJS({
       if (z === "B1" || z === "B2" || z === "C") return z;
       return null;
     }
-    function calculerPTZ({ rfr, personnes, zone, cout, individuel = false, primo = true }, B = BAREME_PTZ) {
+    function calculerPTZ({ rfr, personnes, zone, cout, individuel = false, primo = true, parentalite = false }, B = BAREME_PTZ) {
       const z = zonePTZ(zone) || "C";
       const n = Math.min(8, Math.max(1, personnes | 0 || 1));
       const ressources = Math.max(+rfr || 0, cout / 9);
       const coef = B.coefRessources[n - 1];
       const base = { zone: z, zoneConnue: !!zonePTZ(zone), ressources: Math.round(ressources), coef, plafondRessources: Math.round(B.tranches[z][3] * coef) };
-      if (!primo) return { ...base, eligible: false, motif: "R\xE9serv\xE9 aux primo-acc\xE9dants (pas propri\xE9taire de sa r\xE9sidence principale depuis 2 ans)", montant: 0 };
+      if (!primo && !parentalite) return { ...base, eligible: false, motif: "R\xE9serv\xE9 aux primo-acc\xE9dants et aux parents d\u2019un enfant \xE0 na\xEEtre ou de moins de 3 ans (PTZ parentalit\xE9)", montant: 0 };
       const tranche = B.tranches[z].findIndex((s) => ressources / coef <= s);
       if (tranche < 0) return { ...base, eligible: false, motif: `Ressources au-dessus du plafond (${base.plafondRessources.toLocaleString("fr-FR")} \u20AC en zone ${z} pour ${n} personne${n > 1 ? "s" : ""})`, montant: 0 };
       const plafondOperation = B.operation[z] * B.coefOperation[Math.min(n, 5) - 1];
@@ -21956,6 +21958,7 @@ var require_primo_accession = __commonJS({
       return {
         ...base,
         eligible: true,
+        parentalite: !primo,
         tranche: tranche + 1,
         quotite,
         plafondOperation,
@@ -21974,7 +21977,7 @@ var require_primo_accession = __commonJS({
       const fraisNotaire = Math.round(prix * P.fraisNotaire / 100);
       const cout = prix + fraisNotaire;
       const besoin = cout + P.fraisDossier - s.apport;
-      const ptzCalc = P.ptz ? calculerPTZ({ rfr: s.rfr, personnes: s.personnes, zone: lot.zone, cout, individuel, primo: s.primo }) : { eligible: false, motif: "PTZ non propos\xE9", montant: 0, zone: zonePTZ(lot.zone) || "C", zoneConnue: !!zonePTZ(lot.zone) };
+      const ptzCalc = P.ptz ? calculerPTZ({ rfr: s.rfr, personnes: s.personnes, zone: lot.zone, cout, individuel, primo: s.primo, parentalite: s.parentalite }) : { eligible: false, motif: "PTZ non propos\xE9", montant: 0, zone: zonePTZ(lot.zone) || "C", zoneConnue: !!zonePTZ(lot.zone) };
       const AL = P.actionLogement;
       const alMax = AL.actif && s.salariePrive ? Math.min(AL.montant, Math.round(cout * AL.quotite / 100)) : 0;
       let al = 0, ptz = 0, principal = 0, caution = 0;
@@ -23354,4 +23357,4 @@ async function purge({ budgetMs = 24e3 } = {}) {
   return n;
 }
 module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, rp };
-module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS };
+module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS, magasin };

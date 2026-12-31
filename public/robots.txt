@@ -4,3 +4,4 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /go/
 Sitemap: https://www.jeanbrun-relance.fr/sitemap.xml
+Sitemap: https://www.jeanbrun-relance.fr/actualites/sitemap.xml

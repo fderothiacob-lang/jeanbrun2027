@@ -36,3 +36,4 @@ const sortie = path.join(racine, 'dist', 'meuble-ou-nu');
 fs.mkdirSync(sortie, { recursive: true });
 fs.writeFileSync(path.join(sortie, 'index.html'), html);
 console.log(`dist/meuble-ou-nu/index.html : ${Math.round(html.length / 1024)} Ko`);
+require('../emballer')({ html, cle: 'lmnp-locationnue', url: 'https://www.lmnp-locationnue.fr', archive: 'meuble-ou-nu-netlify.zip' });
