@@ -338,6 +338,12 @@ const trafic = protege(async () => {
     { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': 'public, s-maxage=300, stale-while-revalidate=600' });
 });
 
+const audience = protege(async () => {
+  const a = await require('./audience').lireAudience();
+  const court = a.etat === 'ok' ? 'public, s-maxage=600, stale-while-revalidate=600' : 'public, s-maxage=30';
+  return json(a, 200, { 'cache-control': 'public, max-age=60', 'netlify-cdn-cache-control': court });
+});
+
 /* ---------- Site résidence principale (satellite) : offre complète et paramètres de financement ---------- */
 const rp = protege(async req => {
   const cors = RP.entetesCORS(req);
@@ -525,7 +531,7 @@ async function purge({ budgetMs = 24000 } = {}) {
   return n;
 }
 
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, rp };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, rp };
 // Accès en lecture au moteur de /api/recherche (même offre, même sélection, même simulation),
 // utilisé par netlify/functions/lots-ville.mjs pour les pages ville.
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS, magasin };
