@@ -30,6 +30,19 @@ function copier(source, cible) {
   fs.cpSync(source, cible, { recursive: true });
 }
 
+/* Le site « Mon premier appartement neuf » (satellites/primo-neuf) est aussi servi par le site principal à
+ * /mon-premier-appartement-neuf/ : l'article PTZ 2027 y renvoie, et la page lit l'API sur le même domaine. */
+function integrerPremierAppartement(dossier) {
+  require('child_process').execFileSync(process.execPath, [path.join(RACINE, 'satellites/primo-neuf/build.js')], { stdio: 'inherit' });
+  const url = 'https://www.jeanbrun-relance.fr/mon-premier-appartement-neuf/';
+  const html = fs.readFileSync(path.join(RACINE, 'dist/primo-neuf/index.html'), 'utf8')
+    .replace(/(<meta name="description"[^>]*>)/, `$1\n<link rel="canonical" href="${url}">`);
+  if (!html.includes(url)) throw new Error('balise canonical non insérée dans la page Mon premier appartement neuf');
+  const cible = path.join(dossier, 'public/mon-premier-appartement-neuf');
+  fs.mkdirSync(cible, { recursive: true });
+  fs.writeFileSync(path.join(cible, 'index.html'), html);
+}
+
 function preparerDepot(dossier) {
   fs.rmSync(dossier, { recursive: true, force: true });
   fs.mkdirSync(dossier, { recursive: true });
@@ -37,6 +50,7 @@ function preparerDepot(dossier) {
   copier(path.join(RACINE, 'netlify/functions'), path.join(dossier, 'netlify/functions'));
   copier(path.join(RACINE, 'netlify/lib'), path.join(dossier, 'netlify/lib'));
   if (fs.existsSync(path.join(RACINE, 'netlify/edge-functions'))) copier(path.join(RACINE, 'netlify/edge-functions'), path.join(dossier, 'netlify/edge-functions'));
+  integrerPremierAppartement(dossier);
   // pas de commande de construction : tout est déjà assemblé
   const toml = fs.readFileSync(path.join(RACINE, 'netlify.toml'), 'utf8').replace(/^\s*command = .*\n/m, '');
   fs.writeFileSync(path.join(dossier, 'netlify.toml'), toml);
