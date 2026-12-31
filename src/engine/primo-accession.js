@@ -4,9 +4,11 @@
  * prêt à taux zéro (PTZ), prêt Action Logement, prêt principal, assurance emprunteur, cautionnement, frais de
  * notaire et frais de dossier ; taux d'endettement au sens du HCSF (assurance comprise, 35 % au plus).
  *
- * Règles retenues (état au 24/12/2026) :
+ * Règles retenues (état au 31/12/2026) :
  * - PTZ, offres émises depuis le 1er avril 2025 (ANIL, service-public.fr), barème inchangé par la loi de finances
- *   pour 2027 (adoptée le 18/12/2026, non promulguée) : logement neuf sur tout le territoire ; ressources retenues
+ *   pour 2027 (loi n° 2026-1330 du 30/12/2026, JO du 31/12/2026), qui prolonge le PTZ jusqu'au 31/12/2030 et
+ *   l'ouvre aux parents déjà propriétaires d'un enfant à naître ou de moins de 3 ans à la date de l'offre
+ *   (PTZ parentalité, à nouveau pour chaque enfant ; justificatifs fixés par arrêté) : logement neuf sur tout le territoire ; ressources retenues
  *   = le plus élevé du revenu fiscal de référence N-2 et du coût de l'opération divisé par 9 ; tranche = ressources
  *   / coefficient familial ; quotité 50/40/40/20 % (logement collectif) ou 30/20/20/10 % (maison individuelle) du
  *   coût de l'opération plafonné ; différé 10/8/2/0 ans puis remboursement sur 15/12/13/10 ans ; le PTZ ne dépasse
@@ -80,6 +82,7 @@ function normaliserSaisie(s = {}) {
     apport: Math.round(borne(s.apport, 0, 5e6, 0)),
     personnes: Math.round(borne(s.personnes, 1, 8, 1)),
     primo: s.primo === undefined ? true : !!s.primo,
+    parentalite: !!s.parentalite, // enfant à naître ou de moins de 3 ans : PTZ même sans primo-accession
     rfr: rfr == null ? rfrParDefaut(netMensuel) : Math.round(rfr),
     rfrSaisi: rfr != null,
     salariePrive: !!s.salariePrive,
@@ -95,19 +98,19 @@ function zonePTZ(zone) {
 }
 
 /* PTZ d'une opération. cout : prix + frais de notaire (coût total de l'opération) */
-function calculerPTZ({ rfr, personnes, zone, cout, individuel = false, primo = true }, B = BAREME_PTZ) {
+function calculerPTZ({ rfr, personnes, zone, cout, individuel = false, primo = true, parentalite = false }, B = BAREME_PTZ) {
   const z = zonePTZ(zone) || 'C'; // zone inconnue : barème le moins favorable
   const n = Math.min(8, Math.max(1, personnes | 0 || 1));
   const ressources = Math.max(+rfr || 0, cout / 9);
   const coef = B.coefRessources[n - 1];
   const base = { zone: z, zoneConnue: !!zonePTZ(zone), ressources: Math.round(ressources), coef, plafondRessources: Math.round(B.tranches[z][3] * coef) };
-  if (!primo) return { ...base, eligible: false, motif: 'Réservé aux primo-accédants (pas propriétaire de sa résidence principale depuis 2 ans)', montant: 0 };
+  if (!primo && !parentalite) return { ...base, eligible: false, motif: 'Réservé aux primo-accédants et aux parents d\u2019un enfant à naître ou de moins de 3 ans (PTZ parentalité)', montant: 0 };
   const tranche = B.tranches[z].findIndex(s => ressources / coef <= s);
   if (tranche < 0) return { ...base, eligible: false, motif: `Ressources au-dessus du plafond (${base.plafondRessources.toLocaleString('fr-FR')} € en zone ${z} pour ${n} personne${n > 1 ? 's' : ''})`, montant: 0 };
   const plafondOperation = B.operation[z] * B.coefOperation[Math.min(n, 5) - 1];
   const quotite = B.quotites[individuel ? 'individuel' : 'collectif'][tranche];
   return {
-    ...base, eligible: true, tranche: tranche + 1, quotite, plafondOperation,
+    ...base, eligible: true, parentalite: !primo, tranche: tranche + 1, quotite, plafondOperation,
     montant: Math.round(quotite * Math.min(cout, plafondOperation)),
     differeMois: B.differe[tranche] * 12, remboursementMois: B.remboursement[tranche] * 12
   };
@@ -127,7 +130,7 @@ function planFinancement(lot, saisieBrute, parametres = PARAMETRES_DEFAUT) {
   const cout = prix + fraisNotaire;
   const besoin = cout + P.fraisDossier - s.apport; // à financer par les prêts (hors cautionnement)
 
-  const ptzCalc = P.ptz ? calculerPTZ({ rfr: s.rfr, personnes: s.personnes, zone: lot.zone, cout, individuel, primo: s.primo })
+  const ptzCalc = P.ptz ? calculerPTZ({ rfr: s.rfr, personnes: s.personnes, zone: lot.zone, cout, individuel, primo: s.primo, parentalite: s.parentalite })
     : { eligible: false, motif: 'PTZ non proposé', montant: 0, zone: zonePTZ(lot.zone) || 'C', zoneConnue: !!zonePTZ(lot.zone) };
   const AL = P.actionLogement;
   const alMax = AL.actif && s.salariePrive ? Math.min(AL.montant, Math.round(cout * AL.quotite / 100)) : 0;

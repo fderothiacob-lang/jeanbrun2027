@@ -31,6 +31,23 @@ test('PTZ : tranche, quotité, plafond de l\'opération, primo-accession et plaf
   assert.strictEqual(F.calculerPTZ({ rfr: 20000, personnes: 2, zone: null, cout: 200000 }).zone, 'C', 'zone inconnue : barème le moins favorable');
 });
 
+test('PTZ parentalité (loi de finances 2027) : parents déjà propriétaires, enfant à naître ou de moins de 3 ans', () => {
+  const base = { rfr: 50000, personnes: 3, zone: 'A', cout: 389500, primo: false };
+  const sans = F.calculerPTZ(base);
+  assert.strictEqual(sans.eligible, false);
+  assert.match(sans.motif, /parentalité/);
+  const avec = F.calculerPTZ({ ...base, parentalite: true });
+  assert.deepStrictEqual([avec.eligible, avec.parentalite, avec.tranche, avec.montant, avec.differeMois / 12], [true, true, 2, 108000, 8]);
+  assert.strictEqual(F.calculerPTZ({ ...base, primo: true }).parentalite, false);
+  // mêmes plafonds de ressources que le PTZ des primo-accédants
+  assert.strictEqual(F.calculerPTZ({ ...base, rfr: 95000, parentalite: true }).eligible, false);
+  const s = F.normaliserSaisie({ netMensuel: 5000, personnes: 3, primo: false, parentalite: true });
+  assert.strictEqual(s.parentalite, true);
+  const plan = F.planFinancement({ prix: 380000, zone: 'A', typologie: 'T4' }, { ...s, apport: 30000 });
+  assert.ok(plan.ptz > 0 && plan.ptzInfo.parentalite);
+  assert.strictEqual(F.planFinancement({ prix: 380000, zone: 'A', typologie: 'T4' }, { ...s, apport: 30000, parentalite: false, _normalisee: false }).ptz, 0);
+});
+
 test('plan de financement : Action Logement, cautionnement, lissage avec le PTZ, endettement', () => {
   const p = F.planFinancement({ prix: 250000, zone: 'B1', typologie: 'T3' }, S);
   assert.deepStrictEqual([p.fraisNotaire, p.ptz, p.actionLogement], [6250, 81000, 30000]);

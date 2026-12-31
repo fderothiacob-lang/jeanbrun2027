@@ -89,6 +89,7 @@
     const net = nombre($('#net').value);
     return {
       netMensuel: net, apport: nombre($('#apport').value), personnes: +$('#personnes').value, primo: $('#primo').checked,
+      parentalite: !$('#primo').checked && $('#parent').checked,
       rfr: rfrManuel && $('#rfr').value.trim() ? nombre($('#rfr').value) : F.rfrParDefaut(net),
       salariePrive: params.actionLogement.actif && $('#al').checked, autresCredits: nombre($('#credits').value)
     };
@@ -114,7 +115,7 @@
     $('#budget-titre').textContent = ref && ref.cap ? `Jusqu'à ${eur(ref.cap)}${zoneLieu ? '' : ' en zone B1'}` : 'Aucun budget finançable';
     let texte = `Avec ${eur(s.netMensuel)} nets par mois${s.apport ? ` et ${eur(s.apport)} d'apport` : ' sans apport'}, au taux d'endettement de ${pct(params.endettementMax)}`;
     texte += zoneLieu && lieuTexte ? (lieuDep ? `, pour un logement dans le secteur choisi (surtout en zone ${zoneLieu}).` : `, pour un logement à ${esc(lieuTexte)} (zone ${zoneLieu}).`) : '.';
-    if (p && p.ptzInfo) texte += p.ptz ? ` Vous êtes en tranche ${p.ptzInfo.tranche} du PTZ : ${Math.round(p.ptzInfo.quotite * 100)}\u00a0% du coût de l'opération, différé de ${p.ptzDiffere} ans.` : p.ptzInfo.motif ? ` PTZ : ${p.ptzInfo.motif.charAt(0).toLowerCase() + p.ptzInfo.motif.slice(1)}.` : '';
+    if (p && p.ptzInfo) texte += p.ptz ? ` Vous êtes en tranche ${p.ptzInfo.tranche} du PTZ${p.ptzInfo.parentalite ? ' parentalité' : ''} : ${Math.round(p.ptzInfo.quotite * 100)}\u00a0% du coût de l'opération, différé de ${p.ptzDiffere} ans.` : p.ptzInfo.motif ? ` PTZ : ${p.ptzInfo.motif.charAt(0).toLowerCase() + p.ptzInfo.motif.slice(1)}.` : '';
     $('#budget-texte').innerHTML = texte;
     $('#zones-note').textContent = `Budget maximal pour ${maison ? 'une maison neuve' : 'un appartement neuf'}, frais de notaire (${String(params.fraisNotaire).replace('.', ',')} %), frais de dossier et caution compris, prêt principal sur ${params.duree} ans à ${String(params.taux).replace('.', ',')} %.`;
   }
@@ -250,7 +251,7 @@
       `<b>Assurance et garantie.</b> Assurance emprunteur de ${v(P.assurance)} % par an du capital emprunté sur tous les prêts ; cautionnement de ${v(P.caution)} % du prêt principal et du PTZ ; frais de dossier de ${eur(P.fraisDossier)}. Ces frais sont financés dans le plan.`,
       `<b>Frais de notaire.</b> ${v(P.fraisNotaire)} % du prix, le taux réduit des logements neufs.`,
       `<b>Endettement.</b> Mensualités de tous les prêts, assurance comprise, et crédits en cours, divisées par le salaire net mensuel du foyer : ${v(P.endettementMax)} % au plus, la règle du Haut Conseil de stabilité financière. Les banques étudient aussi le reste à vivre et la stabilité des revenus.`,
-      `<b>PTZ.</b> ${esc(B.libelle)}, logement neuf sur tout le territoire. Revenu fiscal de référence de l'année N-2 estimé à 90 % du salaire net annuel si vous ne le saisissez pas. Réservé aux primo-accédants pour leur résidence principale. La loi de finances pour 2027, adoptée le 18 décembre 2026 et pas encore promulguée, prolonge le PTZ jusqu'en 2030 et prévoit de l'ouvrir à certains parents déjà propriétaires : cette extension n'est pas intégrée tant que les textes ne sont pas publiés.`,
+      `<b>PTZ.</b> ${esc(B.libelle)}, logement neuf sur tout le territoire. La loi de finances pour 2027 (loi n° 2026-1330 du 30 décembre 2026) le prolonge jusqu'au 31 décembre 2030 sans changer ce barème. Revenu fiscal de référence de l'année N-2 estimé à 90 % du salaire net annuel si vous ne le saisissez pas. Réservé aux primo-accédants pour leur résidence principale et, depuis 2027, aux parents déjà propriétaires qui attendent un enfant ou ont un enfant de moins de 3 ans à la date de l'offre de prêt (PTZ parentalité) : décochez « Primo-accédant » puis cochez la case enfant. Les justificatifs du PTZ parentalité seront fixés par arrêté ; votre banque vous dira quand elle le propose.`,
       al.actif ? `<b>Prêt Action Logement.</b> Jusqu'à ${eur(al.montant)} et ${v(al.quotite)} % du coût de l'opération, à ${v(al.taux)} % sur ${al.duree} ans, pour les salariés d'entreprises privées de 10 salariés et plus, sous conditions de ressources et sous réserve d'accord d'Action Logement.` : '<b>Prêt Action Logement.</b> Non intégré pour le moment.',
       '<b>Prix et TVA.</b> Tous les logements relevés chez les promoteurs, quels que soient la typologie et le taux de TVA. Les prix à TVA réduite (5,5 % ou 7 %) sont réservés aux ménages sous plafonds de ressources, dans certains quartiers ; en bail réel solidaire (BRS), une redevance foncière mensuelle s\u2019ajoute et n\u2019est pas comprise dans la mensualité.',
       `<b>Données.</b> Prix publiés par les promoteurs sur leurs sites, relevés chaque nuit par Jeanbrun Relance${maj ? `, dernière mise à jour le ${maj}` : ''}. Seul le promoteur confirme le prix et la disponibilité d'un logement.`
@@ -267,7 +268,9 @@
   $('#typos').addEventListener('click', e => { const b = e.target.closest('button[data-typo]'); if (!b) return; typo = b.dataset.typo; affiches = PAR_PAGE; afficherListe(); });
   for (const id of ['#financables', '#tri']) $(id).addEventListener('change', () => { affiches = PAR_PAGE; afficherListe(); });
   $('#reduit').addEventListener('change', () => calculer());
-  for (const id of ['#lieu', '#rayon', '#personnes', '#primo', '#al', '#pieces', '#surface', '#prixmax']) $(id).addEventListener('change', () => { if (calcule) calculer(); });
+  const majParent = () => $('#case-parent').classList.toggle('cache', $('#primo').checked);
+  $('#primo').addEventListener('change', majParent); majParent();
+  for (const id of ['#lieu', '#rayon', '#personnes', '#primo', '#parent', '#al', '#pieces', '#surface', '#prixmax']) $(id).addEventListener('change', () => { if (calcule) calculer(); });
   document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', () => { if (calcule) calculer(); }));
   for (const id of ['#surface', '#prixmax']) $(id).addEventListener('blur', e => formater(e.target));
   $('#plus').addEventListener('click', () => { affiches += PAR_PAGE; afficherListe(); });
