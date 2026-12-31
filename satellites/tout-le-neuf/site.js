@@ -1,11 +1,11 @@
 'use strict';
 /* Identité du site « Tout le neuf », partagée par la construction du site (build.js) et les actualités (scripts/articles.js).
- * Adresse publique : variable NEUF_URL, à fixer quand le nom de domaine sera choisi. */
+ * Adresse publique : www.mon-appartement-neuf.com (variable NEUF_URL pour en changer). */
 module.exports = {
   cle: 'tout-le-neuf',
   nom: 'Tout le neuf',
   sous: 'Tous les logements neufs en vente',
-  url: (process.env.NEUF_URL || 'https://www.tout-le-neuf.fr').replace(/\/$/, ''),
+  url: (process.env.NEUF_URL || 'https://www.mon-appartement-neuf.com').replace(/\/$/, ''),
   api: (process.env.NEUF_API || 'https://www.jeanbrun-relance.fr').replace(/\/$/, ''),
   theme: '#13594B',
   // les autres sites du réseau, avec le suivi des visites venues de Tout le neuf

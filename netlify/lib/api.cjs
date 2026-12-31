@@ -22820,7 +22820,7 @@ var require_site = __commonJS({
       cle: "tout-le-neuf",
       nom: "Tout le neuf",
       sous: "Tous les logements neufs en vente",
-      url: (process.env.NEUF_URL || "https://www.tout-le-neuf.fr").replace(/\/$/, ""),
+      url: (process.env.NEUF_URL || "https://www.mon-appartement-neuf.com").replace(/\/$/, ""),
       api: (process.env.NEUF_API || "https://www.jeanbrun-relance.fr").replace(/\/$/, ""),
       theme: "#13594B",
       // les autres sites du réseau, avec le suivi des visites venues de Tout le neuf
