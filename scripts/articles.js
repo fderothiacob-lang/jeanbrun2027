@@ -17,6 +17,7 @@ const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 
 const dateFr = d => { const [a, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]} ${a}`; };
 const JB = 'https://www.jeanbrun-relance.fr';
 const NEUF = require('../satellites/tout-le-neuf/site');
+const PRET = require('../satellites/pret-en-clair/site');
 
 const SITES = {
   'jeanbrun-relance': { url: JB, nom: 'Jeanbrun Relance', accroche: 'Fiscalité, financement et transmission de l\'investissement locatif neuf.',
@@ -30,7 +31,12 @@ const SITES = {
   [NEUF.cle]: { url: NEUF.url, nom: NEUF.nom, sous: NEUF.sous, logo: 'n', theme: NEUF.theme,
     accroche: 'Prix, aides, garanties, financement : l\'actualité de l\'achat d\'un logement neuf, sans parti pris.',
     cta: ['Quels logements neufs sont en vente près de chez vous ?', 'Tous les appartements et maisons neufs des promoteurs, relevés chaque nuit et classés selon vos critères.', '/#resultats', 'Chercher un logement neuf'],
-    menu: [['/', 'Logements'], ['/pourquoi-le-neuf/', 'Pourquoi le neuf'], ['/financer/', 'Financer']] }
+    menu: [['/', 'Logements'], ['/pourquoi-le-neuf/', 'Pourquoi le neuf'], ['/financer/', 'Financer']] },
+  [PRET.cle]: { url: PRET.url, nom: PRET.nom, sous: PRET.sous, theme: PRET.theme,
+    logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="15" width="12" height="3.2" rx="1.6" fill="#12B5A5"/></svg>',
+    accroche: 'Taux, capacité d\'emprunt, PTZ, assurance : comprendre son prêt immobilier avant de le demander.',
+    cta: ['Combien pouvez-vous emprunter ?', 'Capacité d\'emprunt, mensualité, PTZ et coût du crédit en temps réel, avec les règles des banques en 2027.', '/#simulateur', 'Simuler mon prêt'],
+    menu: [['/#simulateur', 'Simulateur'], ['/#regles', 'Règles des banques']] }
 };
 
 function charger(site) {

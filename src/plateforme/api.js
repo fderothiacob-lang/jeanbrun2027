@@ -19,6 +19,7 @@ const DEPARTEMENTS = require('../lib/departements');
 const ADMIN = require('./admin-ui');
 const ADMIN_CLICS = require('./admin-clics');
 const ADMIN_RP = require('./admin-rp');
+const ADMIN_DEMANDES = require('./admin-demandes');
 const RP = require('./rp');
 const FINANCEMENT = require('../engine/primo-accession');
 const { analyser } = require('../scraper/flux-lecture');
@@ -153,6 +154,9 @@ async function envoyerCode(lead, canal) {
 
 // en ligne, le tunnel n'ouvre qu'une fois l'envoi réel des e-mails et des SMS configuré (sinon les codes n'arriveraient jamais)
 const envoisConfigures = () => enLocal() || ['EMAIL_PROVIDER', 'SMS_PROVIDER'].every(k => (process.env[k] || 'console').toLowerCase() !== 'console');
+
+// demandes de rappel des sites satellites (Prêt en clair, Tout le neuf) : src/plateforme/demandes.js
+const DEMANDES = require('./demandes')({ json, lireCorps, compter, ipDe, hacher, protege, envoisConfigures });
 
 const leadsCreer = protege(async (req, ctx) => {
   if (req.method !== 'POST') return json({ erreur: 'Méthode non autorisée' }, 405);
@@ -377,6 +381,12 @@ const admin = protege(async req => {
   if (chemin === '/admin') return new Response(ADMIN.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/admin.js') return new Response(ADMIN.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/clics') return new Response(ADMIN_CLICS.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/demandes') return new Response(ADMIN_DEMANDES.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/demandes.js') return new Response(ADMIN_DEMANDES.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+  if (chemin === '/admin/api/demandes') return json(await DEMANDES.adminListe());
+  const ficheDemande = chemin.match(/^\/admin\/api\/demandes\/([\w-]+)$/);
+  if (ficheDemande) { const t = await DEMANDES.adminFiche(ficheDemande[1]); return t ? new Response(t, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } }) : new Response('Introuvable', { status: 404 }); }
+  if (chemin === '/admin/demandes.csv') return new Response(await DEMANDES.adminCsv(), { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="demandes-satellites-${new Date().toISOString().slice(0, 10)}.csv"`, 'cache-control': 'no-store' } });
   if (chemin === '/admin/rp') return new Response(ADMIN_RP.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/rp.js') return new Response(ADMIN_RP.js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
   if (chemin === '/admin/api/rp' && req.method === 'GET') return json(await etatRP(await RP.lireParametres()));
@@ -527,6 +537,10 @@ async function purge({ budgetMs = 24000 } = {}) {
   await supprimer('leads', attente); await supprimer('attente', attente);
   // demandes : 3 ans ; recherches et clics : 13 mois ; codes : 2 jours
   await supprimer('leads', await anciennes('leads', 3 * 365));
+  // demandes des sites satellites : mêmes durées
+  const attenteSat = await anciennes('demandes-attente', 30);
+  await supprimer('demandes', attenteSat); await supprimer('demandes-attente', attenteSat);
+  await supprimer('demandes', await anciennes('demandes', 3 * 365));
   n += await require('./audience').purgerVisites(); // détail des visites : 14 jours
   await supprimer('recherches', await anciennes('recherches', 395));
   await supprimer('clics', await anciennes('clics', 395));
@@ -537,7 +551,7 @@ async function purge({ budgetMs = 24000 } = {}) {
   return n;
 }
 
-module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, visite, rp };
+module.exports = { meta, localisations, recherche, go, leadsCreer, leadsVerifier, leadsRenvoyer, etude, admin, purge, trafic, audience, visite, rp, demandes: DEMANDES.api };
 // Accès en lecture au moteur de /api/recherche (même offre, même sélection, même simulation),
 // utilisé par netlify/functions/lots-ville.mjs pour les pages ville.
 module.exports.interne = { chargerOffre, candidats, validerSaisie, selectionner, carte, J, NOMS, magasin };

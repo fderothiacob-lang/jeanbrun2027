@@ -125,6 +125,17 @@ Site de référence de l'offre neuve, d'une identité visuelle propre (vert sapi
 3. Redéployez le site principal : il sert les actualités du site (`/api/articles/tout-le-neuf/…`) et compte ses clics vers les promoteurs avec l'origine « Site Tout le neuf » (`/go/rp/<lot>?o=tout-le-neuf`).
 4. Les actualités s'ajoutent dans `articles/tout-le-neuf/`, au même format que celles des autres sites (scripts/articles.js), et paraissent sans nouveau dépôt du site.
 
+### Prêt en clair (simulation de prêt immobilier et demandes de rappel ; dossier satellites/pret-en-clair)
+
+Simulateur de prêt pour la résidence principale (neuf ou ancien, PTZ et prêt Action Logement dans le neuf) et l'investissement locatif (70 % des loyers ajoutés aux revenus), avec capacité d'emprunt, plan de financement, coût du crédit et tableau d'amortissement. Identité propre : violet iris, accent turquoise, police Manrope. Les taux par défaut sont ceux de la console `/admin/rp`.
+
+1. Fixez le nom de domaine dans `satellites/pret-en-clair/site.js` (ou `PRET_URL`).
+2. `node satellites/pret-en-clair/build.js` produit `dist/pret-en-clair-netlify.zip` : nouveau site Netlify, dépôt dans *Deploys*, domaine. `--apercu` produit un aperçu où le tunnel est simulé (code 123456, rien n'est envoyé).
+3. Redéployez le site principal : il sert `/api/demandes` (création, vérification des codes, renvoi) et la page `/admin/demandes` (liste, détail, export CSV des demandes vérifiées).
+4. Variables du site principal : `DEMANDES_EMAIL` (adresse qui reçoit les demandes vérifiées ; à défaut `LEADS_EMAIL`), et, pour tester depuis une adresse provisoire (par exemple `https://xxx.netlify.app`), `DEMANDES_ORIGINES`. Les codes partent par e-mail et par SMS avec les mêmes réglages Brevo que le tunnel de Jeanbrun Relance.
+
+Le service des demandes (`src/plateforme/demandes.js`) accepte aussi Tout le neuf : il suffira d'y brancher un formulaire.
+
 ## Coûts à surveiller
 
 - Netlify, formule gratuite : 300 crédits par mois, avec arrêt du site si la limite est atteinte. Une mise en production coûte 15 crédits, le calcul 10 crédits par Go-heure, la bande passante 20 crédits par Go. Avant une campagne d'acquisition, passez à la formule Personal (9 $ par mois, 1 000 crédits) pour éviter une coupure.

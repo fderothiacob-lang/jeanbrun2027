@@ -67,27 +67,7 @@ function demo() {
     return o;
   } finally { console.log = journal; }
 }
-function actualitesFixes(sortie) {
-  const A = require(path.join(racine, 'scripts/articles.js'));
-  const tous = A.charger(S.cle);
-  if (!tous.length) return 0;
-  const p = A.rendre(S.cle, tous);
-  // liens absolus du site rendus relatifs (aperçu servi sans le relais /actualites/ du site en ligne)
-  const relatif = (h, pre) => h.replace(/(href|src)="\/(?!\/)([^"]*)"/g, (_, a, u) => {
-    const [chemin, ancre = ''] = u.split('#');
-    const c = /^actualites\/[a-z0-9-]+$/.test(chemin) ? chemin + '/' : chemin;
-    return `${a}="${pre}${c}${ancre ? '#' + ancre : ''}"`;
-  }).replace('/assets/mesure.js', `${pre}assets/vide.js`);
-  fs.mkdirSync(path.join(sortie, 'actualites'), { recursive: true });
-  fs.writeFileSync(path.join(sortie, 'actualites/index.html'), avecIndex(relatif(p.index, '../')));
-  for (const a of tous) {
-    fs.mkdirSync(path.join(sortie, 'actualites', a.slug), { recursive: true });
-    fs.writeFileSync(path.join(sortie, 'actualites', a.slug, 'index.html'), avecIndex(relatif(p[a.slug], '../../')));
-  }
-  return tous.length;
-}
-// aperçu servi sans réécriture d'adresse : les liens vers un dossier visent son index.html
-const avecIndex = h => h.replace(/(href)="((?!https?:|\/|#|mailto:|data:)[^"?#]*\/|\.\/)((?:[?#][^"]*)?)"/g, (_, a, u, q) => `${a}="${u === './' ? '' : u}index.html${q}"`);
+const { avecIndex, actualitesFixes } = require('../apercu');
 function apercu() {
   const sortie = path.join(racine, 'dist', 'tout-le-neuf-apercu');
   fs.rmSync(sortie, { recursive: true, force: true });
@@ -95,10 +75,9 @@ function apercu() {
   for (const { chemin, html } of pages(true)) ecrire(`${chemin}index.html`, avecIndex(html));
   for (const [f, s] of Object.entries(fichiers())) ecrire(f, s);
   ecrire('assets/contenu.css', R('public/assets/contenu.css'));
-  ecrire('assets/vide.js', '');
   ecrire('assets/demo.js', `window.TN = Object.assign(window.TN || {}, { DEMO: ${JSON.stringify(demo()).replace(/</g, '\\u003c')} });`);
   fs.cpSync(path.join(__dirname, 'polices'), path.join(sortie, 'polices'), { recursive: true });
-  const n = actualitesFixes(sortie);
+  const n = actualitesFixes(S.cle, sortie);
   console.log(`dist/tout-le-neuf-apercu/ : aperçu avec programmes de démonstration et ${n} actualité(s)`);
 }
 
