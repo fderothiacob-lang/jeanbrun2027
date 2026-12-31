@@ -22,7 +22,7 @@ const html = `<!doctype html>
 <header class="conteneur entete" style="padding:18px 0"><a href="/admin" style="font-weight:800;color:var(--marine);text-decoration:none">Jeanbrun Relance · administration</a><nav><a href="/admin/clics">Clics vers les promoteurs</a><a href="/admin/rp">Résidence principale</a><a href="/admin/demandes.csv">Exporter les demandes vérifiées (CSV)</a></nav></header>
 <main class="conteneur page">
   <h1>Demandes des sites satellites</h1>
-  <p style="color:var(--gris);max-width:760px">Demandes de rappel de Prêt en clair et de Tout le neuf. Une demande est « vérifiée » quand le visiteur a saisi les deux codes reçus par e-mail et par SMS : elle vous est alors envoyée par e-mail. Les demandes non vérifiées sont supprimées après 30 jours. Cliquez sur une ligne pour voir le détail.</p>
+  <p style="color:var(--gris);max-width:760px">Demandes de rappel du Prêt immobilier en clair et de Tout le neuf. Une demande est « vérifiée » quand le visiteur a saisi les deux codes reçus par e-mail et par SMS : elle vous est alors envoyée par e-mail. Les demandes non vérifiées sont supprimées après 30 jours. Cliquez sur une ligne pour voir le détail.</p>
   <div class="barre"><label>Site <select id="site"><option value="">Tous</option></select></label><label><input type="checkbox" id="verifiees" checked> Vérifiées seulement</label><span id="compte"></span></div>
   <div class="defile"><table class="t" id="liste"></table></div>
   <pre id="detail" hidden></pre>

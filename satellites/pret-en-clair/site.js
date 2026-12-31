@@ -1,11 +1,11 @@
 'use strict';
-/* Identité du site « Prêt en clair » (simulation de prêt immobilier et demandes de rappel), partagée par la construction
+/* Identité du site « Le prêt immobilier en clair » (simulation de prêt immobilier et demandes de rappel), partagée par la construction
  * du site, les actualités (scripts/articles.js) et le service des demandes (src/plateforme/demandes.js).
  * Adresse publique : variable PRET_URL, à fixer quand le nom de domaine sera choisi. */
 module.exports = {
   cle: 'pret-en-clair',
-  nom: 'Prêt en clair',
-  sous: 'Simulation de prêt immobilier',
+  nom: 'Le prêt immobilier en clair',
+  sous: 'Capacité d\'emprunt et mensualités',
   url: (process.env.PRET_URL || 'https://www.pret-en-clair.fr').replace(/\/$/, ''),
   api: (process.env.PRET_API || 'https://www.jeanbrun-relance.fr').replace(/\/$/, ''),
   theme: '#4F3FD1',

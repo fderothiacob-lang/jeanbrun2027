@@ -45,12 +45,12 @@ test('demandes : création, deux codes, notification et administration', async (
 
   const auth = { authorization: 'Basic ' + Buffer.from('admin:mdp-test').toString('base64') };
   const l = await (await api.admin(new Request(B + '/admin/api/demandes', { headers: auth }))).json();
-  assert.strictEqual(l.length, 1); assert.deepStrictEqual([l[0].site, l[0].statut, l[0].prix], ['Prêt en clair', 'verifiee', 250000]);
+  assert.strictEqual(l.length, 1); assert.deepStrictEqual([l[0].site, l[0].statut, l[0].prix], ['Le prêt immobilier en clair', 'verifiee', 250000]);
   const fiche = await (await api.admin(new Request(B + `/admin/api/demandes/${demandeId}`, { headers: auth }))).text();
   assert.match(fiche, /Demande vérifiée/); assert.match(fiche, /Prix du logement : 250 000 €/); assert.match(fiche, /Claire Martin/);
   assert.doesNotMatch(fiche, /inconnu|cle-invalide/); assert.match(fiche, /utm_source=google/); assert.doesNotMatch(fiche, /autre=x/);
   const csv = await (await api.admin(new Request(B + '/admin/demandes.csv', { headers: auth }))).text();
-  assert.match(csv, /Prêt en clair/); assert.match(csv, /Mensualité simulée/);
+  assert.match(csv, /Le prêt immobilier en clair/); assert.match(csv, /Mensualité simulée/);
   assert.match(await (await api.admin(new Request(B + '/admin/demandes', { headers: auth }))).text(), /Demandes des sites satellites/);
   assert.strictEqual((await api.admin(new Request(B + '/admin/api/demandes'))).status, 401);
 });

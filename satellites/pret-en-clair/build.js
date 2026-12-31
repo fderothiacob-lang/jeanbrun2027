@@ -32,7 +32,7 @@ const BANDEAU = `.bandeau-cookies{position:fixed;z-index:2147483000;left:12px;ri
 body.avec-bandeau-cookies{padding-bottom:96px}
 @media (max-width:640px){body.avec-bandeau-cookies{padding-bottom:150px}.bandeau-cookies{left:8px;right:8px;bottom:8px;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px;font-size:13px;max-height:40vh;overflow-y:auto}.bandeau-cookies-actions .bc-bouton{flex:1 1 0;min-height:38px}}`;
 // en-tête des pages d'actualités (scripts/articles.js) : logo en SVG
-const ARTICLES = `\n.page-contenu .entete-in{min-height:68px}\n.page-contenu .entete nav{display:flex}\n@media (max-width:700px){.page-contenu .entete nav a{padding:6px 8px;font-size:14px}}`;
+const ARTICLES = `\n.page-contenu .entete-in{min-height:68px}\n.page-contenu .entete nav{display:flex}\n@media (max-width:900px){.page-contenu .entete-in{flex-wrap:wrap;row-gap:6px;padding-top:12px;padding-bottom:8px}.page-contenu .entete nav{width:100%;overflow-x:auto;margin-left:-8px}}\n@media (max-width:700px){.page-contenu .entete nav a{padding:6px 8px;font-size:14px}}`;
 
 const donnees = apercu => `<script>window.PC = { CLE: ${JSON.stringify(S.cle)}${apercu ? ', DEMO: true' : ''} };</script>`;
 const html = apercu => page('').replace('<!--@DONNEES@-->', () => donnees(apercu));

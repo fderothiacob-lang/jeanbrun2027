@@ -125,7 +125,7 @@ Site de référence de l'offre neuve, d'une identité visuelle propre (vert sapi
 3. Redéployez le site principal : il sert les actualités du site (`/api/articles/tout-le-neuf/…`) et compte ses clics vers les promoteurs avec l'origine « Site Tout le neuf » (`/go/rp/<lot>?o=tout-le-neuf`).
 4. Les actualités s'ajoutent dans `articles/tout-le-neuf/`, au même format que celles des autres sites (scripts/articles.js), et paraissent sans nouveau dépôt du site.
 
-### Prêt en clair (simulation de prêt immobilier et demandes de rappel ; dossier satellites/pret-en-clair)
+### Le prêt immobilier en clair (simulation de prêt immobilier et demandes de rappel ; dossier satellites/pret-en-clair)
 
 Simulateur de prêt pour la résidence principale (neuf ou ancien, PTZ et prêt Action Logement dans le neuf) et l'investissement locatif (70 % des loyers ajoutés aux revenus), avec capacité d'emprunt, plan de financement, coût du crédit et tableau d'amortissement. Identité propre : violet iris, accent turquoise, police Manrope. Les taux par défaut sont ceux de la console `/admin/rp`.
 

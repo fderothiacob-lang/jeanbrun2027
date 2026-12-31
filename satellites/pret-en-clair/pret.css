@@ -35,7 +35,7 @@ p{margin:0}
 .mot{display:flex;flex-direction:column;font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1.1}
 .mot small{font-weight:600;font-size:12.5px;letter-spacing:0;color:var(--gris);margin-top:2px}
 .entete nav{display:flex;gap:6px}
-.entete nav a{padding:8px 12px;border-radius:8px;font-weight:700;font-size:15px;color:var(--texte-2);text-decoration:none}
+.entete nav a{white-space:nowrap;padding:8px 12px;border-radius:8px;font-weight:700;font-size:15px;color:var(--texte-2);text-decoration:none}
 .entete nav a:hover,.entete nav a[aria-current="page"]{background:var(--lavande);color:var(--nuit)}
 
 /* boutons, champs */
@@ -186,10 +186,12 @@ dialog.tunnel::backdrop{background:rgba(23,19,63,.55)}
   .regles{grid-template-columns:1fr}
   .galaxie{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (max-width:900px){
+  .entete nav{display:none}
+}
 @media (max-width:700px){
   body{font-size:16px}
   .conteneur{padding:0 18px}
-  .entete nav{display:none}
   .mot small{display:none}
   .tete{padding:32px 0 4px}
   .formulaire{padding:18px;border-radius:14px}
