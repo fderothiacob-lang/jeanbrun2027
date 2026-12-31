@@ -130,6 +130,7 @@ ${tete(p)}
 <meta name="theme-color" content="#0A2540">
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/contenu.css">
+<script src="/assets/mesure.js"></script>
 ${ldJson(p)}
 </head>
 <body class="page-contenu">
@@ -139,7 +140,7 @@ ${ldJson(p)}
 </div></header>
 <main class="contenu"><div class="conteneur contenu-in">${p.principal}</div></main>
 <footer class="pied"><div class="conteneur"><div class="pied-legal">
-<p>${esc(S.nom)}, un site de la galaxie <a href="${JB}/">Jeanbrun Relance</a>. <a href="${JB}/mentions-legales">Mentions légales</a> · <a href="${JB}/confidentialite">Confidentialité</a></p>
+<p>${esc(S.nom)}, un site de la galaxie <a href="${JB}/">Jeanbrun Relance</a>. <a href="${JB}/mentions-legales">Mentions légales</a> · <a href="${JB}/confidentialite">Confidentialité</a> · <a href="#gerer-cookies" data-gerer-cookies>Gérer les cookies</a></p>
 </div></div></footer>
 </body>
 </html>
