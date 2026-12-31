@@ -67,6 +67,8 @@ input:focus,select:focus{border-color:var(--sapin);outline:none;box-shadow:0 0 0
 /* ---------- accueil : recherche ---------- */
 .tete{background:var(--brume);border-bottom:1px solid var(--trait);padding:52px 0 40px}
 .tete h1{font-size:clamp(32px,4.6vw,52px);max-width:19ch}
+.tete-haut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:center}
+.embleme{width:clamp(160px,17vw,216px);height:auto;margin-right:12px}
 .tete .compte{margin-top:16px;font-size:19px;color:var(--texte-2);max-width:62ch}
 .tete .compte b{color:var(--encre);font-weight:800}
 .recherche{margin-top:30px;background:#fff;border:1.5px solid var(--encre);border-radius:10px;padding:18px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) auto;gap:14px;align-items:end;box-shadow:6px 6px 0 var(--citron)}
@@ -237,6 +239,8 @@ details.plie summary{cursor:pointer;font-weight:700;color:var(--sapin)}
   .entete nav a{padding:13px 7px;white-space:nowrap;font-size:14px}
   .mot small{display:none}
   .tete{padding:32px 0 28px}
+  .tete-haut{grid-template-columns:1fr}
+  .embleme{display:none}
   .recherche{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;box-shadow:4px 4px 0 var(--citron)}
   .recherche-plus select{min-width:0;width:100%}
   .recherche-plus .champ{width:100%}

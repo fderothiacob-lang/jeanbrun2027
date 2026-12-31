@@ -8,6 +8,17 @@ const faqLd = faq => ({ '@type': 'FAQPage', mainEntity: faq.map(([q, r]) => ({ '
 const faqHtml = faq => `<div class="faq-liste">${faq.map(([q, r]) => `<details><summary>${esc(q)}</summary><p>${r}</p></details>`).join('')}</div>`;
 const suivi = u => `${u}?utm_source=tout-le-neuf&amp;utm_medium=satellite&amp;utm_campaign=galaxie`;
 
+const EMBLEME = `<svg class="embleme" viewBox="0 0 252 252" role="img" aria-label="${S.nom}">
+  <rect x="12" y="12" width="240" height="240" rx="44" fill="#D6F26B"/>
+  <rect width="240" height="240" rx="44" fill="#13594B"/>
+  <path d="M56 188V72h46v14c10-10 24-16 40-16 26 0 42 18 42 46v72h-46v-66c0-12-8-18-18-18s-18 8-18 20v64z" fill="#F3F6F4"/>
+  <g fill="#13594B"><rect x="64" y="88" width="12" height="14" rx="2"/><rect x="82" y="88" width="12" height="14" rx="2"/><rect x="64" y="110" width="12" height="14" rx="2"/><rect x="82" y="110" width="12" height="14" rx="2"/><rect x="64" y="132" width="12" height="14" rx="2"/><rect x="82" y="132" width="12" height="14" rx="2"/><rect x="64" y="154" width="12" height="14" rx="2"/><rect x="82" y="154" width="12" height="14" rx="2"/><rect x="164" y="126" width="12" height="14" rx="2"/><rect x="146" y="148" width="12" height="14" rx="2"/><rect x="164" y="148" width="12" height="14" rx="2"/></g>
+  <rect x="146" y="126" width="12" height="14" rx="2" fill="#D6F26B"/>
+  <path d="M146 188v-12a6 6 0 0 1 12 0v12z" fill="#D6F26B"/>
+  <path d="M44 196h152" stroke="#D6F26B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M196 34c2.2 12 6 15.8 18 18-12 2.2-15.8 6-18 18-2.2-12-6-15.8-18-18 12-2.2 15.8-6 18-18z" fill="#D6F26B"/>
+</svg>`;
+
 const ONGLETS = [['', 'Logements'], ['pourquoi-le-neuf/', 'Pourquoi le neuf'], ['financer/', 'Financer'], ['actualites/', 'Actualités']];
 
 function tete({ titre, description, chemin, base, graphe }) {
@@ -74,8 +85,10 @@ function pageLogements(base) {
 <main id="contenu">
 <section class="tete">
   <div class="conteneur">
+    <div class="tete-haut"><div>
     <h1>Tous les promoteurs,<br> un seul site.</h1>
     <p class="compte"><b class="chiffre" id="n-lots">…</b> appartements et maisons neufs dans <b class="chiffre" id="n-progs">…</b> programmes de <b class="chiffre" id="n-prom">…</b> promoteurs, relevés cette nuit sur leurs sites. Classés selon vos critères, jamais selon qui paie.</p>
+    </div>${EMBLEME}</div>
     <form class="recherche" id="recherche" role="search" aria-label="Rechercher un logement neuf">
       <div class="champ lieu"><span>Ville, code postal ou département</span>
         <div class="lieu-ligne"><input id="lieu" list="lieux" autocomplete="off" placeholder="Lyon, 33, Nantes…" aria-describedby="lieu-inconnu"><select id="rayon" aria-label="Rayon autour de la ville"><option value="0">Ville seule</option><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="40">40 km</option></select></div>
