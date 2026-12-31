@@ -24,6 +24,8 @@ const valide = { cle: PRET.cle, prenom: 'claire', nom: 'martin', email: 'claire.
 test('demandes : origine, préflight, contrôle des champs et robots', async () => {
   const pre = await api.demandes(req('/api/demandes', null, PRET.url, 'OPTIONS'));
   assert.strictEqual(pre.status, 204); assert.strictEqual(pre.headers.get('access-control-allow-origin'), PRET.url);
+  const netlify = 'https://lepret-immobilier-en-clair.netlify.app';
+  assert.strictEqual((await api.demandes(req('/api/demandes', null, netlify, 'OPTIONS'))).headers.get('access-control-allow-origin'), netlify);
   assert.strictEqual((await lire(await api.demandes(req('/api/demandes', valide, 'https://intrus.example')))).statut, 403);
   assert.strictEqual((await lire(await api.demandes(req('/api/demandes', { ...valide, url_site: 'spam' })))).statut, 400);
   assert.strictEqual((await lire(await api.demandes(req('/api/demandes', { ...valide, cle: 'inconnu' })))).statut, 400);

@@ -6,6 +6,8 @@ module.exports = {
   nom: 'Tout le neuf',
   sous: 'Tous les logements neufs en vente',
   url: (process.env.NEUF_URL || 'https://www.mon-appartement-neuf.com').replace(/\/$/, ''),
+  // adresse du site sur Netlify, admise par le service des demandes
+  netlify: ['https://mon-appartement-neufcom.netlify.app'],
   api: (process.env.NEUF_API || 'https://www.jeanbrun-relance.fr').replace(/\/$/, ''),
   theme: '#13594B',
   // les autres sites du réseau, avec le suivi des visites venues de Tout le neuf

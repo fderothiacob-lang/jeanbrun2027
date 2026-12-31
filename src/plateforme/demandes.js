@@ -7,7 +7,8 @@
  *   POST /api/demandes                    création, envoi des deux codes
  *   POST /api/demandes/:id/verifier       { canal: 'email' | 'sms', code }
  *   POST /api/demandes/:id/renvoyer       { canal }
- * Origines admises : adresses des sites (satellites/<site>/site.js) et variable DEMANDES_ORIGINES (liste séparée par des virgules).
+ * Origines admises : adresses des sites et leurs adresses Netlify (satellites/<site>/site.js) et variable DEMANDES_ORIGINES
+ * (liste séparée par des virgules).
  * Destinataire : DEMANDES_EMAIL, sinon LEADS_EMAIL.
  */
 const { magasin, identifiant, jour, enLocal } = require('./stockage');
@@ -17,7 +18,7 @@ const { envoyerEmail } = require('../services/email');
 const { envoyerSMS } = require('../services/sms');
 
 const SITES = Object.fromEntries([require('../../satellites/pret-en-clair/site'), require('../../satellites/tout-le-neuf/site')]
-  .map(s => [s.cle, { nom: s.nom, url: s.url, couleur: s.theme }]));
+  .map(s => [s.cle, { nom: s.nom, url: s.url, couleur: s.theme, netlify: s.netlify || [] }]));
 
 const CRENEAUX = { matin: 'en matinée (9 h - 12 h)', midi: 'entre 12 h et 14 h', apresmidi: "l'après-midi (14 h - 18 h)", soir: 'en fin de journée (18 h - 20 h)', indifferent: 'dès que possible' };
 const CONSENTEMENT = 'J\'accepte que mes données soient utilisées pour étudier mon projet et être rappelé(e) à son sujet (politique de confidentialité).';
@@ -71,7 +72,7 @@ function resume(d) {
 module.exports = function demandes({ json, lireCorps, compter, ipDe, hacher, protege, envoisConfigures }) {
   const origines = () => {
     const l = new Set(String(process.env.DEMANDES_ORIGINES || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean));
-    for (const s of Object.values(SITES)) { l.add(s.url); l.add(s.url.replace('://www.', '://')); }
+    for (const s of Object.values(SITES)) { l.add(s.url); l.add(s.url.replace('://www.', '://')); for (const n of s.netlify) l.add(n); }
     return l;
   };
   const cors = req => {

@@ -7,6 +7,8 @@ module.exports = {
   nom: 'Le prêt immobilier en clair',
   sous: 'Capacité d\'emprunt et mensualités',
   url: (process.env.PRET_URL || 'https://www.pret-en-clair.fr').replace(/\/$/, ''),
+  // adresse du site sur Netlify, admise par le service des demandes tant que le nom de domaine n'est pas branché
+  netlify: ['https://lepret-immobilier-en-clair.netlify.app'],
   api: (process.env.PRET_API || 'https://www.jeanbrun-relance.fr').replace(/\/$/, ''),
   theme: '#4F3FD1',
   galaxie: [

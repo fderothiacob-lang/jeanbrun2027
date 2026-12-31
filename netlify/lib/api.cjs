@@ -21881,7 +21881,7 @@ var require_admin_demandes = __commonJS({
 <header class="conteneur entete" style="padding:18px 0"><a href="/admin" style="font-weight:800;color:var(--marine);text-decoration:none">Jeanbrun Relance \xB7 administration</a><nav><a href="/admin/clics">Clics vers les promoteurs</a><a href="/admin/rp">R\xE9sidence principale</a><a href="/admin/demandes.csv">Exporter les demandes v\xE9rifi\xE9es (CSV)</a></nav></header>
 <main class="conteneur page">
   <h1>Demandes des sites satellites</h1>
-  <p style="color:var(--gris);max-width:760px">Demandes de rappel de Pr\xEAt en clair et de Tout le neuf. Une demande est \xAB v\xE9rifi\xE9e \xBB quand le visiteur a saisi les deux codes re\xE7us par e-mail et par SMS : elle vous est alors envoy\xE9e par e-mail. Les demandes non v\xE9rifi\xE9es sont supprim\xE9es apr\xE8s 30 jours. Cliquez sur une ligne pour voir le d\xE9tail.</p>
+  <p style="color:var(--gris);max-width:760px">Demandes de rappel du Pr\xEAt immobilier en clair et de Tout le neuf. Une demande est \xAB v\xE9rifi\xE9e \xBB quand le visiteur a saisi les deux codes re\xE7us par e-mail et par SMS : elle vous est alors envoy\xE9e par e-mail. Les demandes non v\xE9rifi\xE9es sont supprim\xE9es apr\xE8s 30 jours. Cliquez sur une ligne pour voir le d\xE9tail.</p>
   <div class="barre"><label>Site <select id="site"><option value="">Tous</option></select></label><label><input type="checkbox" id="verifiees" checked> V\xE9rifi\xE9es seulement</label><span id="compte"></span></div>
   <div class="defile"><table class="t" id="liste"></table></div>
   <pre id="detail" hidden></pre>
@@ -22821,6 +22821,8 @@ var require_site = __commonJS({
       nom: "Tout le neuf",
       sous: "Tous les logements neufs en vente",
       url: (process.env.NEUF_URL || "https://www.mon-appartement-neuf.com").replace(/\/$/, ""),
+      // adresse du site sur Netlify, admise par le service des demandes
+      netlify: ["https://mon-appartement-neufcom.netlify.app"],
       api: (process.env.NEUF_API || "https://www.jeanbrun-relance.fr").replace(/\/$/, ""),
       theme: "#13594B",
       // les autres sites du réseau, avec le suivi des visites venues de Tout le neuf
@@ -22839,9 +22841,11 @@ var require_site2 = __commonJS({
     "use strict";
     module2.exports = {
       cle: "pret-en-clair",
-      nom: "Pr\xEAt en clair",
-      sous: "Simulation de pr\xEAt immobilier",
+      nom: "Le pr\xEAt immobilier en clair",
+      sous: "Capacit\xE9 d'emprunt et mensualit\xE9s",
       url: (process.env.PRET_URL || "https://www.pret-en-clair.fr").replace(/\/$/, ""),
+      // adresse du site sur Netlify, admise par le service des demandes tant que le nom de domaine n'est pas branché
+      netlify: ["https://lepret-immobilier-en-clair.netlify.app"],
       api: (process.env.PRET_API || "https://www.jeanbrun-relance.fr").replace(/\/$/, ""),
       theme: "#4F3FD1",
       galaxie: [
@@ -22863,7 +22867,7 @@ var require_demandes = __commonJS({
     var { validerNom: validerNom2, validerEmail: validerEmail2, validerMobile: validerMobile2, masquerEmail: masquerEmail2, masquerTel: masquerTel2 } = require_validation();
     var { envoyerEmail: envoyerEmail2 } = require_email();
     var { envoyerSMS: envoyerSMS2 } = require_sms();
-    var SITES = Object.fromEntries([require_site2(), require_site()].map((s) => [s.cle, { nom: s.nom, url: s.url, couleur: s.theme }]));
+    var SITES = Object.fromEntries([require_site2(), require_site()].map((s) => [s.cle, { nom: s.nom, url: s.url, couleur: s.theme, netlify: s.netlify || [] }]));
     var CRENEAUX2 = { matin: "en matin\xE9e (9 h - 12 h)", midi: "entre 12 h et 14 h", apresmidi: "l'apr\xE8s-midi (14 h - 18 h)", soir: "en fin de journ\xE9e (18 h - 20 h)", indifferent: "d\xE8s que possible" };
     var CONSENTEMENT = "J'accepte que mes donn\xE9es soient utilis\xE9es pour \xE9tudier mon projet et \xEAtre rappel\xE9(e) \xE0 son sujet (politique de confidentialit\xE9).";
     var PARTENAIRES = "J'accepte que mes coordonn\xE9es et mon projet soient transmis \xE0 un partenaire (courtier, banque ou promoteur) pour recevoir des propositions.";
@@ -22934,6 +22938,7 @@ Message : ${d.message}` : "",
         for (const s of Object.values(SITES)) {
           l.add(s.url);
           l.add(s.url.replace("://www.", "://"));
+          for (const n of s.netlify) l.add(n);
         }
         return l;
       };
