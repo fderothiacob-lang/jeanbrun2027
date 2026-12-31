@@ -86,8 +86,11 @@ input:focus,select:focus{border-color:var(--sapin);outline:none;box-shadow:0 0 0
 
 .liste{list-style:none;margin:0;padding:0}
 #resultats{scroll-margin-top:72px}
-.ligne{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) 150px 204px;gap:20px;align-items:center;padding:18px 4px;border-bottom:1px solid var(--trait)}
+.ligne{display:grid;grid-template-columns:156px minmax(0,1.45fr) minmax(0,1.2fr) 150px 204px;gap:20px;align-items:center;padding:18px 4px;border-bottom:1px solid var(--trait)}
 .ligne:hover{background:var(--brume)}
+.visuel{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:var(--menthe)}
+.visuel svg,.visuel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.visuel svg{overflow:visible}
 .ligne .ou{font-size:13.5px;font-weight:700;color:var(--sapin);margin-bottom:3px}
 .ligne h3{font-size:18px;letter-spacing:-.01em;line-height:1.25}
 .ligne .promoteur{font-size:14px;color:var(--texte-2);margin-top:2px}
@@ -226,7 +229,7 @@ details.plie summary{cursor:pointer;font-weight:700;color:var(--sapin)}
   .recherche{grid-template-columns:repeat(3,minmax(0,1fr))}
   .recherche .lieu{grid-column:1/-1}
   .recherche .bouton{grid-column:1/-1}
-  .ligne{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px;}
+  .ligne{grid-template-columns:132px minmax(0,1fr) minmax(0,1fr) 150px;}
   .ligne .actions{grid-column:1/-1;flex-direction:row;justify-content:flex-end}
   .quatre{grid-template-columns:repeat(2,minmax(0,1fr))}
   .simu{grid-template-columns:1fr}
@@ -245,9 +248,10 @@ details.plie summary{cursor:pointer;font-weight:700;color:var(--sapin)}
   .recherche-plus select{min-width:0;width:100%}
   .recherche-plus .champ{width:100%}
   .ligne{grid-template-columns:minmax(0,1fr) auto;gap:12px}
-  .ligne dl{grid-column:1/-1;grid-row:2}
-  .ligne .prix{grid-column:2;grid-row:1;align-self:start}
-  .ligne .actions{grid-row:3;flex-direction:column}
+  .ligne .visuel{grid-column:1/-1;grid-row:1;aspect-ratio:16/8}
+  .ligne dl{grid-column:1/-1;grid-row:3}
+  .ligne .prix{grid-column:2;grid-row:2;align-self:start}
+  .ligne .actions{grid-row:4;flex-direction:column}
   .quatre,.methode,.galaxie,.deux-col{grid-template-columns:1fr}
   .doc{grid-template-columns:1fr;gap:20px;padding-top:28px}
   .sommaire{position:static}

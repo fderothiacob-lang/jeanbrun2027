@@ -24,7 +24,7 @@
   // offre compacte de l'API (/api/rp/offre) dépliée en objets
   function deplier(o) {
     const promoteurs = o.promoteurs || {};
-    const progs = (o.programmes || []).map((p, i) => ({ i, nom: p[0], promoteurId: p[1], promoteur: promoteurs[p[1]] || '', ville: p[2], cp: p[3], dep: p[4], zone: p[5], lat: p[6], lng: p[7], livraison: p[9], accession: !!p[10], url: p[11] }));
+    const progs = (o.programmes || []).map((p, i) => ({ i, nom: p[0], promoteurId: p[1], promoteur: promoteurs[p[1]] || '', ville: p[2], cp: p[3], dep: p[4], zone: p[5], lat: p[6], lng: p[7], image: p[8] || null, livraison: p[9], accession: !!p[10], url: p[11] }));
     const lots = [];
     for (const l of o.lots || []) {
       const p = progs[l[1]];

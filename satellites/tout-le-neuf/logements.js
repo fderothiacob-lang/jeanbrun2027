@@ -14,6 +14,29 @@
   // tri de la date de livraison (« 2e trimestre 2028 », « 2028 », « Livré »)
   const cleLivraison = s => { const t = String(s || ''); if (/livr|imm[ée]diat|disponible/i.test(t)) return 0; const a = +(t.match(/20\d\d/) || [])[0] || 9999; const q = +(t.match(/([1-4])(?:er|e|è)/) || [])[1] || (/semestre/i.test(t) ? 2 : 4); return a * 10 + q; };
 
+  /* ---------- visuel : perspective du promoteur quand la collecte en fournit une, sinon façade dessinée ---------- */
+  const graine = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  function facade(nom) {
+    let s = graine(nom); const r = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const sol = 104, etages = 3 + Math.floor(r() * 4), cols = 3 + Math.floor(r() * 3), hE = 13, lC = 15;
+    const lB = cols * lC + 12, x0 = Math.round(80 - lB / 2 + (r() - 0.5) * 24), y0 = sol - etages * hE - 8;
+    const allume = Math.floor(r() * etages * cols), attique = r() > 0.4, aile = r() > 0.45;
+    // fond et sol débordent du cadre : le dessin reste entier quel que soit le format de la vignette
+    let o = `<svg viewBox="0 0 160 120" aria-hidden="true" preserveAspectRatio="xMidYMax meet"><rect x="-480" y="-200" width="1120" height="320" fill="#E3EFEA"/>`;
+    o += `<circle cx="${Math.round(118 + r() * 24)}" cy="${Math.round(22 + r() * 10)}" r="9" fill="#F3FBD6"/>`;
+    if (aile) { const ax = x0 + lB - 4, ah = Math.round(etages * hE * 0.6); o += `<rect x="${ax}" y="${sol - ah}" width="${28}" height="${ah}" fill="#F3F6F4" stroke="#13594B" stroke-width="1.2"/>`; for (let k = 0; k < Math.floor(ah / hE) - 1; k++) o += `<rect x="${ax + 9}" y="${sol - ah + 6 + k * hE}" width="9" height="7" rx="1" fill="#9FC3B5"/>`; }
+    o += `<rect x="${x0}" y="${y0}" width="${lB}" height="${sol - y0}" fill="#fff" stroke="#13594B" stroke-width="1.4"/>`;
+    if (attique) o += `<rect x="${x0 + lC}" y="${y0 - 10}" width="${lB - 2 * lC}" height="10" fill="#fff" stroke="#13594B" stroke-width="1.4"/>`;
+    for (let e = 0; e < etages; e++) for (let c = 0; c < cols; c++) {
+      const x = x0 + 7 + c * lC + 2, y = sol - 8 - (e + 1) * hE + 3, n = e * cols + c;
+      o += `<rect x="${x}" y="${y}" width="${lC - 5}" height="8" rx="1" fill="${n === allume ? '#D6F26B' : '#13594B'}" opacity="${n === allume ? 1 : 0.82}"/>`;
+    }
+    o += `<rect x="${x0 + lB / 2 - 5}" y="${sol - 9}" width="10" height="9" fill="#13594B"/>`;
+    for (const tx of [x0 - 14, x0 + lB + (aile ? 38 : 14)]) if (tx > 8 && tx < 152 && r() > 0.25) o += `<line x1="${tx}" y1="${sol}" x2="${tx}" y2="${sol - 12}" stroke="#13594B" stroke-width="1.4"/><circle cx="${tx}" cy="${sol - 18}" r="8" fill="#9FC3B5"/>`;
+    return o + `<rect x="-480" y="${sol}" width="1120" height="${120 - sol}" fill="#D5DED9"/><path d="M-480 ${sol}H640" stroke="#BFDC4C" stroke-width="2"/></svg>`;
+  }
+  const visuel = p => `<div class="visuel">${facade(p.nom || p.ville || 'programme')}${p.image && !TN.DEMO_ACTIF ? `<img src="${esc(p.image)}" alt="${esc(p.nom || '')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`;
+
   /* ---------- critères ---------- */
   function criteres() {
     return {
@@ -83,6 +106,7 @@
     const lien = TN.DEMO_ACTIF ? '#logements' : `${TN.API}/go/rp/${encodeURIComponent(l.id)}?o=tout-le-neuf`;
     const financer = `${TN.BASE}financer/${TN.INDEX || ''}?` + new URLSearchParams({ prix: l.prix, zone: p.zone || '', commune: `${p.ville || ''}${p.dep ? ` (${p.dep})` : ''}`, ...(l.maison ? { maison: 1 } : {}), ...(l.tva && l.tva < 0.1 ? { tva: l.tva } : {}) });
     return `<li class="ligne">
+  ${visuel(p)}
   <div>
     <p class="ou">${esc(p.ville || '')}${p.dep ? ` (${esc(p.dep)})` : ''}</p>
     <h3>${esc(pieces(l))}, ${esc(p.nom || 'Programme neuf')}</h3>
