@@ -90,6 +90,27 @@ function ajouter(cible, offre, garderProgramme = () => true) {
   for (const l of offre.lots) if (index.has(l[1])) cible.lots.push([l[0], index.get(l[1]), ...l.slice(2)]);
 }
 
+/* Une même page programme lue pour deux promoteurs (Urbat, filiale de Vinci Immobilier, renvoie vers les pages de
+   vinci-immobilier.com) : on ne garde que le promoteur dont le site publie la page, pour ne pas montrer deux fois les
+   mêmes logements. */
+const hote = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+function dedoublonner(offre) {
+  const parUrl = new Map();
+  offre.programmes.forEach((p, i) => { const k = String(p[3] || '').split('#')[0].replace(/\/$/, ''); if (k) parUrl.set(k, [...(parUrl.get(k) || []), i]); });
+  const retires = new Set();
+  for (const [url, idx] of parUrl) {
+    if (idx.length < 2) continue;
+    const chez = idx.find(i => hote(parId(offre.programmes[i][1])?.site) === hote(url));
+    const garde = chez ?? idx[0];
+    idx.filter(i => i !== garde).forEach(i => retires.add(i));
+  }
+  if (!retires.size) return offre;
+  const nouvel = new Map();
+  offre.programmes = offre.programmes.filter((p, i) => { if (retires.has(i)) return false; nouvel.set(i, nouvel.size); return true; });
+  offre.lots = offre.lots.filter(l => nouvel.has(l[1])).map(l => [l[0], nouvel.get(l[1]), ...l.slice(2)]);
+  return offre;
+}
+
 /* champ : « offre » (Jeanbrun) ou « offreRP » (résidence principale). Un fragment d'avant le site résidence principale
    n'a pas d'offreRP : ses promoteurs gardent l'offre résidence principale déjà publiée (même règle de fraîcheur). */
 function fusionner(fragments, precedente, { champ = 'offre' } = {}) {
@@ -102,6 +123,7 @@ function fusionner(fragments, precedente, { champ = 'offre' } = {}) {
   if (precedente && precedente.programmes) {
     ajouter(offre, precedente, p => !couverts.has(p[1]) && p[13] && p[13] >= limiteDe(p[1]) && (repris.add(p[1]), true));
   }
+  dedoublonner(offre);
   const promoteurs = PROMOTEURS.map(p => {
     const r = fragments.flatMap(f => f.rapport).find(x => x.promoteur === p.id);
     if (r) return r;

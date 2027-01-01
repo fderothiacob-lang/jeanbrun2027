@@ -175,3 +175,17 @@ test('API publique (CORS) et console d\'administration', async () => {
   const go2 = await api.go(new Request(B + '/go/rp/' + lotT5[0] + '?o=tout-le-neuf'), { params: { rid: 'rp', lotId: lotT5[0] } });
   assert.match(go2.headers.get('location'), /utm_campaign=tout-le-neuf/);
 });
+
+test('offre : une page programme lue pour deux promoteurs n’est publiée qu’une fois, chez celui qui l’héberge', () => {
+  const ex = require('../scripts/exporter-offre.js');
+  const maintenant = new Date().toISOString();
+  const prog = (id, prom, url) => [id, prom, 'Nova', url, 'Montpellier', '34000', '34172', '34', 'A', null, null, [], null, maintenant, null];
+  const lot = (id, i, prix) => [id, i, 'T2', 2, 45, 1, prix, 0.2];
+  const url = 'https://www.vinci-immobilier.com/trouver-son-logement/nova-137311';
+  const vinci = { promoteurs: ['vinci-immobilier'], offre: { programmes: [prog('v1', 'vinci-immobilier', url)], lots: [lot('a', 0, 379000)] }, rapport: [] };
+  const urbat = { promoteurs: ['urbat'], offre: { programmes: [prog('u1', 'urbat', url + '#lots'), prog('u2', 'urbat', 'https://www.urbat.com/programme/tilia')], lots: [lot('b', 0, 315833.33), lot('c', 1, 181250)] }, rapport: [] };
+  const r = ex.fusionner([urbat, vinci], null).offre;
+  assert.deepStrictEqual(r.programmes.map(p => [p[0], p[1]]), [['u2', 'urbat'], ['v1', 'vinci-immobilier']]);
+  assert.deepStrictEqual(r.lots.map(l => [l[0], r.programmes[l[1]][0]]), [['c', 'u2'], ['a', 'v1']]);
+  assert.strictEqual(require('../src/scraper/lecteurs').LECTEURS.urbat, require('../src/scraper/lecteurs').LECTEURS['vinci-immobilier']);
+});

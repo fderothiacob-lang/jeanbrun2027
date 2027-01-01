@@ -206,7 +206,9 @@ const PROMOTEURS = [
   { id: 'tk-promotion', nom: 'TK Promotion', site: 'https://www.tkpromotion.fr', reseau: true },
   { id: 'tradi-art-immobilier', nom: 'Tradi-Art Immobilier', site: 'https://tradi-art.fr', reseau: true },
   { id: 'trianon-residences', nom: 'Trianon Résidences', site: 'https://www.trianon-residences.fr', reseau: true },
-  { id: 'urbat', nom: 'Urbat', site: 'https://www.urbat.com', reseau: true },
+  // pages programmes hébergées chez Vinci Immobilier : lecteur de Vinci seul (la lecture générique y prenait le prix hors taxes
+  // pour le prix TTC) ; une page déjà collectée pour Vinci n'est publiée qu'une fois (scripts/exporter-offre.js)
+  { id: 'urbat', nom: 'Urbat', site: 'https://www.urbat.com', reseau: true, lecteurSeul: true },
   { id: 'utei', nom: 'UTEI', site: 'https://www.utei.fr', reseau: true },
   { id: 'vealis', nom: 'Véalis', site: 'https://www.vealis.com', reseau: true },
   { id: 'verrecchia', nom: 'Verrecchia', site: 'https://www.verrecchia.com', reseau: true },

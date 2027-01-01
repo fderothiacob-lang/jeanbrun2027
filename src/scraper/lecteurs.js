@@ -322,6 +322,7 @@ function mdh({ $, url }) {
   return { lots, programme: m ? { nom: m[1].trim(), ville: m[2].trim(), codePostal: m[3] } : {} };
 }
 
-const LECTEURS = { 'mdh-promotion': mdh, procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade, quartus };
+// Urbat (filiale de Vinci Immobilier) : ses programmes renvoient vers les pages de vinci-immobilier.com, lues comme celles de Vinci
+const LECTEURS = { 'mdh-promotion': mdh, procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, urbat: vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade, quartus };
 
 module.exports = { LECTEURS, procivis, marignan, emerige, pichet, vinci, bnp, demathieu, icade, quartus, mdh };
