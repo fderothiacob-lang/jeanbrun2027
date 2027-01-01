@@ -4,14 +4,17 @@
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const R = path.join(__dirname, '..');
-/* Mesure d'audience des satellites, tirée de public/assets/mesure.js : même propriété Google Analytics (les sites s'y
- * distinguent par leur nom d'hôte) et même bandeau, mais rien n'est chargé depuis Google avant « Accepter ». */
-function mesure() {
+/* Mesure d'audience des satellites, tirée de public/assets/mesure.js : même propriété Google Analytics, un flux par site (FLUX) et même bandeau, mais rien n'est chargé depuis Google avant « Accepter ». */
+const FLUX = { primoaccedant: 'G-L1BZVZVY4E', 'lmnp-locationnue': 'G-ZV4WXDMPVQ', 'tout-le-neuf': 'G-JSSB2EHKCN' };
+/* Fichier de validation Search Console (compte de l'éditeur) : à garder en ligne, sinon Google retire l'accès. */
+const VALIDATION = 'google225312b013e5896d.html';
+function mesure(cle) {
   let s = fs.readFileSync(path.join(R, 'public/assets/mesure.js'), 'utf8');
   const r = (a, b) => { if (s.split(a).length !== 2) throw new Error(`mesure.js a changé, passage introuvable : ${a}`); s = s.replace(a, () => b); };
   r("  var s = document.createElement('script');", "  var charge = false;\n  function charger() {\n  if (charge) return;\n  charge = true;\n  var s = document.createElement('script');");
   r("allow_ad_personalization_signals: false });", "allow_ad_personalization_signals: false });\n  }\n  if (accepte) charger();");
   r("      accepte = true;\n      gtag('consent', 'update', { analytics_storage: 'granted' });", "      accepte = true;\n      gtag('consent', 'update', { analytics_storage: 'granted' });\n      charger();");
+  if (FLUX[cle]) r("var ID = 'G-8FL23CXGCV';", `var ID = '${FLUX[cle]}';`);
   r('pour améliorer le simulateur', 'pour améliorer ce site');
   r('href="/confidentialite#cookies"', 'href="https://www.jeanbrun-relance.fr/confidentialite#cookies"');
   r("    suivreClics();\n", `    suivreClics();
@@ -52,7 +55,8 @@ module.exports = function emballer({ html, pages, cle, url, archive, fichiers = 
   }
   for (const f of ['style.css', 'contenu.css']) if (!fichiers[`assets/${f}`]) ecrire(`assets/${f}`, fs.readFileSync(path.join(R, 'public/assets', f)));
   for (const [f, contenu] of Object.entries(fichiers)) ecrire(f, contenu);
-  ecrire('assets/mesure.js', mesure());
+  ecrire('assets/mesure.js', mesure(cle));
+  if (FLUX[cle]) ecrire(VALIDATION, `google-site-verification: ${VALIDATION}\n`);
   const P = polices || { source: path.join(R, 'public/fonts'), cible: 'fonts' };
   fs.cpSync(P.source, path.join(d, P.cible), { recursive: true });
   ecrire('_redirects', `/actualites https://www.jeanbrun-relance.fr/api/articles/${cle}/ 200\n/actualites/* https://www.jeanbrun-relance.fr/api/articles/${cle}/:splat 200\n`);
