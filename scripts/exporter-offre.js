@@ -116,7 +116,17 @@ function dedoublonner(offre) {
 function fusionner(fragments, precedente, { champ = 'offre' } = {}) {
   const offre = { version: 1, maj: new Date().toISOString(), promoteurs: Object.fromEntries(PROMOTEURS.map(p => [p.id, p.nom])), programmes: [], lots: [] };
   const couverts = new Set();
-  for (const f of fragments) { if (!f[champ]) continue; ajouter(offre, f[champ]); f.promoteurs.forEach(id => couverts.add(id)); }
+  // un promoteur dont le site a refusé le robot ou dont la collecte a échoué, sans aucun programme dans le fragment,
+  // n'est pas couvert par ce fragment : son offre déjà publiée reste reprise tant qu'elle est fraîche
+  for (const f of fragments) {
+    if (!f[champ]) continue;
+    ajouter(offre, f[champ]);
+    const presents = new Set(f[champ].programmes.map(p => p[1]));
+    for (const id of f.promoteurs) {
+      const r = (f.rapport || []).find(x => x.promoteur === id);
+      if (presents.has(id) || !r || !['refus', 'echec'].includes(r.statut)) couverts.add(id);
+    }
+  }
   // promoteurs sans fragment ce jour (passage en échec) : on garde leur offre publiée si elle a moins de 3 jours
   // (grille de prix : tant qu'elle est valide)
   const repris = new Set();

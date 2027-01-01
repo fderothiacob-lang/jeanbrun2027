@@ -189,3 +189,15 @@ test('offre : une page programme lue pour deux promoteurs n’est publiée qu’
   assert.deepStrictEqual(r.lots.map(l => [l[0], r.programmes[l[1]][0]]), [['c', 'u2'], ['a', 'v1']]);
   assert.strictEqual(require('../src/scraper/lecteurs').LECTEURS.urbat, require('../src/scraper/lecteurs').LECTEURS['vinci-immobilier']);
 });
+
+test('offre : une collecte refusée par le site ne retire pas l’offre encore fraîche du promoteur', () => {
+  const ex = require('../scripts/exporter-offre.js');
+  const maintenant = new Date().toISOString();
+  const prog = (id, prom) => [id, prom, 'Résidence', `https://${prom}.test/${id}`, 'Lyon', '69003', '69123', '69', 'A', null, null, [], null, maintenant, null];
+  const precedente = { programmes: [prog('c1', 'cogedim'), prog('v1', 'vide-promo')], lots: [['x', 0, 'T2', 2, 45, 1, 250000, 0.2], ['y', 1, 'T3', 3, 60, 1, 300000, 0.2]] };
+  const fragment = { promoteurs: ['cogedim', 'vide-promo'], offre: { programmes: [], lots: [] },
+    rapport: [{ promoteur: 'cogedim', statut: 'refus' }, { promoteur: 'vide-promo', statut: 'vide' }] };
+  const r = ex.fusionner([fragment], precedente);
+  assert.deepStrictEqual(r.offre.programmes.map(p => p[0]), ['c1'], 'refus : offre de la veille reprise ; site vide : plus rien');
+  assert.deepStrictEqual(r.repris, ['cogedim']);
+});
