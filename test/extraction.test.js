@@ -50,3 +50,23 @@ test('perspectives du programme : galerie, Open Graph et JSON ; logos, plans et 
   assert.ok(im.includes('https://cdn.demo.test/jardins-du-lac/perspective-entree.webp'), 'visuel des données JSON');
   assert.ok(!im.some(u => /logo|plan|picto|autre|footer|480\.jpg|600x400/.test(u)), 'aucun logo, plan, pictogramme, vignette ou visuel d’un autre programme');
 });
+
+test('typologie donnée par le titre du tableau ou par le lien du lot ; nom « Programme neuf Ville ; Nom »', () => {
+  const entete = '<thead><tr><th>N°</th><th>Surface</th><th>Étage</th><th>Prix</th></tr></thead>';
+  const ligne = (ref, surf, prix, lien = '') => `<tr><td>${ref}</td><td>${surf} m²</td><td>1</td><td>${prix} €${lien}</td></tr>`;
+  const html = `<html><head><script type="application/ld+json">{"@type":"Product","name":"Programme neuf Brive-la-Gaillarde ; L&rsquo;Écrin"}</script></head><body>
+    <div class="accordeon"><div class="tete"><span>Appartements 2 pièces</span> <span>de 38 m² à 42 m²</span> <span>à partir de 157 000 €</span></div>
+      <div class="corps"><table>${entete}<tbody>${ligne('A01', 39, '163 000')}${ligne('A02', 41, '171 000', ' <a href="/programme/ecrin#plans">plan</a>')}</tbody></table></div></div>
+    <h3 id="titre-maisons">Maisons 3 pièces (2 disponibles)</h3>
+    <div aria-labelledby="titre-maisons"><div><table>${entete}<tbody>${ligne('B01', 68, '289 000')}</tbody></table></div></div>
+    <p>Nos appartements du 2 au 4 pièces</p>
+    <table>${entete}<tbody>${ligne('C01', 55, '240 000', ' <a href="/lots/lot-c01-t3">plan</a>')}${ligne('C02', 80, '330 000')}</tbody></table>
+  </body></html>`;
+  const r = X.extrairePage(html, 'https://demo.test/programme/ecrin');
+  const par = Object.fromEntries(r.lots.map(l => [l.ref, l]));
+  assert.deepStrictEqual(['A01', 'A02', 'B01', 'C01', 'C02'].map(k => par[k].pieces), [2, 2, 3, 3, null]);
+  assert.strictEqual(par.B01.nature, 'maison');
+  assert.strictEqual(par.A01.nature, undefined);
+  assert.deepStrictEqual([r.programme.nom, r.programme.ville], ['L’Écrin', 'Brive-la-Gaillarde']);
+  assert.strictEqual(X.programmeDepuisPage(require('cheerio').load('<title>Villa Marine - Promoteur Test</title>'), 'https://demo.test/v', []).nom, 'Villa Marine');
+});

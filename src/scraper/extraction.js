@@ -192,6 +192,41 @@ function donneesEmbarquees($) {
 }
 
 /* ---------- Tableaux HTML « grille de prix » ---------- */
+/* Nombres de pièces cités dans un texte ; une fourchette (« du 2 au 4 pièces », « T2 au T4 ») rend le texte inutilisable */
+function piecesCitees(txt) {
+  const s = espaces(txt).toLowerCase(), n = new Set();
+  if (/(\d)\s*(?:à|au|-|–)\s*(\d)\s*pi[eè]ce/.test(s)) return new Set([0, 9]);
+  if (/studio/.test(s)) n.add(1);
+  for (const m of s.matchAll(/\b[tf]\s?(\d)\b/g)) n.add(+m[1]);
+  for (const m of s.matchAll(/(\d)\s*pi[eè]ces?\b/g)) n.add(+m[1]);
+  return n;
+}
+/* Typologie portée par l'intitulé du tableau et non par ses lignes (Eiffage, Sogeprom, Sedelka, Coffim, Sagec : un
+   tableau par typologie sous un titre « Appartements 3 pièces… ») : légende du tableau, titre désigné par
+   aria-labelledby, ou élément qui précède le tableau ou l'un de ses quatre premiers parents, s'il est court. Un titre
+   qui cite plusieurs typologies n'est pas retenu. */
+function typologieDuTableau($, t) {
+  const verdict = txt => {
+    const n = piecesCitees(txt);
+    if (n.size !== 1) return n.size ? false : null;
+    const pieces = [...n][0];
+    return pieces >= 1 && pieces <= 8 ? { typologie: `T${pieces}`, pieces, maison: /maisons?\b|villas?\b|pavillons?\b/i.test(txt) } : false;
+  };
+  const cap = $(t).children('caption').first().text();
+  if (cap) { const v = verdict(cap); if (v) return v; }
+  let e = $(t);
+  for (let k = 0; k < 5 && e.length && !e.is('body'); k++) {
+    const textes = [];
+    const lab = e.attr('aria-labelledby');
+    if (lab) { const h = $(`[id="${lab.replace(/"/g, '')}"]`).first(); if (h.length) textes.push(h.text()); }
+    const prec = e.prev();
+    if (prec.length) { const x = prec.text().replace(/\s+/g, ' ').trim(); if (x && x.length <= 300) textes.push(x); }
+    for (const x of textes) { const v = verdict(x); if (v) return v; if (v === false) return null; }
+    e = e.parent();
+  }
+  return null;
+}
+
 function lotsDepuisTableaux($) {
   const lots = [];
   $('table').each((_, t) => {
@@ -206,6 +241,7 @@ function lotsDepuisTableaux($) {
     const iPrix = colonnesPrix.length ? colonnesPrix[0].i : -1, iSurf = col(/surface|m2|superficie/);
     if (iPrix < 0 || iSurf < 0) return;
     const iTyp = col(/typ|piece/), iEt = col(/etage|niveau|floor/), iRef = col(/^lot|^n|ref|numero/), iExt = col(/balcon|terrasse|exterieur|jardin|annexe/);
+    const duTableau = iTyp < 0 ? typologieDuTableau($, t) : null;
     $(t).find('tbody tr, tr').slice(entetes.length ? 1 : 0).each((_, tr) => {
       const c = $(tr).find('td').map((_, td) => $(td).text().trim()).get();
       if (c.length < 2) return;
@@ -214,12 +250,13 @@ function lotsDepuisTableaux($) {
       const choix = colonnesPrix.map(x => ({ prix: parsePrix(c[x.i]), tvaEntete: x.tva, texte: c[x.i] || '' })).find(x => x.prix >= 40000) || { prix: parsePrix(c[iPrix]), tvaEntete: null, texte: c[iPrix] || '' };
       const prix = choix.prix, surface = parseSurface(c[iSurf]);
       if (!(prix >= 40000 && prix <= 5e6 && surface >= 9 && surface <= 300)) return;
-      const t2 = parseTypologie(iTyp >= 0 ? c[iTyp] : '');
+      const lue = parseTypologie(iTyp >= 0 ? c[iTyp] : '');
+      const t2 = lue.pieces == null && duTableau ? duTableau : lue;
       const tvaCellule = /5[,.]5\s*%/.test(choix.texte) ? 0.055 : /10\s*%/.test(choix.texte) ? 0.1 : /20\s*%/.test(choix.texte) ? 0.2 : null;
       const tva = choix.tvaEntete || tvaCellule || 0.2;
       lots.push({ ref: iRef >= 0 ? c[iRef] : null, typologie: t2.typologie, pieces: t2.pieces, surface, annexes: iExt >= 0 ? parseSurface(c[iExt]) : null,
         etage: iEt >= 0 ? parseEtage(c[iEt]) : null, prixAffiche: prix, tvaAffichee: tva, tvaSure: !!(choix.tvaEntete || tvaCellule), typePrix: 'lot', url: $(tr).find('a[href]').attr('href') || null,
-        ...(MAISON.test(iTyp >= 0 ? c[iTyp] : '') ? { nature: 'maison' } : {}) });
+        ...(MAISON.test(iTyp >= 0 ? c[iTyp] : '') || (t2 === duTableau && duTableau.maison) ? { nature: 'maison' } : {}) });
     });
   });
   return lots;
@@ -253,7 +290,15 @@ function programmeDepuisPage($, url, sources) {
   const adr = ld.address || (ld.location && ld.location.address) || lds.map(d => d.address).find(Boolean) || {};
   const geo = ld.geo || (ld.location && ld.location.geo) || lds.map(d => d.geo).find(Boolean) || {};
   p.nom = ld.name || $('meta[property="og:title"]').attr('content') || $('h1').first().text() || $('title').text();
-  p.nom = String(p.nom || '').replace(/\s*[|–-]\s*[^|–-]{2,40}$/, '').replace(/\s+/g, ' ').trim().slice(0, 120) || null;
+  // entités restées dans les données structurées (« L&rsquo;Écrin »)
+  p.nom = String(p.nom || '').replace(/\s+/g, ' ').trim();
+  if (/&[#a-z0-9]+;/i.test(p.nom)) p.nom = cheerio.load(`<b>${p.nom.replace(/</g, '&lt;')}</b>`)('b').text();
+  // « Programme neuf Chevilly-Larue ; Horizon » (Sogeprom) : la commune, puis le nom du programme
+  let villeDuNom = null;
+  const pn = p.nom.match(/^programmes?\s+(?:immobiliers?\s+)?neufs?\s+(?:à\s+)?([^;]{2,60}?)\s*;\s*(.{2,120})$/i);
+  if (pn) { villeDuNom = pn[1]; p.nom = pn[2]; }
+  // suffixe « | Site » ou « – Promoteur » retiré ; un trait d'union sans espaces appartient au nom (Brive-la-Gaillarde)
+  p.nom = p.nom.replace(/(?:\s+[–—-]\s+|\s*\|\s*)[^|–—]{2,40}$/, '').trim().slice(0, 120) || null;
   if (typeof adr === 'object') {
     p.adresse = adr.streetAddress || null; p.codePostal = adr.postalCode ? String(adr.postalCode).trim() : null; p.ville = adr.addressLocality || null;
   }
@@ -273,6 +318,7 @@ function programmeDepuisPage($, url, sources) {
     const m = espaces($('h1').text() + ' ' + $('title').text()).match(/\bà\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ'’\- ]{1,40}?)\s*\((\d{2,3})\)/);
     if (m) { p.ville = m[1].trim(); p.departementIndice = m[2]; }
   }
+  if (!p.ville && villeDuNom) p.ville = villeDuNom;
   p.images = perspectivesDepuisPage($, url, sources);
   p.image = p.images[0] || null;
   const texte = espaces($('body').text()).replace(/\s+/g, ' ');
@@ -281,6 +327,19 @@ function programmeDepuisPage($, url, sources) {
   const nb = texte.match(/\b(\d{1,4})\s+(?:logements|appartements)\b/i);
   if (nb && +nb[1] >= 2 && +nb[1] <= 2000) p.nbLogements = +nb[1];
   return p;
+}
+
+/* Typologie écrite dans le lien propre au lot (« lot-panorama-t3-b101 », « produit_label=Appartement — T2 pièces ») quand
+   rien d'autre ne la donne ; le lien de la page programme elle-même ne dit rien du lot */
+function typologieDuLien(l, urlPage) {
+  if (l.pieces != null || !l.url) return l;
+  const sansAncre = u => String(u).split('#')[0].replace(/\/$/, '');
+  if (sansAncre(l.url) === sansAncre(urlPage)) return l;
+  let u = l.url; try { u = decodeURIComponent(l.url); } catch { /* lien mal encodé : lu tel quel */ }
+  const n = piecesCitees(u.split('#')[0].replace(/^https?:\/\/[^/]+/i, '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[-_+/=&.?]+/g, ' '));
+  if (n.size !== 1) return l;
+  const pieces = [...n][0];
+  return pieces >= 1 && pieces <= 8 ? { ...l, typologie: `T${pieces}`, pieces } : l;
 }
 
 /* ---------- Point d'entrée ---------- */
@@ -308,7 +367,7 @@ function extrairePage(html, url, { promoteur = {}, jsonIntercepte = [] } = {}) {
   if (!lots.length && generique && promoteur.selecteurs) { lots = lotsDepuisSelecteurs($, promoteur.selecteurs); if (lots.length) origine = 'selecteurs'; }
   // absolutisation des liens et dédoublonnage
   const vus = new Set();
-  lots = lots.map(l => ({ ...l, url: l.url ? new URL(l.url, url).href : null })).filter(l => {
+  lots = lots.map(l => ({ ...l, url: l.url ? new URL(l.url, url).href : null })).map(l => typologieDuLien(l, url)).filter(l => {
     const k = l.ref ? `ref:${l.ref}` : `${l.typologie}|${l.surface}|${l.etage}|${Math.round(l.prixAffiche)}`;
     if (vus.has(k)) return false; vus.add(k); return true;
   });

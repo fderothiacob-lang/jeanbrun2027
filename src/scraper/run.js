@@ -12,6 +12,7 @@ const { decouvrirProgrammes } = require('./decouverte');
 const { extrairePage } = require('./extraction');
 const { enregistrerProgramme, enregistrerLots, retirerProgrammesAbsents, programmeAccession } = require('./persistance');
 const { envoyerEmail } = require('../services/email');
+const { completerCommunes } = require('../lib/localisation');
 
 let rendusDisponibles = null;
 const rendusOk = () => {
@@ -111,6 +112,8 @@ async function collecterTout({ ids = [], journal = console } = {}) {
   const debut = Date.now();
   const resultats = await pool(liste.map(p => () => collecterPromoteur(p, { journal })), +(process.env.SCRAPER_CONCURRENCE || 4));
   await fermerNavigateur();
+  // commune des programmes dont la page ne la donne pas (coordonnées, adresse de la page, nom du programme)
+  await completerCommunes({ ids: liste.map(p => p.id), journal }).catch(e => journal.warn(`[localisation] ${e.message}`));
   const anomalies = resultats.filter(r => {
     const prev = precedent(r.promoteur);
     return r.statut !== 'ok' || (prev && prev.lots > 20 && r.lots < prev.lots * 0.5);

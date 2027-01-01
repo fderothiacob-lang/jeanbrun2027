@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS communes (
 );
 CREATE INDEX IF NOT EXISTS idx_communes_nom ON communes(nom_norm);
 CREATE INDEX IF NOT EXISTS idx_communes_dep ON communes(departement);
+-- commune qui contient un point (geo.api.gouv.fr), gardée pour ne pas redemander chaque nuit
+CREATE TABLE IF NOT EXISTS communes_points (cle TEXT PRIMARY KEY, code_insee TEXT, quand TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS programmes (
   id TEXT PRIMARY KEY, promoteur_id TEXT NOT NULL, nom TEXT, url TEXT NOT NULL UNIQUE,
