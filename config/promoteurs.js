@@ -166,7 +166,7 @@ const PROMOTEURS = [
   { id: 'loger-habitat', nom: 'Loger Habitat', site: 'https://www.loger-habitat.fr', reseau: true },
   { id: 'logih', nom: 'LogiH', site: 'https://logih.polylogis.immo', reseau: true },
   { id: 'lp-promotion', nom: 'LP Promotion', site: 'https://www.lp-promotion.com', reseau: true },
-  { id: 'mdh-promotion', nom: 'MDH Promotion', site: 'https://www.mdh-promotion.com', reseau: true },
+  { id: 'mdh-promotion', nom: 'MDH Promotion', site: 'https://www.mdh-promotion.com', reseau: true, lecteurSeul: true, motifProgramme: '^/nos-programmes-neufs/[^/]+/[^/]+/[^/]+-\\d+\\.html$' },
   { id: 'mj-developpement', nom: 'MJ Développement', site: 'https://www.mj-developpement.com', reseau: true },
   { id: 'naca-immobilier', nom: 'Naca Immobilier', site: 'https://www.naca-immobilier.com', reseau: true },
   { id: 'neolieux', nom: 'Neolieux', site: 'https://www.neolieux.fr', reseau: true },

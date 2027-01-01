@@ -14143,7 +14143,7 @@ var require_promoteurs = __commonJS({
       { id: "loger-habitat", nom: "Loger Habitat", site: "https://www.loger-habitat.fr", reseau: true },
       { id: "logih", nom: "LogiH", site: "https://logih.polylogis.immo", reseau: true },
       { id: "lp-promotion", nom: "LP Promotion", site: "https://www.lp-promotion.com", reseau: true },
-      { id: "mdh-promotion", nom: "MDH Promotion", site: "https://www.mdh-promotion.com", reseau: true },
+      { id: "mdh-promotion", nom: "MDH Promotion", site: "https://www.mdh-promotion.com", reseau: true, lecteurSeul: true, motifProgramme: "^/nos-programmes-neufs/[^/]+/[^/]+/[^/]+-\\d+\\.html$" },
       { id: "mj-developpement", nom: "MJ D\xE9veloppement", site: "https://www.mj-developpement.com", reseau: true },
       { id: "naca-immobilier", nom: "Naca Immobilier", site: "https://www.naca-immobilier.com", reseau: true },
       { id: "neolieux", nom: "Neolieux", site: "https://www.neolieux.fr", reseau: true },
@@ -23119,7 +23119,8 @@ var require_audience = __commonJS({
     var { magasin: magasin2 } = require_stockage();
     var { hmac: hmac2 } = require_secret();
     var { estRobot: estRobot2 } = require_clics();
-    var SITES = [["jeanbrun-relance", "jeanbrun-relance.fr"], ["primoaccedant", "primoaccedant.com"], ["lmnp-locationnue", "lmnp-locationnue.fr"], ["tout-le-neuf", "mon-appartement-neuf.com"]];
+    var hoteNetlify = (s) => new URL(s.netlify[0]).hostname;
+    var SITES = [["jeanbrun-relance", "jeanbrun-relance.fr"], ["primoaccedant", "primoaccedant.com"], ["lmnp-locationnue", "lmnp-locationnue.fr"], ["tout-le-neuf", "mon-appartement-neuf.com"], ["pret-en-clair", hoteNetlify(require_site2())]];
     var siteDeOrigine = (o) => {
       try {
         const u = new URL(o);
@@ -23190,7 +23191,7 @@ var require_audience = __commonJS({
           for (const c of periode) for (const [k, n] of Object.entries(c[id]?.a || {})) vues[k] = (vues[k] || 0) + n;
           const tries = Object.entries(vues).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
           const noms = await Promise.all(tries.map(([k]) => titre(id, k)));
-          tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://www.${hote}/actualites/${k}`, vues: n })).filter((a) => a.titre).slice(0, 4).forEach((a) => articles2.push(a));
+          tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://${/\.netlify\.app$/.test(hote) ? "" : "www."}${hote}/actualites/${k}`, vues: n })).filter((a) => a.titre).slice(0, 4).forEach((a) => articles2.push(a));
         }
         return articles2.sort((a, b) => b.vues - a.vues);
       };

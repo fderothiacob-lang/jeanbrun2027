@@ -1,5 +1,5 @@
 'use strict';
-/* Audience des quatre sites, comptée par le site lui-même (sans Google ni cookie), pour le widget de suivi.
+/* Audience des cinq sites, comptée par le site lui-même (sans Google ni cookie), pour le widget de suivi.
  * assets/mesure.js envoie une visite par page affichée à /api/visite ; /api/audience rend les totaux.
  * Rien n'est lu ni écrit dans le navigateur pour ce comptage. L'adresse IP n'est pas conservée : elle sert, avec le navigateur
  * et la date, à une empreinte qui change chaque jour. « visiteurs » sur 7 jours est donc la somme des visiteurs de chaque jour.
@@ -9,7 +9,9 @@ const { magasin } = require('./stockage');
 const { hmac } = require('./secret');
 const { estRobot } = require('./clics');
 
-const SITES = [['jeanbrun-relance', 'jeanbrun-relance.fr'], ['primoaccedant', 'primoaccedant.com'], ['lmnp-locationnue', 'lmnp-locationnue.fr'], ['tout-le-neuf', 'mon-appartement-neuf.com']];
+// « Le prêt immobilier en clair » n'a pas encore son nom de domaine : il est compté à son adresse Netlify (satellites/pret-en-clair/site.js)
+const hoteNetlify = s => new URL(s.netlify[0]).hostname;
+const SITES = [['jeanbrun-relance', 'jeanbrun-relance.fr'], ['primoaccedant', 'primoaccedant.com'], ['lmnp-locationnue', 'lmnp-locationnue.fr'], ['tout-le-neuf', 'mon-appartement-neuf.com'], ['pret-en-clair', hoteNetlify(require('../../satellites/pret-en-clair/site'))]];
 const siteDeOrigine = o => { try { const u = new URL(o); return u.protocol === 'https:' ? (SITES.find(([, h]) => h === u.hostname.replace(/^www\./, '')) || [])[0] : undefined; } catch { return undefined; } };
 const jourParis = t => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 const compact = j => j.replace(/-/g, '');
@@ -64,7 +66,7 @@ async function lireAudience({ maintenant = Date.now() } = {}) {
     for (const c of periode) for (const [k, n] of Object.entries(c[id]?.a || {})) vues[k] = (vues[k] || 0) + n;
     const tries = Object.entries(vues).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
     const noms = await Promise.all(tries.map(([k]) => titre(id, k)));
-    tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://www.${hote}/actualites/${k}`, vues: n })).filter(a => a.titre).slice(0, 4).forEach(a => articles.push(a));
+    tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://${/\.netlify\.app$/.test(hote) ? '' : 'www.'}${hote}/actualites/${k}`, vues: n })).filter(a => a.titre).slice(0, 4).forEach(a => articles.push(a));
   } return articles.sort((a, b) => b.vues - a.vues); };
   const [articles, articlesJour] = [await plusLus(semaine), await plusLus(comptes.slice(-1))];
   return { etat: 'ok', maj: new Date(maintenant).toISOString(), jours, sites, articles, articlesJour };

@@ -291,6 +291,37 @@ function quartus({ $, html }) {
   return { lots, programme: { livraison: livraison ? livraison.replace(/\s+/g, ' ').replace(/(\d)\s*(?:ème|eme|e)\b/i, '$1e').replace(/1\s*er\b/i, '1er').trim() : null } };
 }
 
-const LECTEURS = { procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade, quartus };
+/* MDH Promotion : un tableau par typologie (Lot · Surface · Annexes · Prix · Plans), dans un accordéon dont l'en-tête dit « 2 pièces …
+   15 lots disponibles ». Le prix affiché est souvent à TVA réduite ; le lien « Simulation Jeanbrun » de la ligne porte le prix à
+   TVA 20 % (?prix=185046.73&surface=45.35&annexe=13.34) : c'est lui qu'on retient, et le prix affiché devient le prix réduit. */
+function mdh({ $, url }) {
+  const lots = [];
+  $('table tr').each((_, tr) => {
+    const c = $(tr).find('td');
+    if (c.length < 4) return;
+    const texte = i => $(c[i]).text().replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+    const affiche = nombre((c.map((i) => texte(i)).get().join(' ').match(/(\d{1,3}(?: \d{3})+)\s*€/) || [])[1]);
+    const surface = parseSurface(texte(1));
+    if (!affiche || !surface || /\b(vendu|réservé|optionné|sous option)\b/i.test($(tr).text())) return;
+    // typologie : en-tête de l'accordéon qui contient le tableau
+    let type = '';
+    for (let e = $(tr).closest('table'), n = 0; n < 6 && e.length && !type; n++, e = e.parent()) {
+      const t = e.prevAll().map((_, x) => $(x).text().replace(/\s+/g, ' ')).get().find(t => /lots? disponibles?/i.test(t));
+      if (t) type = (t.match(/studio|\d\s*pi[eè]ces?|maison|villa/i) || [''])[0];
+    }
+    const ty = parseTypologie(type, null), lien = $(tr).find('a[href*="jeanbrun"][href*="prix="]').attr('href');
+    let q = null; try { q = lien ? new URL(lien, url).searchParams : null; } catch { /* lien illisible */ }
+    const plein = q ? +q.get('prix') : 0, taux = plein > affiche ? [0.055, 0.07, 0.1].find(t => Math.abs(affiche / plein * 1.2 - 1 - t) < 0.002) : null;
+    const etage = texte(0).match(/(\d{1,2})\s*(?:er|e|ème)\s*étage|(rdc|rez)/i);
+    lots.push(lot({ ...natureDe(type), ref: texte(0).split(' ')[0] || null, typologie: ty.typologie, pieces: ty.pieces, surface,
+      annexes: q && +q.get('annexe') > 0 ? +q.get('annexe') : null, etage: etage ? (etage[2] ? 0 : +etage[1]) : null,
+      ...(taux ? { prixAffiche: Math.round(plein), prixReduit: affiche, tvaReduite: taux, tvaSure: true } : { prixAffiche: affiche, ...(plein && Math.abs(plein - affiche) < 2 ? { tvaSure: true } : {}) }) }));
+  });
+  // visuel du programme : « Les Allées du Bois à Melun (77000) »
+  const m = $('img[alt]').map((_, i) => $(i).attr('alt')).get().map(a => a.match(/^(.+) à (.+?) \((\d{5})\)$/)).find(Boolean);
+  return { lots, programme: m ? { nom: m[1].trim(), ville: m[2].trim(), codePostal: m[3] } : {} };
+}
 
-module.exports = { LECTEURS, procivis, marignan, emerige, pichet, vinci, bnp, demathieu, icade, quartus };
+const LECTEURS = { 'mdh-promotion': mdh, procivis, marignan, emerige, pichet, 'vinci-immobilier': vinci, 'bnp-paribas-immobilier': bnp, 'demathieu-bard-immobilier': demathieu, icade, quartus };
+
+module.exports = { LECTEURS, procivis, marignan, emerige, pichet, vinci, bnp, demathieu, icade, quartus, mdh };

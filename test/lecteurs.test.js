@@ -198,3 +198,13 @@ test('Quartus : lots de la page programme groupés par typologie, prix remisé, 
   r = extrairePage(page('<span class="tag-label-black w-fit">PTZ+</span><span class="tag-label-black w-fit">JEANBRUN</span>'), url, { promoteur: { id: 'quartus' } });
   assert.deepStrictEqual(r.lots.map(l => l.tvaAffichee), [0.2, 0.2], 'sans étiquette : TVA 20 %');
 });
+
+test('MDH : prix à TVA 20 % du lien Jeanbrun, prix affiché gardé comme prix réduit, pages de filtres écartées', () => {
+  const r = extrairePage(F('mdh.html'), 'https://www.mdh-promotion.com/nos-programmes-neufs/seine-et-marne-77/melun/les-allees-du-bois-melun-24354.html', { promoteur: { id: 'mdh-promotion', lecteurSeul: true } });
+  const [a, b] = r.lots;
+  assert.deepStrictEqual([r.programme.nom, r.programme.ville, r.programme.codePostal], ['Les Allées du Bois', 'Melun', '77000']);
+  assert.deepStrictEqual([a.ref, a.typologie, a.surface, a.annexes, a.etage, a.prixAffiche, a.tvaAffichee, a.prixReduit, a.tvaReduite], ['B15', 'T2', 45.35, 13.34, 1, 185047, 0.2, 165000, 0.07]);
+  assert.deepStrictEqual([b.ref, b.typologie, b.etage, b.prixAffiche], ['A01', 'T3', 0, 193000]); assert.ok(b.tvaAffichee < 0.2);
+  const { filtre } = require('../src/scraper/decouverte'), p = require('../config/promoteurs').PROMOTEURS.find(x => x.id === 'mdh-promotion'), B = 'https://www.mdh-promotion.com/nos-programmes-neufs/';
+  assert.deepStrictEqual(filtre([B + 'tous-les-departements/toutes-les-villes/2-pieces-3-pieces', B + 'yvelines-78/limay', B + 'yvelines-78/limay/jardin-celestine-limay-17966.html'], { site: p.site, inclure: [p.motifProgramme] }), [B + 'yvelines-78/limay/jardin-celestine-limay-17966.html']);
+});

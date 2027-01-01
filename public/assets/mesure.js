@@ -49,7 +49,7 @@
   /* Comptage interne : n'écrit rien dans le navigateur. Envoie la page et, pour une arrivée depuis Google, un repère. */
   function compterVisite() {
     if (choix === 'non' || navigator.globalPrivacyControl || navigator.webdriver) return;
-    if (!/^(www\.)?(jeanbrun-relance\.fr|primoaccedant\.com|lmnp-locationnue\.fr|mon-appartement-neuf\.com)$/.test(location.hostname)) return;
+    if (!/^(www\.)?(jeanbrun-relance\.fr|primoaccedant\.com|lmnp-locationnue\.fr|mon-appartement-neuf\.com|lepret-immobilier-en-clair\.netlify\.app)$/.test(location.hostname)) return;
     var google = 0;
     try { google = /^(www\.)?google\.[a-z.]{2,6}$/.test(new URL(document.referrer).hostname) ? 1 : 0; } catch (e) { /* arrivée directe */ }
     try {
