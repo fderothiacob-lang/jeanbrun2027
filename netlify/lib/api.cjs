@@ -23119,7 +23119,7 @@ var require_audience = __commonJS({
     var { magasin: magasin2 } = require_stockage();
     var { hmac: hmac2 } = require_secret();
     var { estRobot: estRobot2 } = require_clics();
-    var SITES = [["jeanbrun-relance", "jeanbrun-relance.fr"], ["primoaccedant", "primoaccedant.com"], ["lmnp-locationnue", "lmnp-locationnue.fr"]];
+    var SITES = [["jeanbrun-relance", "jeanbrun-relance.fr"], ["primoaccedant", "primoaccedant.com"], ["lmnp-locationnue", "lmnp-locationnue.fr"], ["tout-le-neuf", "mon-appartement-neuf.com"]];
     var siteDeOrigine = (o) => {
       try {
         const u = new URL(o);
@@ -23182,16 +23182,20 @@ var require_audience = __commonJS({
         return c;
       }));
       const somme = (l, f) => l.reduce((t, c) => t + (f(c) || 0), 0), avant = comptes.slice(0, 7), semaine = comptes.slice(7);
-      const sites = SITES.map(([id]) => ({ id, semaine: somme(semaine, (c) => c[id]?.v), avant: somme(avant, (c) => c[id]?.v), google: somme(semaine, (c) => c[id]?.g), jours: comptes.map((c) => c[id]?.v || 0) }));
-      const articles = [];
-      for (const [id, hote] of SITES) {
-        const vues = {};
-        for (const c of semaine) for (const [k, n] of Object.entries(c[id]?.a || {})) vues[k] = (vues[k] || 0) + n;
-        const tries = Object.entries(vues).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
-        const noms = await Promise.all(tries.map(([k]) => titre(id, k)));
-        tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://www.${hote}/actualites/${k}`, vues: n })).filter((a) => a.titre).slice(0, 4).forEach((a) => articles.push(a));
-      }
-      return { etat: "ok", maj: new Date(maintenant).toISOString(), jours, sites, articles: articles.sort((a, b) => b.vues - a.vues) };
+      const sites = SITES.map(([id]) => ({ id, semaine: somme(semaine, (c) => c[id]?.v), avant: somme(avant, (c) => c[id]?.v), google: somme(semaine, (c) => c[id]?.g), googleJour: comptes[JOURS - 1][id]?.g || 0, jours: comptes.map((c) => c[id]?.v || 0) }));
+      const plusLus = async (periode) => {
+        const articles2 = [];
+        for (const [id, hote] of SITES) {
+          const vues = {};
+          for (const c of periode) for (const [k, n] of Object.entries(c[id]?.a || {})) vues[k] = (vues[k] || 0) + n;
+          const tries = Object.entries(vues).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
+          const noms = await Promise.all(tries.map(([k]) => titre(id, k)));
+          tries.map(([k, n], i) => ({ site: id, titre: noms[i], url: `https://www.${hote}/actualites/${k}`, vues: n })).filter((a) => a.titre).slice(0, 4).forEach((a) => articles2.push(a));
+        }
+        return articles2.sort((a, b) => b.vues - a.vues);
+      };
+      const [articles, articlesJour] = [await plusLus(semaine), await plusLus(comptes.slice(-1))];
+      return { etat: "ok", maj: new Date(maintenant).toISOString(), jours, sites, articles, articlesJour };
     }
     async function purgerVisites(maintenant = Date.now()) {
       const limite = compact(derniersJours(maintenant)[0]), m = magasin2("visites");

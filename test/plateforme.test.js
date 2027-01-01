@@ -100,7 +100,7 @@ test('purge : demandes non vérifiées anciennes supprimées', async () => {
   const leads = magasin('leads');
   await leads.ecrire('20200101-ancien', { id: '20200101-ancien', statut: 'a_verifier' });
   await magasin('attente').ecrire('20200101-ancien', 1);
-  const recent = (await leads.lister('')).find(k => k.startsWith('2026'));
+  const recent = (await leads.lister('')).find(k => k.startsWith(String(new Date().getFullYear())));
   await api.purge();
   assert.strictEqual(await leads.lire('20200101-ancien'), null);
   assert.strictEqual(await magasin('attente').lire('20200101-ancien'), null);

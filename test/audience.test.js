@@ -12,11 +12,13 @@ test('audience : visiteurs par jour et par site, robots et origines inconnues é
   assert.ok(await voir(P, '/', { g: 1 })); assert.ok(await voir(P, '/actualites/vefa')); assert.ok(await voir(P, '/actualites/vefa/'));
   assert.ok(await voir(P, '/actualites/vefa', { ip: '2.2.2.2' })); assert.ok(await voir(P, '/', { t: T - J })); assert.ok(await voir(P, '/', { t: T - 8 * J }));
   assert.ok(await voir(L, '/actualites/invente'));
+  assert.ok(await voir('https://www.mon-appartement-neuf.com', '/'));
   assert.ok(!await voir('https://exemple.com', '/')); assert.ok(!await voir(P, '/', { ua: 'Googlebot/2.1' })); assert.ok(!await voir(P, 5));
   const cles = await magasin('visites').lister(); assert.ok(cles.every(k => !k.includes('1.1.1.1')));
   const empreintes = new Set(cles.filter(k => k.includes('_primo') ).map(k => k.split('_')[2])); assert.strictEqual(empreintes.size, 4); // 2 visiteurs le jour même, puis une empreinte neuve chaque jour
   const a = await lireAudience({ maintenant: T }), s = Object.fromEntries(a.sites.map(x => [x.id, x]));
   assert.deepStrictEqual([a.etat, a.jours.at(-1), s.primoaccedant.semaine, s.primoaccedant.avant, s.primoaccedant.google, s.primoaccedant.jours.at(-1), s['lmnp-locationnue'].semaine], ['ok', '2027-01-10', 3, 1, 1, 2, 1]);
+  assert.strictEqual(s.primoaccedant.googleJour, 1); assert.deepStrictEqual(a.articlesJour, a.articles); assert.strictEqual(s['tout-le-neuf'].semaine, 1);
   assert.deepStrictEqual(a.articles, [{ site: 'primoaccedant', titre: 'Acheter sur plan & PTZ', url: `${P}/actualites/vefa`, vues: 2 }]);
 });
 test('audience : minuit à Paris, puis purge au-delà de 14 jours', async () => {
@@ -37,6 +39,7 @@ test('mesure.js : visite envoyée sans rien écrire, sauf refus, domaine de test
   };
   assert.deepStrictEqual(ouvrir(`${P}/actualites/vefa`), [['https://www.jeanbrun-relance.fr/api/visite', '{"p":"/actualites/vefa","g":1}']]);
   assert.strictEqual(ouvrir('https://www.jeanbrun-relance.fr/')[0][0], '/api/visite');
+  assert.strictEqual(ouvrir('https://www.mon-appartement-neuf.com/')[0][0], 'https://www.jeanbrun-relance.fr/api/visite');
   assert.strictEqual(ouvrir(`${P}/`, { choix: 'non' }).length, 0); assert.strictEqual(ouvrir(`${P}/`, { gpc: true }).length, 0);
   assert.strictEqual(ouvrir('https://x--primoneuf.netlify.app/').length, 0);
 });
