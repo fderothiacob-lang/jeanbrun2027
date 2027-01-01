@@ -1,0 +1,34 @@
+# Contrôle de la clé Netlify utilisée par GitHub (secret NETLIFY_AUTH_TOKEN) : dit si elle est absente, invalide ou sans accès au
+# projet. La clé n'est jamais affichée. À lancer à la main (Actions > Clé Netlify > Run workflow) après un renouvellement.
+name: Clé Netlify
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cle-netlify.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    env:
+      CLE: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      SITE: ${{ vars.NETLIFY_SITE_ID || '7e03a3aa-0a24-4c89-bc3a-ee2ae00353b3' }}
+    steps:
+      - name: Contrôle
+        run: |
+          node -e '
+            const c = process.env.CLE || "", site = process.env.SITE;
+            const api = async p => (await fetch("https://api.netlify.com/api/v1/" + p, { headers: { authorization: "Bearer " + c.trim() } })).status;
+            (async () => {
+              if (!c) { console.log("RESULTAT : secret absent"); process.exit(1); }
+              console.log("Format : " + (/^nfp_[A-Za-z0-9]+$/.test(c) ? "celui d une cle personnelle Netlify" : /^nfp_/.test(c.trim()) ? "cle Netlify avec un espace, un retour a la ligne ou un caractere en trop" : "PAS celui d une cle personnelle Netlify (elle commence par nfp_)"));
+              const u = await api("user"), s = await api("sites/" + site);
+              console.log("Compte Netlify : HTTP " + u + " | Projet jeanbrun2027v2 : HTTP " + s);
+              console.log("RESULTAT : " + (u !== 200 ? "cle refusee par Netlify (invalide, supprimee ou expiree)" : s !== 200 ? "cle valide, mais d un compte qui n a pas acces au projet" : "cle valide, acces au projet"));
+              process.exit(u === 200 && s === 200 ? 0 : 1);
+            })();
+          '
