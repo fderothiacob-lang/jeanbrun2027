@@ -35,8 +35,12 @@ function copier(source, cible) {
 function integrerPremierAppartement(dossier) {
   require('child_process').execFileSync(process.execPath, [path.join(RACINE, 'satellites/primo-neuf/build.js')], { stdio: 'inherit' });
   const url = 'https://www.jeanbrun-relance.fr/mon-premier-appartement-neuf/';
+  const villes = (fs.readFileSync(path.join(RACINE, 'public/index.html'), 'utf8').match(/<nav class="pied-villes"[\s\S]*?<\/nav>/) || [''])[0];
   const html = fs.readFileSync(path.join(RACINE, 'dist/primo-neuf/index.html'), 'utf8')
-    .replace(/(<meta name="description"[^>]*>)/, `$1\n<link rel="canonical" href="${url}">`);
+    .replace(/(<meta name="description"[^>]*>)/, `$1\n<link rel="canonical" href="${url}">`)
+    // mêmes liens vers les pages ville que dans le pied de page des autres pages du site
+    .replace('</style>', '\n.pied-villes{padding:22px 0;border-bottom:1px solid rgba(255,255,255,.12)}\n.pied-villes ul{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 24px}\n</style>')
+    .replace(/<div class="pied-legal">/, m => `${villes}\n    ${m}`);
   if (!html.includes(url)) throw new Error('balise canonical non insérée dans la page Mon premier appartement neuf');
   const cible = path.join(dossier, 'public/mon-premier-appartement-neuf');
   fs.mkdirSync(cible, { recursive: true });
