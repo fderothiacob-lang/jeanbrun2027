@@ -254,7 +254,7 @@
       `<b>PTZ.</b> ${esc(B.libelle)}, logement neuf sur tout le territoire. La loi de finances pour 2027 (loi n° 2026-1330 du 30 décembre 2026) le prolonge jusqu'au 31 décembre 2030 sans changer ce barème. Revenu fiscal de référence de l'année N-2 estimé à 90 % du salaire net annuel si vous ne le saisissez pas. Réservé aux primo-accédants pour leur résidence principale et, depuis 2027, aux parents déjà propriétaires qui attendent un enfant ou ont un enfant de moins de 3 ans à la date de l'offre de prêt (PTZ parentalité) : décochez « Primo-accédant » puis cochez la case enfant. Les justificatifs du PTZ parentalité seront fixés par arrêté ; votre banque vous dira quand elle le propose.`,
       al.actif ? `<b>Prêt Action Logement.</b> Jusqu'à ${eur(al.montant)} et ${v(al.quotite)} % du coût de l'opération, à ${v(al.taux)} % sur ${al.duree} ans, pour les salariés d'entreprises privées de 10 salariés et plus, sous conditions de ressources et sous réserve d'accord d'Action Logement.` : '<b>Prêt Action Logement.</b> Non intégré pour le moment.',
       '<b>Prix et TVA.</b> Tous les logements relevés chez les promoteurs, quels que soient la typologie et le taux de TVA. Les prix à TVA réduite (5,5 % ou 7 %) sont réservés aux ménages sous plafonds de ressources, dans certains quartiers ; en bail réel solidaire (BRS), une redevance foncière mensuelle s\u2019ajoute et n\u2019est pas comprise dans la mensualité.',
-      `<b>Données.</b> Prix publiés par les promoteurs sur leurs sites, relevés chaque nuit par Jeanbrun Relance${maj ? `, dernière mise à jour le ${maj}` : ''}. Seul le promoteur confirme le prix et la disponibilité d'un logement.`
+      `<b>Données.</b> Prix publiés par les promoteurs sur leurs sites, relevés tous les trois jours par Jeanbrun Relance${maj ? `, dernière mise à jour le ${maj}` : ''}. Seul le promoteur confirme le prix et la disponibilité d'un logement.`
     ].map(t => `<p>${t}</p>`).join('');
     $('#duree-pp').textContent = P.duree; $('#puce-taux').textContent = P.duree;
     $('#case-al').classList.toggle('cache', !al.actif);
@@ -301,7 +301,7 @@
       if (PN.DEMO) {
         PN.DEMO_ACTIF = true; offre = deplier(PN.DEMO);
         $('#bandeau').classList.add('demo');
-        $('#bandeau').innerHTML = '<div class="conteneur"><p>Aperçu avec des programmes de démonstration (fictifs). En ligne, la page lit chaque nuit l\u2019offre réelle des promoteurs relevée par Jeanbrun Relance.</p></div>';
+        $('#bandeau').innerHTML = '<div class="conteneur"><p>Aperçu avec des programmes de démonstration (fictifs). En ligne, la page lit l\u2019offre réelle des promoteurs, relevée tous les trois jours par Jeanbrun Relance.</p></div>';
       }
     })
     .finally(() => {

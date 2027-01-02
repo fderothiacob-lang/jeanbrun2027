@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Collecte quotidienne des offres.
+ * Collecte des offres (tous les trois jours, config/collecte.js).
  * Usage : node src/scraper/run.js                 → tous les promoteurs actifs
  *         node src/scraper/run.js nexity cogedim  → promoteurs choisis
  */
@@ -85,7 +85,7 @@ async function collecterSite(promoteur, { journal = console, urls = null } = {})
         if (!e.robots) { st.erreurs++; if (!e.refus || fetcher.refusConsecutifs <= 1) journal.warn(`[${promoteur.id}] ${url} : ${e.message}`); }
       }
     }
-    // lecteur seul (Vinci) : ce que le lecteur dédié n'a pas lu cette nuit est retiré aussitôt, sans attendre 3 jours,
+    // lecteur seul (Vinci) : ce que le lecteur dédié n'a pas lu à cette collecte est retiré aussitôt, sans attendre,
     // pour ne pas garder de prix lus autrement ; si la collecte a échoué en bloc, rien n'est retiré
     st.retires = promoteur.lecteurSeul && st.programmes > 0 ? retirerProgrammesAbsents(promoteur.id, 0, { avant: debut }) : retirerProgrammesAbsents(promoteur.id);
     if (!st.programmes && statut === 'ok') { statut = 'vide'; message = 'Aucun lot extrait : configuration à calibrer ou site inaccessible'; }

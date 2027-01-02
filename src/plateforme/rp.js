@@ -6,7 +6,7 @@
  * Lus par la page du satellite depuis un autre domaine : réponses publiques, en lecture seule, avec CORS. La
  * variable RP_ORIGINES (domaines séparés par des virgules) restreint les sites autorisés ; sans elle, tous le sont.
  *
- * Offre : magasin « offre », clé « rp » (publiée par la collecte de la nuit) ; tant qu'elle n'existe pas, l'offre
+ * Offre : magasin « offre », clé « rp » (publiée par la collecte) ; tant qu'elle n'existe pas, l'offre
  * Jeanbrun (clé « courante ») sert de repli.
  * Format : { maj, source, promoteurs: { id: nom },
  *   programmes: [[nom, promoteurId, ville, cp, departement, zone, lat, lng, image, livraison, accession, url]],

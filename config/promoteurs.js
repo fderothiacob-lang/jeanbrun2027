@@ -1,5 +1,5 @@
 /*
- * Promoteurs collectés chaque nuit.
+ * Promoteurs collectés tous les trois jours (config/collecte.js).
  * ---------------------------------
  * Chaque entrée décrit comment trouver les pages programmes d'un site. Les réglages par défaut
  * (DEFAUTS) conviennent à la plupart des sites : découverte par les sitemaps déclarés dans robots.txt,
@@ -82,7 +82,7 @@ const PROMOTEURS = [
   { id: 'quartus', nom: 'Quartus', site: 'https://quartus-residentiel.fr', motifProgramme: '^/programme-immobilier-neuf/[^/]+/?$', rendu: false, calibre: true },
   // hors de la liste
   { id: 'promogim', nom: 'Promogim', site: 'https://www.promogim.fr', actif: false },
-  // Promoteurs ajoutés le 23/12/2026 : collectés chaque nuit par passages groupés (reseau: true, voir NB_PASSAGES), avec les réglages
+  // Promoteurs ajoutés le 23/12/2026 : collectés par passages groupés (reseau: true, voir NB_PASSAGES), avec les réglages
   // par défaut ; à calibrer au vu des premières collectes (npm run scrape:test -- decouvrir <id>).
   { id: '3j-promotion', nom: '3J Promotion', site: 'https://3j-promotion.fr', reseau: true },
   { id: '6eme-sens-immobilier', nom: '6ème Sens Immobilier', site: 'https://www.6emesensimmobilier.com', reseau: true },

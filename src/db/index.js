@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Base SQLite (module node:sqlite intégré à Node ≥ 22.13 : aucune dépendance native à compiler).
- * Un seul fichier : data/jeanbrun2027.db (à sauvegarder chaque nuit, cf. README).
+ * Un seul fichier : data/jeanbrun2027.db (à sauvegarder après chaque collecte, cf. README).
  */
 const path = require('path');
 const fs = require('fs');
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS communes (
 );
 CREATE INDEX IF NOT EXISTS idx_communes_nom ON communes(nom_norm);
 CREATE INDEX IF NOT EXISTS idx_communes_dep ON communes(departement);
--- commune qui contient un point (geo.api.gouv.fr), gardée pour ne pas redemander chaque nuit
+-- commune qui contient un point (geo.api.gouv.fr), gardée pour ne pas redemander à chaque collecte
 CREATE TABLE IF NOT EXISTS communes_points (cle TEXT PRIMARY KEY, code_insee TEXT, quand TEXT NOT NULL);
 
 CREATE TABLE IF NOT EXISTS programmes (

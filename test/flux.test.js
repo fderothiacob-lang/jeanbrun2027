@@ -89,7 +89,7 @@ test('import en base et publication : date de la grille, validité de 15 jours, 
   const o = ex.construire();
   assert.strictEqual(o.lots.filter(l => o.programmes[l[1]][1] === lnc.id).length, 4);
 
-  // grille de 10 jours : toujours publiée (validité 15 jours, au lieu de 3 pour un site lu chaque nuit)
+  // grille de 10 jours : toujours publiée (validité 15 jours, au lieu de 5 pour un site collecté)
   r = await collecterFlux(lnc, { journal: silence, source: { contenu: F('grille-remplie.xlsx'), nomFichier: 'grille.xlsx', dateGrille: jour(10), origine: 'grille déposée' } });
   assert.strictEqual(r.statut, 'ok');
   assert.strictEqual(progsLnc().length, 3);

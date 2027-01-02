@@ -30,7 +30,7 @@ const SITES = {
     cta: ['Meublé ou nu : et avec vos chiffres ?', 'Le comparateur applique les règles 2027 à votre logement : impôts, effort d\'épargne et enrichissement net à la revente.', '/#outil', 'Comparer les deux régimes'], menu: [['/#outil', 'Comparateur'], ['/#regles', 'Les règles 2027']] },
   [NEUF.cle]: { url: NEUF.url, nom: NEUF.nom, sous: NEUF.sous, logo: 'n', theme: NEUF.theme,
     accroche: 'Prix, aides, garanties, financement : l\'actualité de l\'achat d\'un logement neuf, sans parti pris.',
-    cta: ['Quels logements neufs sont en vente près de chez vous ?', 'Tous les appartements et maisons neufs des promoteurs, relevés chaque nuit et classés selon vos critères.', '/#resultats', 'Chercher un logement neuf'],
+    cta: ['Quels logements neufs sont en vente près de chez vous ?', 'Tous les appartements et maisons neufs des promoteurs, relevés tous les trois jours et classés selon vos critères.', '/#resultats', 'Chercher un logement neuf'],
     menu: [['/', 'Logements'], ['/pourquoi-le-neuf/', 'Pourquoi le neuf'], ['/financer/', 'Financer']] },
   [PRET.cle]: { url: PRET.url, nom: PRET.nom, sous: PRET.sous, theme: PRET.theme,
     logo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="15" width="12" height="3.2" rx="1.6" fill="#12B5A5"/></svg>',
