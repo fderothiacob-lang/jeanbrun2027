@@ -29,6 +29,17 @@ test('audience : minuit à Paris, puis purge au-delà de 14 jours', async () => 
   const total = (await magasin('visites').lister()).length; assert.strictEqual(await purgerVisites(T + 30 * J), total);
   assert.strictEqual((await magasin('visites').lister()).length, 0);
 });
+test('audience : clics vers les promoteurs par site, robots écartés, jour de Paris', async () => {
+  const { cleClic } = require('../src/plateforme/clics');
+  const clic = (date, origine, visiteur, robot) => magasin('clics').ecrire(cleClic({ date: new Date(date), promoteurId: 'icade', programmeId: 'p1', visiteur, robot }), { origine });
+  await clic('2027-02-10T09:00:00Z', 'tout-le-neuf', 'aaa'); await clic('2027-02-10T09:01:00Z', 'tout-le-neuf', 'aaa'); await clic('2027-02-10T09:02:00Z', 'residence-principale', 'bbb');
+  await clic('2027-02-10T09:03:00Z', 'lot-du-jour', 'ccc'); await clic('2027-02-10T09:04:00Z', 'tout-le-neuf', 'ddd', true);
+  await clic('2027-02-09T23:30:00Z', 'etude', 'ccc'); await clic('2027-02-08T12:00:00Z', 'recherche', 'eee');
+  for (const passage of [1, 2]) { // le second passage relit les jours gardés
+    const s = Object.fromEntries((await lireAudience({ maintenant: Date.parse('2027-02-10T12:00:00Z') })).sites.map(x => [x.id, x]));
+    assert.deepStrictEqual([s['tout-le-neuf'].clics.at(-1), s['tout-le-neuf'].cliqueurs.at(-1), s.primoaccedant.clics.at(-1), s['jeanbrun-relance'].clics.slice(-3), s['lmnp-locationnue'].clics.at(-1)], [2, 1, 1, [1, 0, 2], 0], `passage ${passage}`);
+  }
+});
 test('mesure.js : visite envoyée sans rien écrire, sauf refus, domaine de test ou GPC', () => {
   const js = fs.readFileSync(path.join(__dirname, '../public/assets/mesure.js'), 'utf8');
   const ouvrir = (url, { choix, gpc } = {}) => {

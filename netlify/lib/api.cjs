@@ -23120,7 +23120,7 @@ var require_audience = __commonJS({
     "use strict";
     var { magasin: magasin2 } = require_stockage();
     var { hmac: hmac2 } = require_secret();
-    var { estRobot: estRobot2 } = require_clics();
+    var { estRobot: estRobot2, lireCle } = require_clics();
     var hoteNetlify = (s) => new URL(s.netlify[0]).hostname;
     var SITES = [["jeanbrun-relance", "jeanbrun-relance.fr"], ["primoaccedant", "primoaccedant.com"], ["lmnp-locationnue", "lmnp-locationnue.fr"], ["tout-le-neuf", "mon-appartement-neuf.com"], ["pret-en-clair", hoteNetlify(require_site2())]];
     var siteDeOrigine = (o) => {
@@ -23166,6 +23166,34 @@ var require_audience = __commonJS({
       }
       return Object.fromEntries(Object.entries(s).map(([id, c]) => [id, { v: c.v.size, g: c.g.size, a: Object.fromEntries(Object.entries(c.a).map(([k, x]) => [k, x.size])) }]));
     }
+    var SITE_DU_CLIC = { "residence-principale": "primoaccedant", "tout-le-neuf": "tout-le-neuf" };
+    var instantDeCle = (k) => {
+      const m = String(k).match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-/);
+      return m ? Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) : null;
+    };
+    async function compterClics(jours) {
+      const garde = magasin2("audience"), clics = magasin2("clics"), comptes = {};
+      await Promise.all(jours.slice(0, -1).map(async (j) => {
+        const c = await garde.lire(`clics-${j}`).catch(() => null);
+        if (c) comptes[j] = c;
+      }));
+      const aCompter = jours.filter((j) => !comptes[j]), vus = {};
+      for (const j of aCompter) {
+        comptes[j] = {};
+        vus[j] = {};
+      }
+      const dates = new Set(aCompter.flatMap((j) => [j, new Date(Date.parse(j) - 864e5).toISOString().slice(0, 10)]).map(compact));
+      const cles = (await Promise.all([...dates].map((d) => clics.lister(`${d}-`)))).flat().map((k) => ({ k, c: lireCle(k), t: instantDeCle(k) })).filter((x) => x.t && !x.c.robot && vus[jourParis2(x.t)]);
+      for (let i = 0; i < cles.length; i += 50) await Promise.all(cles.slice(i, i + 50).map(async ({ k, c, t }) => {
+        const v = await clics.lire(k).catch(() => null), site = SITE_DU_CLIC[v?.origine] || "jeanbrun-relance", j = jourParis2(t);
+        const s = comptes[j][site] ||= { n: 0, q: 0 }, qui = vus[j][site] ||= /* @__PURE__ */ new Set();
+        s.n++;
+        qui.add(c.visiteur || k);
+        s.q = qui.size;
+      }));
+      await Promise.all(aCompter.filter((j) => j !== jours.at(-1)).map((j) => garde.ecrire(`clics-${j}`, comptes[j]).catch(() => null)));
+      return jours.map((j) => comptes[j]);
+    }
     var decoder = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
     async function titre(site, slug) {
       const p = await magasin2("articles").lire(`${site}__${slug}`).catch(() => null);
@@ -23184,8 +23212,18 @@ var require_audience = __commonJS({
         if (fini) await garde.ecrire(`jour-${j}`, c).catch(() => null);
         return c;
       }));
+      const clics = await compterClics(jours);
       const somme = (l, f) => l.reduce((t, c) => t + (f(c) || 0), 0), avant = comptes.slice(0, 7), semaine = comptes.slice(7);
-      const sites = SITES.map(([id]) => ({ id, semaine: somme(semaine, (c) => c[id]?.v), avant: somme(avant, (c) => c[id]?.v), google: somme(semaine, (c) => c[id]?.g), googleJour: comptes[JOURS - 1][id]?.g || 0, jours: comptes.map((c) => c[id]?.v || 0) }));
+      const sites = SITES.map(([id]) => ({
+        id,
+        semaine: somme(semaine, (c) => c[id]?.v),
+        avant: somme(avant, (c) => c[id]?.v),
+        google: somme(semaine, (c) => c[id]?.g),
+        googleJour: comptes[JOURS - 1][id]?.g || 0,
+        jours: comptes.map((c) => c[id]?.v || 0),
+        clics: clics.map((c) => c[id]?.n || 0),
+        cliqueurs: clics.map((c) => c[id]?.q || 0)
+      }));
       const plusLus = async (periode) => {
         const articles2 = [];
         for (const [id, hote] of SITES) {
