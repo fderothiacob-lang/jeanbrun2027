@@ -52,7 +52,7 @@ function entete(actif, base) {
 function pied(base) {
   return `<footer class="pied"><div class="conteneur">
   <div class="pied-grille">
-    <div><strong>${S.nom}</strong><p>Les logements neufs en vente chez les promoteurs, relevés tous les trois jours sur leurs sites et présentés sans classement payant. Les prix et disponibilités sont ceux affichés par chaque promoteur, qui reste seul à faire foi.</p></div>
+    <div><strong>${S.nom}</strong><p>Les logements neufs en vente chez les promoteurs, relevés chaque nuit sur leurs sites et présentés sans classement payant. Les prix et disponibilités sont ceux affichés par chaque promoteur, qui reste seul à faire foi.</p></div>
     <div><strong>Le site</strong><ul>${ONGLETS.map(([c, n]) => `<li><a href="${base + c || './'}">${n}</a></li>`).join('')}</ul></div>
     <div><strong>Le réseau</strong><ul>${S.galaxie.map(([u, n]) => `<li><a href="${suivi(u)}">${esc(n)}</a></li>`).join('')}</ul></div>
   </div>
@@ -69,7 +69,7 @@ const scripts = (base, page) => `<!--@DONNEES@-->
 
 /* ---------------------------------------------------------------- Logements (accueil) */
 const FAQ_ACCUEIL = [
-  ['D\'où viennent les logements affichés ?', 'Ils sont relevés tous les trois jours sur les sites internet des promoteurs : programme, adresse, typologie, surface, étage, prix et date de livraison, tels que le promoteur les publie. Un logement vendu disparaît à la collecte suivante.'],
+  ['D\'où viennent les logements affichés ?', 'Ils sont relevés chaque nuit sur les sites internet des promoteurs : programme, adresse, typologie, surface, étage, prix et date de livraison, tels que le promoteur les publie. Un logement vendu disparaît à la collecte suivante.'],
   ['Les promoteurs paient-ils pour être mieux placés ?', 'Non. L\'ordre d\'affichage dépend uniquement du tri que vous choisissez : prix, prix au mètre carré, surface ou date de livraison. Aucun programme n\'est mis en avant.'],
   ['Tous les promoteurs sont-ils présents ?', 'L\'offre couvre les promoteurs dont les sites peuvent être relevés automatiquement. Quelques-uns bloquent cette collecte : leurs logements n\'apparaissent pas tant que ce blocage dure. Le nombre de promoteurs présents est affiché en haut de la page.'],
   ['Les prix comprennent-ils la TVA ?', 'Oui, ce sont des prix TTC. La TVA est de 20 % dans le cas général. Certains logements sont aussi proposés en TVA réduite à 5,5 % dans les quartiers en rénovation urbaine, sous conditions de ressources : le prix réduit est alors indiqué à côté.'],
@@ -78,7 +78,7 @@ const FAQ_ACCUEIL = [
 function pageLogements(base) {
   return tete({
     titre: 'Tout le neuf : tous les logements neufs en vente, tous promoteurs',
-    description: 'Appartements et maisons neufs en vente chez les promoteurs, relevés tous les trois jours : recherchez par ville, budget, pièces et surface, comparez sans classement payant.',
+    description: 'Appartements et maisons neufs en vente chez les promoteurs, relevés chaque nuit : recherchez par ville, budget, pièces et surface, comparez sans classement payant.',
     chemin: '', base,
     graphe: [{ '@type': 'WebSite', name: S.nom, url: `${S.url}/`, inLanguage: 'fr-FR', description: S.sous }, faqLd(FAQ_ACCUEIL)]
   }) + entete('', base) + `
@@ -131,7 +131,7 @@ function pageLogements(base) {
   <div class="conteneur">
     <h2>Comment fonctionne ${S.nom}</h2>
     <div class="methode">
-      <p><b>Une offre relevée tous les trois jours.</b> Un robot lit les sites des promoteurs et en extrait chaque logement disponible : programme, ville, typologie, surface, étage, prix et livraison. Les logements vendus disparaissent à la collecte suivante.</p>
+      <p><b>Une offre relevée chaque nuit.</b> Un robot lit les sites des promoteurs et en extrait chaque logement disponible : programme, ville, typologie, surface, étage, prix et livraison. Les logements vendus disparaissent à la collecte suivante.</p>
       <p><b>Aucun classement payant.</b> Les résultats sont classés selon le tri que vous choisissez. Aucun promoteur ne peut acheter une meilleure place ni un affichage plus visible.</p>
       <p><b>Des prix comparables.</b> Tous les prix sont TTC. Quand un promoteur propose aussi un prix en TVA réduite, sous conditions de ressources, les deux sont affichés.</p>
       <p><b>Le promoteur fait foi.</b> Pour réserver, vous passez directement par le site du promoteur. Les informations peuvent avoir changé depuis la dernière collecte : vérifiez-les auprès de lui.</p>

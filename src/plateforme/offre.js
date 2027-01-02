@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Offre courante : produite par la collecte (GitHub Actions, tous les trois jours) et publiée dans Netlify Blobs
+ * Offre courante : produite chaque nuit par la collecte (GitHub Actions) et publiée dans Netlify Blobs
  * (magasin « offre », clé « courante »). Format compact pour limiter la taille :
  *   { version, maj, promoteurs: { id: nom },
  *     programmes: [[id, promoteurId, nom, url, ville, cp, insee, dep, zone, lat, lng, images[], livraison, vu, grille]],

@@ -509,7 +509,7 @@ const admin = protege(async req => {
     return json({ ok: true });
   }
   if (chemin === '/admin/api/collecte' && req.method === 'POST') {
-    if (!process.env.GITHUB_DEPOT || !process.env.GITHUB_JETON) return json({ erreur: 'Relance impossible : renseignez GITHUB_DEPOT et GITHUB_JETON dans Netlify, ou lancez le workflow « Collecte de l\'offre » depuis GitHub.' }, 400);
+    if (!process.env.GITHUB_DEPOT || !process.env.GITHUB_JETON) return json({ erreur: 'Relance impossible : renseignez GITHUB_DEPOT et GITHUB_JETON dans Netlify, ou lancez le workflow « Collecte quotidienne » depuis GitHub.' }, 400);
     const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_DEPOT}/actions/workflows/collecte.yml/dispatches`, {
       method: 'POST', headers: { authorization: `Bearer ${process.env.GITHUB_JETON}`, accept: 'application/vnd.github+json', 'user-agent': 'jeanbrun2027' },
       body: JSON.stringify({ ref: process.env.GITHUB_BRANCHE || 'main' })

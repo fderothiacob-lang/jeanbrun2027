@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Publie l'offre collectée (base SQLite de la collecte) dans Netlify Blobs, au format compact lu par les fonctions.
- * Utilisé par GitHub Actions après chaque collecte. Le site n'est pas redéployé : il lit la nouvelle offre
+ * Utilisé par GitHub Actions après la collecte de la nuit. Le site n'est pas redéployé : il lit la nouvelle offre
  * dans les cinq minutes.
  *
  *   node scripts/exporter-offre.js              publication (NETLIFY_SITE_ID et NETLIFY_AUTH_TOKEN requis)
@@ -12,13 +12,12 @@
  * Collecte découpée (un passage GitHub par promoteur) :
  *   --fragment <fichier>     écrit l'offre et le bilan de la base du passage (DB_PATH) dans un fichier
  *   --fusionner <dossier>    rassemble les fragments du dossier et publie ; un promoteur sans fragment garde
- *                            son offre déjà publiée tant qu'elle a moins de FRAICHEUR_JOURS (config/collecte.js)
+ *                            son offre déjà publiée tant qu'elle a moins de 3 jours
  */
 require('dotenv').config();
 const { ouvrir } = require('../src/db');
 const { magasin } = require('../src/plateforme/stockage');
 const { PROMOTEURS } = require('../config/promoteurs');
-const COLLECTE = require('../config/collecte');
 const { PROMOTEURS_DEMO } = require('../config/demo');
 const { dansPerimetre } = require('../src/scraper/persistance');
 
@@ -31,10 +30,9 @@ function imagesDe(p) {
   return p.image ? [p.image] : [];
 }
 
-// une offre non revue depuis plus de FRAICHEUR_JOURS n'est plus publiée (prix et disponibilités périmés) : avec une
-// collecte tous les trois jours, une collecte manquée est tolérée, pas deux (config/collecte.js) ;
+// une offre non revue depuis plus de 3 jours n'est plus publiée (prix et disponibilités périmés) ;
 // pour un promoteur alimenté par une grille de prix, la date de la grille compte, avec sa propre durée de validité
-const FRAICHEUR_JOURS = COLLECTE.FRAICHEUR_JOURS;
+const FRAICHEUR_JOURS = 3;
 const parId = id => PROMOTEURS.find(p => p.id === id);
 const validite = id => { const p = parId(id); return p && p.flux ? (p.flux.validiteJours || 15) : FRAICHEUR_JOURS; };
 const limiteDe = id => new Date(Date.now() - validite(id) * 864e5).toISOString();
@@ -129,7 +127,7 @@ function fusionner(fragments, precedente, { champ = 'offre' } = {}) {
       if (presents.has(id) || !r || !['refus', 'echec'].includes(r.statut)) couverts.add(id);
     }
   }
-  // promoteurs sans fragment ce jour (passage en échec) : on garde leur offre publiée si elle a moins de FRAICHEUR_JOURS
+  // promoteurs sans fragment ce jour (passage en échec) : on garde leur offre publiée si elle a moins de 3 jours
   // (grille de prix : tant qu'elle est valide)
   const repris = new Set();
   if (precedente && precedente.programmes) {
@@ -168,7 +166,7 @@ async function publierFragments(dossier, { forcer = false } = {}) {
   console.log(`${fragments.length} fragments : ${fragments.map(f => `${f.promoteurs.join('+') || '?'} (${f.offre.lots.length} lots)`).join(', ')}`);
   const precedente = await magasin('offre').lire('courante');
   const { offre, rapport: r, repris } = fusionner(fragments, precedente);
-  if (repris.length) console.log(`Offre déjà publiée conservée (moins de ${FRAICHEUR_JOURS} jours) pour : ${repris.join(', ')}`);
+  if (repris.length) console.log(`Offre de la veille conservée (moins de ${FRAICHEUR_JOURS} jours) pour : ${repris.join(', ')}`);
   const res = await enregistrer(offre, r, { forcer });
   // offre résidence principale : publiée après l'offre Jeanbrun, sans jamais la bloquer
   try {

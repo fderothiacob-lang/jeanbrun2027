@@ -9,10 +9,10 @@ Le prospect indique sa rémunération, son foyer, son apport et l'épargne mensu
 | Pages, styles, scripts, polices | `public/` sur Netlify | Le site |
 | API | `netlify/functions/` sur Netlify | Recherche, redirection vers les promoteurs, tunnel de rappel, étude, administration |
 | Données | Netlify Blobs | Offre du jour, recherches, demandes, codes de vérification |
-| Collecte de l'offre | GitHub Actions, tous les trois jours (config/collecte.js) | Parcourt les sites des promoteurs, publie l'offre dans Netlify Blobs |
+| Collecte de l'offre | GitHub Actions, chaque nuit | Parcourt les sites des promoteurs, publie l'offre dans Netlify Blobs |
 | Purge | Fonction planifiée Netlify, chaque nuit | Applique les durées de conservation de la politique de confidentialité |
 
-La collecte tourne hors de Netlify parce qu'elle dure plus longtemps que ce qu'une fonction Netlify autorise et qu'elle a besoin d'un navigateur. Elle publie l'offre sans redéployer le site : aucune mise en production n'est consommée à chaque collecte.
+La collecte tourne hors de Netlify parce qu'elle dure plus longtemps que ce qu'une fonction Netlify autorise et qu'elle a besoin d'un navigateur. Elle publie l'offre sans redéployer le site : aucune mise en production n'est consommée chaque nuit.
 
 ## Mise en ligne
 

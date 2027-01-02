@@ -58,19 +58,3 @@ test('un lot vendu disparaît de l’offre à la collecte suivante', async () =>
   const l = ouvrir().prepare("SELECT actif FROM lots WHERE ref = 'A102'").get();
   assert.strictEqual(l.actif, 0);
 });
-
-test('rythme de collecte : un jour sur trois depuis le 2 janvier 2027, semaine et fraîcheur', () => {
-  const C = require('../config/collecte');
-  const j = s => new Date(s + 'T03:30:00Z');
-  assert.deepStrictEqual(['2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-08', '2027-01-31', '2027-02-01', '2026-12-30'].map(s => C.jourDeCollecte(j(s))),
-    [true, false, false, true, true, false, true, true]);
-  assert.strictEqual(C.prochaineCollecte(j('2027-01-03')), '2027-01-05');
-  // un passage tous les trois jours tombe une seule fois du lundi au mercredi, chaque semaine
-  for (let s = 0; s < 8; s++) {
-    let n = 0;
-    for (let d = 0; d < 7; d++) { const x = new Date(Date.UTC(2027, 0, 4 + 7 * s + d, 3, 30)); if (C.jourDeCollecte(x) && C.debutDeSemaine(x)) n++; }
-    assert.strictEqual(n, 1, `semaine ${s}`);
-  }
-  // une collecte manquée est tolérée, pas deux
-  assert.ok(C.FRAICHEUR_JOURS > C.INTERVALLE_JOURS && C.FRAICHEUR_JOURS < 2 * C.INTERVALLE_JOURS);
-});

@@ -74,9 +74,9 @@ Si votre bureau d'enregistrement propose un enregistrement ALIAS ou ANAME pour l
    - facultatifs : `BREVO_API_KEY` et `ADMIN_EMAIL`, pour recevoir un e-mail quand un promoteur ne remonte plus d'offre.
    L'identifiant du projet Netlify est déjà inscrit dans `.github/workflows/collecte.yml` ; pour un autre projet, créez une variable de dépôt `NETLIFY_SITE_ID`.
 3. La première collecte démarre dès l'envoi du code sur GitHub ; sans le jeton, elle s'exécute mais ne publie pas l'offre.
-4. *Actions > Collecte de l'offre > Run workflow*. La première exécution importe aussi les communes et le zonage ABC ; elle prend plus longtemps que les suivantes.
+4. *Actions > Collecte quotidienne > Run workflow*. La première exécution importe aussi les communes et le zonage ABC ; elle prend plus longtemps que les suivantes.
 
-La collecte tourne ensuite tous les trois jours à 3 h 30 UTC (2, 5, 8 janvier 2027… : config/collecte.js) et publie l'offre sans redéployer le site. Si l'offre baisse de plus de 60 % d'un jour à l'autre, la publication est bloquée et l'offre de la veille reste en ligne : relancez à la main avec la case *Publier même si l'offre baisse* une fois la cause vérifiée.
+La collecte tourne ensuite chaque nuit à 3 h 30 UTC et publie l'offre sans redéployer le site. Si l'offre baisse de plus de 60 % d'un jour à l'autre, la publication est bloquée et l'offre de la veille reste en ligne : relancez à la main avec la case *Publier même si l'offre baisse* une fois la cause vérifiée.
 
 Chaque grand promoteur a son propre passage (une ligne par promoteur dans l'onglet Actions). Les autres promoteurs, marqués `reseau: true` dans `config/promoteurs.js`, sont répartis en 16 passages groupés `reseau-01` à `reseau-16`, de quelques sites chacun, pour que la nuit suffise. Pour ajouter un promoteur, ajoutez une ligne `{ id: 'mon-id', nom: 'Nom affiché', site: 'https://…', reseau: true }` ; pour le collecter aussitôt, envoyez le code avec un message contenant `collecte: mon-id`. Un promoteur listé avec `actif: false` n'est pas collecté (le motif est indiqué sur sa ligne).
 
@@ -86,7 +86,7 @@ Si le journal de l'étape *Publication de l'offre* affiche `401` ou `Access Deni
 
 Un promoteur marqué `flux` dans `config/promoteurs.js` (Les Nouveaux Constructeurs) est alimenté par la grille de prix ou le fichier de stock qu'il vous transmet, et non par la lecture de son site :
 
-- **Grille reçue par e-mail** : remplissez le modèle Excel (administration du site → « Télécharger le modèle de grille »), ou utilisez directement le fichier du promoteur s'il est en Excel (.xlsx), CSV ou XML. Dans l'administration, section « Grilles de prix des promoteurs », cliquez sur « Vérifier le fichier », puis sur « Déposer la grille ». L'offre est publiée à la collecte suivante (tous les trois jours, vers 5 h) et reste en ligne 15 jours après la date de la grille. Une nouvelle grille remplace la précédente ; « Retirer » retire l'offre du site à la collecte suivante.
+- **Grille reçue par e-mail** : remplissez le modèle Excel (administration du site → « Télécharger le modèle de grille »), ou utilisez directement le fichier du promoteur s'il est en Excel (.xlsx), CSV ou XML. Dans l'administration, section « Grilles de prix des promoteurs », cliquez sur « Vérifier le fichier », puis sur « Déposer la grille ». L'offre est publiée à la collecte suivante (chaque nuit vers 5 h) et reste en ligne 15 jours après la date de la grille. Une nouvelle grille remplace la précédente ; « Retirer » retire l'offre du site à la collecte suivante.
 - **Flux à une adresse fixe** : ajoutez le secret GitHub `FLUX_URLS` (Settings → Secrets and variables → Actions), au format `{"les-nouveaux-constructeurs": "https://…"}`. Le flux est relu à chaque collecte.
 
 Le fichier n'est jamais enregistré dans le dépôt GitHub, qui est public.
@@ -108,7 +108,7 @@ Netlify : publiez le projet (il était privé par défaut). Le site est en ligne
 
 Site d'une page qui monte le plan de financement d'un primo-accédant (PTZ, prêt Action Logement, prêt principal lissé sur 25 ans, assurance, caution, frais de notaire) et l'applique à tous les logements collectés, sans restriction de TVA ni de typologie.
 
-1. La collecte garde désormais tous les lots (T4 et plus, prix au-delà de 300 000 €, prix à TVA réduite, programmes en BRS ou PSLA) avec une marque. L'offre Jeanbrun reste identique ; l'offre complète est publiée à part (magasin `offre`, clé `rp`). Tant qu'elle n'est pas publiée, le site affiche l'offre Jeanbrun.
+1. La collecte de la nuit garde désormais tous les lots (T4 et plus, prix au-delà de 300 000 €, prix à TVA réduite, programmes en BRS ou PSLA) avec une marque. L'offre Jeanbrun reste identique ; l'offre complète est publiée à part (magasin `offre`, clé `rp`). Tant qu'elle n'est pas publiée, le site affiche l'offre Jeanbrun.
 2. Redéployez le site principal (`npm run build:netlify`, puis déposez `dist/netlify`). Il sert alors `/api/rp/offre` et `/api/rp/parametres` au site satellite, et la page d'administration `/admin/rp`.
 3. Dans `/admin/rp` (même identifiant que l'administration), réglez le taux et la durée du prêt principal, l'assurance emprunteur, le cautionnement, les frais de dossier et de notaire, le taux d'endettement maximal, le PTZ et le prêt Action Logement. Le site satellite applique les changements dans les 5 minutes.
 4. `node satellites/primo-neuf/build.js` produit `dist/mon-premier-appartement-neuf-netlify.zip` : créez un nouveau site Netlify et déposez cette archive dans l'onglet *Deploys*, puis rattachez-lui son nom de domaine.

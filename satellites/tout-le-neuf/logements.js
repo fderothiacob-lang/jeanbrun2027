@@ -130,7 +130,7 @@
     $('#detail-res').textContent = resultats.length ? `${nb(progs.size)} programme${progs.size > 1 ? 's' : ''} de ${nb(proms.size)} promoteur${proms.size > 1 ? 's' : ''}, classés selon le tri choisi.` : '';
     $('#liste').innerHTML = resultats.length
       ? resultats.slice(0, affiches).map(ligne).join('')
-      : `<li class="vide">Élargissez la recherche : augmentez le rayon, le budget ou retirez un critère. L'offre est relevée tous les trois jours : revenez bientôt si votre ville n'a pas encore de programme.</li>`;
+      : `<li class="vide">Élargissez la recherche : augmentez le rayon, le budget ou retirez un critère. L'offre est relevée chaque nuit, revenez demain si votre ville n'a pas encore de programme.</li>`;
     const reste = resultats.length - affiches;
     $('#plus').classList.toggle('cache', reste <= 0);
     $('#plus button').textContent = `Afficher ${nb(Math.min(PAR_PAGE, reste))} logements de plus (${nb(reste)} restants)`;
@@ -154,7 +154,7 @@
     $('#n-progs').textContent = nb(nbProgs);
     $('#n-prom').textContent = nb(nbProm);
     if (offre.maj) $('#maj').textContent = `Offre relevée le ${new Date(offre.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} sur les sites des promoteurs.`;
-    if (TN.DEMO_ACTIF) $('#maj').textContent = 'Aperçu avec des programmes de démonstration (fictifs). En ligne, la page lit l\'offre réelle des promoteurs, relevée tous les trois jours.';
+    if (TN.DEMO_ACTIF) $('#maj').textContent = 'Aperçu avec des programmes de démonstration (fictifs). En ligne, la page lit chaque nuit l\'offre réelle des promoteurs.';
     depuisAdresse();
     chercher(false);
   }

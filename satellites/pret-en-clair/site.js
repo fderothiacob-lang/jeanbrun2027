@@ -12,7 +12,7 @@ module.exports = {
   api: (process.env.PRET_API || 'https://www.jeanbrun-relance.fr').replace(/\/$/, ''),
   theme: '#4F3FD1',
   galaxie: [
-    [require('../tout-le-neuf/site').url + '/', 'Tout le neuf', 'Tous les logements neufs en vente chez les promoteurs, relevés tous les trois jours.'],
+    [require('../tout-le-neuf/site').url + '/', 'Tout le neuf', 'Tous les logements neufs en vente chez les promoteurs, relevés chaque nuit.'],
     ['https://www.primoaccedant.com/', 'Mon premier appartement neuf', 'Primo-accédant : votre PTZ, votre budget et les logements neufs que vous pouvez financer.'],
     ['https://www.jeanbrun-relance.fr/', 'Jeanbrun Relance', 'Investir dans le neuf avec la TVA à 10 % : l\'effort d\'épargne de chaque appartement.'],
     ['https://www.lmnp-locationnue.fr/', 'Meublé ou nu', 'Location meublée ou location nue : le comparateur chiffré avec les règles 2027.']
